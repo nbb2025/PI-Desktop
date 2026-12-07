@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { loadStyles } from "./helpers/styles.mjs";
+import { resolveSettingsLocation } from "../src/lib/settings-search.ts";
 
 const settingsPageSource = await readSettingsSource();
 const projectsPageSource = await readFile(
@@ -21,10 +22,6 @@ const projectArchiveSource = await readFile(
   new URL("../src/lib/project-archive.ts", import.meta.url),
   "utf8",
 );
-const settingsSearchSource = await readFile(
-  new URL("../src/lib/settings-search.ts", import.meta.url),
-  "utf8",
-);
 const searchDialogSource = await readFile(
   new URL("../src/components/SearchDialog.tsx", import.meta.url),
   "utf8",
@@ -37,16 +34,11 @@ const projectsPartialSource = await readFile(
 );
 const archiveUiSource = `${projectsPageSource}\n${projectsIndexSource}\n${projectsDetailSource}\n${projectArchiveSource}`;
 
-test("settings owns the project archive destination", () => {
-  assert.match(settingsSearchSource, /id: "projects"/);
-  assert.match(settingsSearchSource, /titleKey: "settings\.projectArchive"/);
-  assert.match(settingsPageSource, /projects: <IconArchive/);
-  assert.match(settingsPageSource, /tab === "projects" && <ProjectsPage/);
-  const navOrder = ["appearance", "agent", "projects", "about"].map(
-    (id) => settingsSearchSource.indexOf(`id: "${id}"`),
-  );
-  assert.ok(navOrder.every((index) => index >= 0));
-  assert.deepEqual(navOrder, [...navOrder].sort((a, b) => a - b));
+test("System owns the project archive and retains the legacy Projects link", () => {
+  assert.deepEqual(resolveSettingsLocation("projects"), {
+    tab: "system", subtab: null, anchor: "settings.projectArchive",
+  });
+  assert.match(settingsPageSource, /data-settings-anchor="settings.projectArchive"[\s\S]*<ProjectsPage \/>/);
 });
 
 test("project archive includes archived projects without a visibility toggle", () => {

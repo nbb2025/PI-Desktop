@@ -281,13 +281,18 @@ never a no-op reported as success.
 
 ## Settings and UX surface
 
-- Computer Use is off by default. Enabling it does not itself request an OS
-  permission, capture a frame, or enumerate a window — but it does authorise the
-  agent to start a desktop-wide grant on its next `Computer` call.
-- The card is last in Settings → Behavior, after Session defaults and
-  Execution. It shows
-  controls and actionable status without card/row descriptions or a static
-  scope note. Permission diagnostics and the missing-model hint remain visible.
+- Computer Use is off by default. Turning it on authorizes the agent to start
+  a desktop-wide grant on its next `Computer` call. On macOS, the switch
+  requests Accessibility access when the app reports it missing. The card
+  shows a grant action while permission is needed and refreshes after the
+  system pane returns.
+- The card lives in Settings → Computer Use & Tools → Computer use. It shows
+  backend and permission status, missing-model guidance, and an action to
+  disable each conflicting enabled plugin.
+- Session launch omits tools registered by `cn.star.computer-use` outside
+  Windows. When native Computer Use is enabled, session launch also omits
+  third-party Computer Use and CUA driver tools. The app log records each
+  suppression with the plugin ID, tool name, platform, and native setting.
   The scope is not selectable: one window at a time, the agent may switch,
   PI-Desktop's own windows and credential surfaces are never reachable, and
   Stop ends the run. There is no input-approval row while `confirm-each` has

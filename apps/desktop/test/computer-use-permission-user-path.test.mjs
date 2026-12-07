@@ -29,6 +29,10 @@ let reads = [];
 let requests = [];
 let requestCount = 0;
 let readCount = 0;
+let pluginReads = 0;
+const disabledPlugins = [];
+const settingsWrites = [];
+const conflictId = "cn.star.computer-use";
 const permissionTimers = new Map();
 const nativeSetInterval = window.setInterval.bind(window);
 const nativeClearInterval = window.clearInterval.bind(window);
@@ -45,7 +49,7 @@ window.clearInterval = (id) => {
 Object.defineProperty(document, "hidden", { configurable: true, value: false });
 window.piDesktop = {
   on() { return () => {}; },
-  async invoke(channel) {
+  async invoke(channel, id) {
     if (channel === IPC.invoke.computerCapabilities) {
       readCount += 1;
       if (holdRead) return new Promise((resolve) => reads.push(resolve));
@@ -55,14 +59,34 @@ window.piDesktop = {
       requestCount += 1;
       return new Promise((resolve) => requests.push(resolve));
     }
+    if (channel === IPC.invoke.pluginList) {
+      pluginReads += 1;
+      return { ok: true, data: { plugins: [
+        { id: conflictId, name: "CUA Driver", enabled: !disabledPlugins.includes(conflictId) },
+        { id: "pi.browser", name: "Browser", enabled: true },
+      ] } };
+    }
+    if (channel === IPC.invoke.pluginDisable) {
+      disabledPlugins.push(id);
+      return { ok: true };
+    }
+    if (channel === IPC.invoke.providersList) return { ok: true, data: { providers: [] } };
     throw new Error("Unexpected IPC: " + channel);
   },
 };
 const rootNode = createRoot(document.getElementById("root"));
-const render = () => flushSync(() => rootNode.render(React.createElement(ComputerUseSettings, {
-  t: i18n.t.bind(i18n), settings: { computerUse: { enabled: false } },
-  saveSettings() { throw new Error("Requesting permission must not enable computer use or create a grant"); },
-})));
+function Harness() {
+  const [settings, setSettings] = React.useState({ computerUse: { enabled: false } });
+  return React.createElement(ComputerUseSettings, {
+    t: i18n.t.bind(i18n),
+    settings,
+    async saveSettings(patch) {
+      settingsWrites.push(patch);
+      setSettings((current) => ({ ...current, ...patch }));
+    },
+  });
+}
+const render = () => flushSync(() => rootNode.render(React.createElement(Harness)));
 const frame = () => new Promise(requestAnimationFrame);
 const settle = async () => { await frame(); await frame(); };
 function check(condition, message) { if (!condition) throw new Error(message); }
@@ -73,16 +97,22 @@ async function until(predicate, message) {
   }
   throw new Error(message + ": " + document.body.textContent);
 }
-const button = () => [...document.querySelectorAll("button")]
-  .find((node) => /Accessibility not requested|Accessibility denied/.test(node.textContent));
-const message = () => document.querySelector('[role="status"]');
+const button = () => document.querySelector(".computer-use-permission-button");
+const message = () => document.querySelector(".computer-use-status-error");
 function reply(data = capabilities) { requests.shift()({ ok: true, data: { ...data } }); }
 
 window.computerPermissionProbe = async () => {
   render();
-  await until(() => document.body.textContent.includes("Accessibility not requested"), "status missing");
+  await until(() => button()?.textContent === "Grant Accessibility access", "permission action missing");
   check(requestCount === 0, "opening Settings requested OS permission");
-  check(button(), "missing Accessibility status must be a clickable button");
+  await until(() => document.querySelector(".computer-use-plugin-conflict"), "enabled conflict is not shown");
+  const conflict = document.querySelector(".computer-use-plugin-conflict");
+  check(conflict.textContent.includes("CUA Driver") && conflict.textContent.includes("requires Windows"), "conflict should explain platform support");
+  const beforeDisable = pluginReads;
+  check(conflict.querySelector("button").textContent === "Disable conflicting plugin", "missing disable action");
+  flushSync(() => conflict.querySelector("button").click());
+  await until(() => pluginReads > beforeDisable && !document.querySelector(".computer-use-plugin-conflict"), "disabling did not refresh the warning");
+  check(disabledPlugins.length === 1 && disabledPlugins[0] === conflictId, "disable must affect only the conflicting plugin");
   button().focus();
   check(document.activeElement === button(), "request button is not keyboard focusable");
   const trigger = button();
@@ -142,6 +172,18 @@ window.computerPermissionProbe = async () => {
   window.dispatchEvent(new Event("focus"));
   reply(initial);
   await until(() => document.body.textContent.includes("Accessibility granted"), "focus during request lost the final grant");
+  check(settingsWrites.length === 0, "Requesting permission must not change the Computer Use switch");
+
+  capabilities = { ...initial };
+  window.dispatchEvent(new Event("focus"));
+  await until(() => !!button(), "enable reset missing");
+  const enable = document.querySelector('[role="switch"][aria-label="Enable computer use"]');
+  const beforeEnable = requestCount;
+  flushSync(() => enable.click());
+  await until(() => requestCount === beforeEnable + 1, "Enabling did not request Accessibility access");
+  check(enable.getAttribute("aria-checked") === "true" && settingsWrites[0]?.computerUse.enabled === true, "enable choice was not saved");
+  reply({ ...initial, accessibility: "granted" });
+  await until(() => !button(), "automatic permission result did not update the button");
 
   capabilities = { ...initial, platform: "linux", backend: "unsupported", accessibility: "unsupported" };
   window.dispatchEvent(new Event("focus"));
@@ -172,7 +214,7 @@ window.computerPermissionProbe = async () => {
 };
 `;
 
-test("computer-use Settings explicitly requests permission, refreshes, retries and cleans up", {
+test("Computer Use guides permission on enable and disables a conflicting plugin", {
   skip: process.platform === "linux" && !process.env.DISPLAY ? "Electron requires a display" : false,
 }, async () => {
   const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "computer-permission-ui-"));
@@ -224,6 +266,6 @@ app.whenReady().then(async () => {
     assert.equal(code, 0, output.slice(-6000));
     const line = output.split(/\r?\n/).find((item) => item.startsWith("COMPUTER_PERMISSION_PROBE "));
     assert.ok(line, output.slice(-6000));
-    assert.deepEqual(JSON.parse(line.slice("COMPUTER_PERMISSION_PROBE ".length)), { passed: true, requestCount: 7 });
+    assert.deepEqual(JSON.parse(line.slice("COMPUTER_PERMISSION_PROBE ".length)), { passed: true, requestCount: 8 });
   } finally { await rm(temp, { recursive: true, force: true }); }
 });

@@ -152,7 +152,8 @@
   /* Codex --elevation-prominent (same stroke+lift in dark and light) */
   --ds-elevation-stroke: 0 0 0 0.5px color-mix(in oklab, var(--gray-0) 12%, transparent);
   /* D297: the composer lifts by shadow alone; the hairline stroke is gone. */
-  --ds-shadow-composer: 0 3px 7.5px #0000000a, 0 0 20px #0000000d;
+  --ds-shadow-composer: 0 0 0 1px var(--ds-border-subtle), 0 5px 18px #00000012;
+  --ds-shadow-composer-focus: 0 0 0 1px var(--ds-border), 0 8px 26px #0000001f;
   --ds-bg-elevated-primary: color-mix(in oklab, var(--gray-800) 96%, transparent);
   --ds-sidebar-width: clamp(240px, 275px, min(520px, calc(100vw - 320px)));
   /* Settings rail border-box width, including its 1px right border. The
@@ -209,7 +210,7 @@
      reserve lives with the consumers in chrome.css. */
   --ds-window-lead-inset: 0px;
   --ds-composer-radius: var(--radius-xl);
-  --ds-composer-radius-lg: var(--radius-xl);
+  --ds-composer-radius-lg: var(--radius-2xl);
 
   /* Motion tokens (design-system §8) */
   --motion-duration-fast: 150ms;
@@ -303,7 +304,6 @@
     0 2px 8px rgba(0, 0, 0, 0.06);
   --ds-elevation-stroke: 0 0 0 0.5px color-mix(in oklab, #1a1c1f 12%, transparent);
   /* Codex elevation-prominent exact (same dark/light formula). */
-  --ds-shadow-composer: 0 3px 7.5px #0000000a, 0 0 20px #0000000d;
   --ds-bg-elevated-primary: color-mix(in oklab, #ffffff 70%, transparent);
 }
 

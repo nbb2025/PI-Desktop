@@ -1,62 +1,55 @@
+import type { PluginScenicThemesDestinationMeta, ShortcutPlatform } from "@pi-desktop/shared";
 import { useTranslation } from "react-i18next";
-import type { ShortcutPlatform } from "@pi-desktop/shared";
-import type { useAppStore } from "../../stores/app-store";
-import { Button } from "../../components/ui";
-import { ModelConfigPage } from "../../components/settings/ModelConfigPage";
-import { KeyboardShortcutsSection } from "../../components/settings/KeyboardShortcutsSection";
-import { ProjectsPage } from "../../pages/ProjectsPage";
-import { AgentSkillsPage } from "../../components/settings/AgentSkillsPage";
-import { AgentMcpPage } from "../../components/settings/AgentMcpPage";
-import { AgentSubagentsPage } from "../../components/settings/AgentSubagentsPage";
-import { RemoteHostsPage } from "../../components/settings/RemoteHostsPage";
-import { ConfigSyncPage } from "../../components/settings/ConfigSyncPage";
-import { VoiceSettingsSection } from "./voice/VoiceSettingsSection";
-import { AgentInstructionsSection } from "./agent-sections";
-import { AboutSettings } from "./pages/AboutSettings";
-import { AgentBehaviorSettings } from "./pages/AgentBehaviorSettings";
-import { AppearanceSettings } from "./pages/AppearanceSettings";
-import { ConversationSettings } from "./pages/ConversationSettings";
+import { Button, SegmentedControl } from "../../components/ui";
+import { SETTINGS_NAV, settingsSubtabs, type SettingsSubtabId, type SettingsTabId } from "../../lib/settings-search";
+import { AgentHubSettings } from "./pages/AgentHubSettings";
+import { AppearanceHubSettings } from "./pages/AppearanceHubSettings";
 import { IagentAccountSettings } from "./pages/IagentAccountSettings";
 import { IagentBillingSettings } from "./pages/IagentBillingSettings";
-import { SystemSettings } from "./pages/SystemSettings";
-import { ModesSettingsPage } from "../modes/ModesSettingsPage";
+import { SystemHubSettings } from "./pages/SystemHubSettings";
+import { ToolsHubSettings } from "./pages/ToolsHubSettings";
 import { useSettingsPersistence } from "./useSettingsPersistence";
 
-export type SettingsTab = ReturnType<typeof useAppStore.getState>["settingsTab"];
-
-/** Destinations whose rows edit the app settings snapshot directly. */
-const SETTINGS_BACKED_TABS: ReadonlySet<SettingsTab> = new Set<SettingsTab>([
-  "appearance",
-  "chat",
-  "behavior",
-  "system",
-  "shortcuts",
-  "agent",
-]);
-
-/**
- * One built-in Settings destination, without the dialog's rail or header.
- * Settings renders it for the selected tab; other surfaces (the startup
- * guide) embed a single destination the same way, so a row behaves
- * identically wherever it appears.
- */
+/** Destination body. The startup guide embeds the Models body without its sub-tabs. */
 export function SettingsDestinationContent({
   tab,
-  tabHidden = false,
+  subtab,
+  onSubtabChange,
+  revealAdvanced = false,
+  extensions,
+  onSelectExtension,
 }: {
-  tab: SettingsTab;
-  /** The destination is hidden in this build/mode and must not render. */
-  tabHidden?: boolean;
+  tab: SettingsTabId;
+  subtab?: SettingsSubtabId | null;
+  onSubtabChange?: (subtab: SettingsSubtabId) => void;
+  revealAdvanced?: boolean;
+  extensions?: readonly PluginScenicThemesDestinationMeta[];
+  onSelectExtension?: (entry: PluginScenicThemesDestinationMeta) => void;
 }) {
   const { t } = useTranslation();
   const { settings, saveSettings, recovering, recoveryFailed, recoverSettings } =
     useSettingsPersistence();
   const platform = (window.piDesktop?.platform ?? "darwin") as ShortcutPlatform;
-  const tabNeedsSettings = SETTINGS_BACKED_TABS.has(tab);
+  const tabs = settingsSubtabs(tab);
+  const activeSubtab = subtab ?? tabs[0]?.id ?? null;
+  const tabLabel = SETTINGS_NAV.find((entry) => entry.id === tab)?.labelKey ?? "settings.title";
+  const tabNeedsSettings = tab === "appearance" || tab === "system"
+    || (tab === "agent" && activeSubtab !== "subagents")
+    || (tab === "tools" && (activeSubtab === "computer" || activeSubtab === "extensions"));
 
   return (
     <>
-      {tabNeedsSettings && !settings ? (
+      {activeSubtab && onSubtabChange && (
+        <SegmentedControl
+          className="settings-hub-tabs"
+          role="group"
+          label={t(tabLabel)}
+          value={activeSubtab}
+          onChange={onSubtabChange}
+          options={tabs.map(({ id, labelKey }) => ({ value: id, label: t(labelKey) }))}
+        />
+      )}
+      {tabNeedsSettings && !settings && (
         <div className="settings-recovery" role="status" aria-live="polite">
           {recovering ? (
             <>
@@ -72,74 +65,41 @@ export function SettingsDestinationContent({
             </>
           ) : null}
         </div>
-      ) : null}
+      )}
 
-      {tab === "account" && <IagentAccountSettings />}
-
-      {tab === "billing" && <IagentBillingSettings />}
-
+      {tab === "account" && (
+        <div data-settings-anchor="settings.iagent.accountTitle"><IagentAccountSettings /></div>
+      )}
+      {tab === "billing" && (
+        <div data-settings-anchor="settings.iagent.billingTitle"><IagentBillingSettings /></div>
+      )}
+      {tab === "agent" && (
+        <AgentHubSettings subtab={activeSubtab} settings={settings} saveSettings={saveSettings} />
+      )}
+      {tab === "tools" && (
+        <ToolsHubSettings
+          subtab={activeSubtab}
+          settings={settings}
+          saveSettings={saveSettings}
+          extensions={extensions}
+          onSelectExtension={onSelectExtension}
+        />
+      )}
       {tab === "appearance" && settings && (
-        <AppearanceSettings
+        <AppearanceHubSettings
+          subtab={activeSubtab}
           settings={settings}
           saveSettings={saveSettings}
           platform={platform}
         />
       )}
-
-      {tab === "chat" && settings && (
-        <ConversationSettings settings={settings} saveSettings={saveSettings} />
-      )}
-
-      {tab === "behavior" && settings && (
-        <AgentBehaviorSettings settings={settings} saveSettings={saveSettings} />
-      )}
-
-      {tab === "system" && settings && (
-        <SystemSettings
+      {tab === "system" && (
+        <SystemHubSettings
           settings={settings}
           saveSettings={saveSettings}
           platform={platform}
+          revealAdvanced={revealAdvanced}
         />
-      )}
-
-      {tab === "voice" && !tabHidden && settings && (
-        <VoiceSettingsSection
-          t={t}
-          settings={settings}
-          saveSettings={saveSettings}
-        />
-      )}
-
-      {tab === "shortcuts" && settings && (
-        <div className="settings-stack">
-          <KeyboardShortcutsSection
-            settings={settings}
-            platform={platform}
-            saveSettings={saveSettings}
-          />
-        </div>
-      )}
-
-      {tab === "agent" && <ModelConfigPage />}
-
-      {tab === "skills" && <AgentSkillsPage />}
-
-      {tab === "mcp" && <AgentMcpPage />}
-
-      {tab === "subagents" && <AgentSubagentsPage />}
-
-      {tab === "modes" && <ModesSettingsPage />}
-
-      {tab === "instructions" && <AgentInstructionsSection />}
-
-      {tab === "projects" && <ProjectsPage />}
-
-      {tab === "sync" && !tabHidden && <ConfigSyncPage />}
-
-      {tab === "remoteHosts" && !tabHidden && <RemoteHostsPage />}
-
-      {tab === "about" && (
-        <AboutSettings settings={settings ?? null} saveSettings={saveSettings} />
       )}
     </>
   );

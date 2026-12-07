@@ -4,20 +4,18 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 
-test("agent behavior places computer use after the session defaults and execution", async () => {
-  // The destination is Behavior since D684; computer use stays its last card,
-  // after what a run starts with and what it may do.
+test("Computer Use is available in Tools while session defaults stay in Agent", async () => {
   const source = await readFile(
     new URL("../src/features/settings/pages/AgentBehaviorSettings.tsx", import.meta.url),
     "utf8",
   );
-  assert.ok(
-    source.indexOf('t("settings.sessionDefaults")') < source.indexOf('t("settings.execution")'),
+  const tools = await readFile(
+    new URL("../src/features/settings/pages/ToolsHubSettings.tsx", import.meta.url),
+    "utf8",
   );
-  assert.ok(
-    source.indexOf('t("settings.execution")') < source.indexOf("<ComputerUseSettings"),
-  );
-  assert.match(source, /<ComputerUseSettings[^>]+\/>\s*<\/div>/);
+  assert.match(source, /settings\.sessionDefaults/);
+  assert.doesNotMatch(source, /ComputerUseSettings|settings\.execution/);
+  assert.match(tools, /<ComputerUseSettings\b/);
 });
 
 test("computer use keeps controls and required status without explanatory copy", async (t) => {

@@ -19,8 +19,6 @@ destination, chat as the home surface, tools and permissions inline.
 | Sidebar (275px) | Main pane (active destination) | Work panel       |
 |            [⇤]   |  chat home / transcript        |  (optional,      |
 |  + New task      |  or Extensions page            |   resizable      |
-|  ◷ Scheduled     |                                |   ≥244px, dynamic|
-|  ⧉ Plugin market |                                | surface          |
 |  Sessions     +↕ |                                |                  |
 |   Recent rows ↕  |                                | ◫ | App.tsx  ⌄ × |
 |  Projects      + |                                | > |              |
@@ -33,16 +31,15 @@ destination, chat as the home surface, tools and permissions inline.
 - **Sidebar**: primary navigation — path-less conversations under a compact
   **Sessions** section with new-session and sort actions, retained open-project
   groups under a following **Projects** section with a persistent new-project
-  action. Above the lists, three labelled primary rows: **New task**,
-  **Scheduled** (hidden while scheduled tasks are disabled) and **Plugin
-  market** (opens the Extensions page on its Market tab; activating it again
-  while Extensions is active performs one Back step). The footer shows the
-  iAgent account and live balance above the **Settings** and version/update
-  controls. The account or sign-in action opens **Account & Security** and the
-  balance opens **Usage & Billing**. The sidebar has no notification entry
-  (issue #2431). Optional modules can be hidden from Settings →
-  Appearance → Sidebar modules (`AppSettings.sidebarModules`; all shown by
-  default). Hiding Pinned sessions returns pins to their own lists; hiding
+  action. **New task** is the default primary row. **Scheduled** and **Plugin
+  market** are opt-in sidebar modules. An active Scheduled page can show its
+  row while the preference is unset. Scheduled tasks must be enabled in either
+  case. Plugin market opens the Extensions page on its Market tab and activates
+  Back when selected again. The footer shows the iAgent account and balance
+  above Settings and the version/update controls. The account opens **iAgent
+  Account**, and balance opens **Usage & Billing**. Appearance & Chat →
+  Appearance holds the general sidebar switches. Computer Use & Tools →
+  Extensions holds the Scheduled and Plugin market switches. Hiding Pinned sessions returns pins to their own lists; hiding
   Projects lets the Sessions list take the freed height. Each retained
   project is a
   path-keyed tab/group that can be
@@ -339,7 +336,7 @@ invalidates pending editor options, the next normal page poll replaces that
 read without closing the editor or waiting for the old request to settle.
 A replacement failure exposes the existing Retry action.
 
-Settings → Behavior → Execution → Scheduled tasks controls this feature, on by default
+System & About → Advanced & Experimental → Scheduled tasks controls this feature, on by default
 (`scheduledTasksEnabled` absent or true). Off hides the sidebar Scheduled row and search page
 entries and prevents new runs without deleting tasks or run history. The
 settings switch remains searchable so the feature can be re-enabled.

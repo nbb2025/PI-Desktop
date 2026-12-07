@@ -50,7 +50,6 @@
   /* WorkBuddy-style restraint: one solid plate, no decorative gradient. */
   background: var(--ds-bg-composer);
   background-image: none;
-  box-shadow: var(--ds-shadow-composer);
   outline: none;
   border: 0;
 }
@@ -116,10 +115,8 @@
   column-gap: 8px;
   min-height: 40px;
   margin-top: auto;
-  /* No side padding: .sidebar-body's 8px already sets the content grid, so the
-     chip's own padding lands its text on the 16px nav inset and the trailing
-     icon's hover fill ends flush with the nav rows above. */
-  padding: 7px 0 2px;
+  row-gap: 4px;
+  padding: 9px 0 2px;
   background: transparent;
 }
 
@@ -200,18 +197,18 @@
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  gap: 1px;
-  padding: 2px 0 6px;
+  gap: 3px;
+  padding: 4px 0 9px;
 }
 
 .sidebar-primary-item {
   display: flex;
   min-width: 0;
-  height: 32px;
+  height: 34px;
   align-items: center;
-  gap: 8px;
-  border-radius: var(--radius-sm);
-  padding: 0 8px;
+  gap: 9px;
+  border-radius: var(--radius-md);
+  padding: 0 10px;
   color: var(--ds-text-secondary);
   font-size: var(--text-md);
   line-height: var(--leading-none);

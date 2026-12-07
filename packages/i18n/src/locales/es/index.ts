@@ -804,7 +804,7 @@ export const es = {
     "fastModeOnUsage": "Modo Fast activado en esta sesión. Este modelo se factura por token al precio más alto del nivel prioritario.",
     "fastModeOff": "Modo Fast desactivado en esta sesión.",
     "fastModeUnsupported": "El modo Fast necesita un modelo de la API Responses de OpenAI o una suscripción a ChatGPT.",
-    "fastModeNotAllowed": "El modo Fast no está configurado para este modelo. Actívalo en Ajustes → Modelos → Avanzado.",
+    "fastModeNotAllowed": "El modo Fast no está configurado para este modelo. Actívalo en Ajustes → Modelos y agentes → Modelos → Avanzado.",
     "fastModeRemote": "Las sesiones remotas usan la configuración de modelos del host, así que el modo Fast no está disponible.",
     "permissionInherit": "Predeterminado",
     "permissionAsk": "Preguntar siempre",
@@ -1164,7 +1164,7 @@ export const es = {
     "imageRevealFailed": "No se pudo mostrar la imagen en su carpeta.",
     "imagePreviewUnavailable": "Vista previa no disponible; abrir archivo",
     "imageGenerationFailed": "La imagen {{index}} no se completó.",
-    "imageModelSetupHint": "Configura un modelo de imágenes en Ajustes → Modelos.",
+    "imageModelSetupHint": "Configura un modelo de imágenes en Ajustes → Modelos y agentes → Modelos.",
     "configureImageModel": "Configurar modelo de imágenes",
 
 
@@ -1234,6 +1234,18 @@ sklm: {
     "title": "Configuración",
     "providers": "Proveedores de IA",
     groupAccount: "iAgent",
+    hub: {
+      account: "Cuenta de iAgent",
+      agent: "Modelos y agentes",
+      tools: "Control del equipo y herramientas",
+      appearance: "Apariencia y chat",
+      system: "Sistema y acerca de",
+      behavior: "Comportamiento predeterminado",
+      subagents: "Subagentes y modos",
+      skills: "Habilidades e instrucciones",
+      extensions: "Extensiones",
+      advanced: "Avanzado y experimental",
+    },
     iagent: {
       accountTitle: "Cuenta y seguridad",
       billingTitle: "Uso y facturación",
@@ -3407,14 +3419,19 @@ sklm: {
     description:
       "Let the agent read and operate the applications on your computer. It is off until you enable it, and Stop ends a run at any time.",
     enable: "Enable computer use",
-    enableDesc:
-      "Enabling it lets the agent start operating your computer on its own, without asking which window. It does not ask for a system permission yet.",
+    enableDesc: "Al activarlo, el agente puede empezar a usar tu equipo. En macOS, iAgent te guiará para conceder el permiso de accesibilidad si es necesario.",
     scopeNote:
       "The agent works in one window at a time and may switch windows itself. It can never target iAgent's own windows, a password field, or a credential app, and Stop ends the run.",
     platform: "This platform",
     platformUnsupported: "No backend on this platform",
     platformUnknown: "Checking this platform…",
-    requestPermission: "Solicitar permiso de accesibilidad",
+    requestPermission: "Conceder permiso de accesibilidad",
+    pluginConflictTitle: "Conflicto con un complemento de control del equipo",
+    pluginConflict: "{{name}} ofrece herramientas que entran en conflicto con el control nativo del equipo.",
+    pluginWindowsOnly: "Este complemento requiere Windows.",
+    disableConflict: "Desactivar el complemento en conflicto",
+    pluginCheckFailed: "No se pudo comprobar si hay complementos en conflicto.",
+    disableConflictFailed: "No se pudo desactivar el complemento en conflicto. Vuelve a intentarlo.",
     requestingPermission: "Solicitando accesibilidad…",
     permissionPending: "Activa la accesibilidad para iAgent en Ajustes del Sistema y vuelve aquí para actualizar el estado.",
     backendPermissionMissing: "iAgent está autorizado, pero su backend de control nativo no. Revisa la firma de la aplicación y los permisos del backend; el control sigue bloqueado.",
@@ -3492,7 +3509,7 @@ sklm: {
     bindingStatus: "Estado del proveedor", ready: "Listo", provider: "Cuenta del proveedor", chooseProvider: "Elige una cuenta", providerUnavailable: "El proveedor seleccionado no está disponible", providerDisabled: "desactivado", credentialsMissing: "faltan credenciales", model: "ID del modelo", voice: "Voz", profile: "Perfil del protocolo", useForNextCall: "Usar en la próxima llamada", bindingLocked: "Llamada en curso", bindingLockedDetail: "Termina la llamada para aplicar cambios a esta cuenta.", saveFailed: "No se pudo guardar la configuración de voz en tiempo real.",
     adapters: { "codex-live": { title: "Cuenta de Codex", description: "Usa la cuenta de Codex seleccionada y su inicio de sesión existente." }, "gemini-live": { title: "Gemini Live", description: "Usa un proveedor de Google Generative AI con una clave API." }, "openai-realtime": { title: "Compatible con OpenAI Realtime", description: "Usa un proveedor con clave API y un perfil Realtime explícito." } },
     readiness: { disabled: "Proveedor desactivado", "missing-provider": "Proveedor no disponible", "missing-credentials": "Faltan credenciales", "wrong-auth-kind": "Autenticación no compatible", "unsupported-adapter": "Adaptador no compatible", "invalid-settings": "Configuración no válida" },
-    openPanel: "Abrir controles de voz", start: "Iniciar voz en tiempo real", end: "Finalizar llamada", mute: "Silenciar micrófono", unmute: "Activar micrófono", resumePlayback: "Reanudar sonido", errorGeneric: "La voz en tiempo real se detuvo. Revisa el proveedor e inténtalo de nuevo.", noProvider: "Elige un proveedor compatible en Ajustes → Voz.", enableInSettings: "Activa la voz en tiempo real en Ajustes → Voz.",
+    openPanel: "Abrir controles de voz", start: "Iniciar voz en tiempo real", end: "Finalizar llamada", mute: "Silenciar micrófono", unmute: "Activar micrófono", resumePlayback: "Reanudar sonido", errorGeneric: "La voz en tiempo real se detuvo. Revisa el proveedor e inténtalo de nuevo.", noProvider: "Elige un proveedor compatible en Ajustes → Sistema y acerca de → Avanzado y experimental.", enableInSettings: "Activa la voz en tiempo real en Ajustes → Sistema y acerca de → Avanzado y experimental.",
     phase: { idle: "Desactivado", preparing: "Preparando", "acquiring-mic": "Esperando el micrófono", negotiating: "Negociando", connecting: "Conectando…", connected: "Conectado", reconnecting: "Reconectando", closing: "Finalizando…", ended: "Finalizado", failed: "Detenido" },
   },
   "errors": {

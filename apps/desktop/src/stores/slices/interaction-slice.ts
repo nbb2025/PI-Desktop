@@ -19,7 +19,7 @@ import {
 import type { AppState } from "../app-state";
 import type { InteractionRuntime } from "../runtime/interaction-runtime";
 import type { SessionRuntime } from "../runtime/session-runtime";
-import { resolveSettingsTab } from "../../lib/settings-search";
+import { resolveSettingsLocation } from "../../lib/settings-search";
 import {
   PLUGIN_VIEW_PAGE,
   pruneNavStack,
@@ -89,7 +89,7 @@ export function createInteractionSlice({
     // Settings is a dialog over the page; a page navigation dismisses it,
     // exactly as leaving the former full-window Settings route did.
     set((state) => {
-      if (!record) return { page, pluginViewRef: ref, settingsOpen: false };
+      if (!record) return { page, pluginViewRef: ref, settingsOpen: false, settingsAnchor: null };
       const entry: AppState["navStack"][number] = {
         page,
         sessionId: page === "chat" ? state.activeSessionId : undefined,
@@ -102,6 +102,7 @@ export function createInteractionSlice({
         page,
         pluginViewRef: ref,
         settingsOpen: false,
+        settingsAnchor: null,
         navStack: nextStack,
         navIndex: nextStack.length - 1,
       };
@@ -167,17 +168,21 @@ export function createInteractionSlice({
       });
     },
 
-    setSettingsTab: (requested) => {
-      // A destination id can arrive from outside this build's index — a native
-      // menu, a capture scene, or a link written before the D684 split.
-      // Resolving it here lands a retired id on its successor instead of
-      // rendering an empty content pane.
-      const settingsTab = resolveSettingsTab(requested);
-      set((state) => ({
-        settingsOpen: true,
-        settingsTab,
-        settingsTabNonce: state.settingsTabNonce + 1,
-      }));
+    setSettingsTab: (requested, options) => {
+      set((state) => {
+        const location = resolveSettingsLocation(requested, {
+          subtab: options?.subtab,
+          // Existing callers may set the anchor before opening the destination.
+          anchor: options?.anchor === undefined ? state.settingsAnchor ?? undefined : options.anchor,
+        });
+        return {
+          settingsOpen: true,
+          settingsTab: location.tab,
+          settingsSubtab: location.subtab,
+          settingsAnchor: location.anchor,
+          settingsTabNonce: state.settingsTabNonce + 1,
+        };
+      });
     },
     openSettings: (requested) => {
       if (requested !== undefined) {
@@ -187,7 +192,24 @@ export function createInteractionSlice({
       set({ settingsOpen: true });
     },
     closeSettings: () => set({ settingsOpen: false, settingsAnchor: null }),
-    setSettingsAnchor: (settingsAnchor) => set({ settingsAnchor }),
+    setSettingsAnchor: (settingsAnchor) => {
+      if (settingsAnchor === null) {
+        set({ settingsAnchor: null });
+        return;
+      }
+      set((state) => {
+        const location = resolveSettingsLocation(state.settingsTab, {
+          subtab: state.settingsSubtab ?? undefined,
+          anchor: settingsAnchor,
+        });
+        return {
+          settingsTab: location.tab,
+          settingsSubtab: location.subtab,
+          settingsAnchor: location.anchor,
+          settingsTabNonce: state.settingsTabNonce + 1,
+        };
+      });
+    },
     canNavBack: () => {
       const state = get();
       return resolveStep(state.navStack, state.navIndex, -1, isLivePluginPage) !== null;

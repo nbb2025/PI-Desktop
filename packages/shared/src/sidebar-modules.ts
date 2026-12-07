@@ -34,6 +34,8 @@ export type SidebarModuleGroup = (typeof SIDEBAR_MODULES)[number]["group"];
 export const SIDEBAR_MODULE_IDS: readonly SidebarModuleId[] =
   SIDEBAR_MODULES.map((module) => module.id);
 
+const DEFAULT_HIDDEN_SIDEBAR_MODULES = new Set<SidebarModuleId>(["pluginMarket", "scheduled"]);
+
 const PARENT: Partial<Record<SidebarModuleId, SidebarModuleId>> =
   Object.fromEntries(
     SIDEBAR_MODULES.flatMap((module) =>
@@ -48,12 +50,13 @@ export function isSidebarModuleId(value: unknown): value is SidebarModuleId {
   );
 }
 
-/** The module's own switch, ignoring its parent. Absent means shown. */
+/** The module's own switch, independent of its parent. */
 export function sidebarModuleEnabled(
   preferences: SidebarModulePreferences | null | undefined,
   id: SidebarModuleId,
 ): boolean {
-  return preferences?.[id] !== false;
+  const enabled = preferences?.[id];
+  return typeof enabled === "boolean" ? enabled : !DEFAULT_HIDDEN_SIDEBAR_MODULES.has(id);
 }
 
 /** Whether the module renders: its own switch and its parent's are both on. */

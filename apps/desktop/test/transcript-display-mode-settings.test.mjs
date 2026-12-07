@@ -21,7 +21,8 @@ test("transcript display mode is searchable from the Conversation destination be
   // Presentation rows live on Conversation since D684, indexed in the order
   // they render: Show thinking and its sub-row, then Transcript display and
   // its sub-row.
-  const chat = SETTINGS_NAV.find((entry) => entry.id === "chat");
+  const chat = SETTINGS_NAV.find((entry) => entry.id === "appearance").sections
+    .find((section) => section.subtab === "chat");
   assert.ok(chat, "Conversation settings entry is registered");
   const showThinkingAt = chat.keywordKeys.indexOf("settings.showThinking");
   assert.ok(showThinkingAt >= 0, "show thinking remains indexed");
@@ -37,19 +38,15 @@ test("transcript display mode is searchable from the Conversation destination be
     ],
   );
 
-  const titleHits = searchSettings("transcript display", t, {
-    developerMode: false,
-    includeDevelopmentOnly: false,
-  }).filter((hit) => hit.tab === "chat");
+  const titleHits = searchSettings("transcript display", t)
+    .filter((hit) => hit.tab === "appearance" && hit.subtab === "chat");
   assert.ok(
     titleHits.some((hit) => hit.rowKey === "settings.transcriptDisplayMode"),
     "the transcript-display title is searchable",
   );
 
-  const descriptionHits = searchSettings("assistant process", t, {
-    developerMode: false,
-    includeDevelopmentOnly: false,
-  }).filter((hit) => hit.tab === "chat");
+  const descriptionHits = searchSettings("assistant process", t)
+    .filter((hit) => hit.tab === "appearance" && hit.subtab === "chat");
   assert.ok(
     descriptionHits.some(
       (hit) => hit.rowKey === "settings.transcriptDisplayModeDesc",

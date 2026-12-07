@@ -85,6 +85,7 @@ export function createInitialState(): AppStateData {
     pluginViewRef: null,
     settingsOpen: false,
     settingsTab: DEFAULT_SETTINGS_TAB,
+    settingsSubtab: null,
     settingsAnchor: null,
     settingsTabNonce: 0,
     navStack: [{ page: "chat" }],

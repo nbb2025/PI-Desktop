@@ -1,357 +1,239 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type {
-  AppSettings,
-  PluginScenicThemesDestinationMeta,
-} from "@pi-desktop/shared";
-import { useAppStore } from "../../stores/app-store";
-import { api } from "../../lib/api";
-import {
-  DEFAULT_SETTINGS_TAB,
-  isSettingsDestinationHidden,
-  SETTINGS_NAV_GROUP_LABELS,
-  visibleSettingsNav,
-  type SettingsNavGroupId,
-} from "../../lib/settings-search";
-import { pluginViewIcon } from "../../lib/plugin-view-icons";
+import type { AppSettings, PluginScenicThemesDestinationMeta } from "@pi-desktop/shared";
 import {
   IconActivity,
-  IconArchive,
-  IconBookOpen,
   IconBot,
-  IconChat,
-  IconFileText,
-  IconGlobe,
-  IconInfo,
-  IconKeyboard,
   IconMonitor,
   IconPalette,
   IconSearch,
   IconShield,
-  IconServer,
-  IconSliders,
-  IconSparkles,
-  IconCloudDown,
-  IconMic,
-  IconWorkflow,
+  IconWrench,
 } from "../../components/icons";
-import { Badge, cx } from "../../components/ui";
 import { PluginScenicThemesDestination } from "../../components/settings/PluginScenicThemesDestination";
-import { SettingsDestinationContent, type SettingsTab } from "./SettingsDestinationContent";
+import { Button, Input, cx } from "../../components/ui";
+import { api } from "../../lib/api";
+import { pluginViewIcon } from "../../lib/plugin-view-icons";
+import { SETTINGS_NAV, findSettingsSection, searchSettings } from "../../lib/settings-search";
+import { useAppStore } from "../../stores/app-store";
+import { SettingsDestinationContent } from "./SettingsDestinationContent";
 import { useSettingsPersistence } from "./useSettingsPersistence";
 
-type NavItem = {
-  id: SettingsTab;
-  labelKey: string;
-  titleKey: string;
-  subtitleKey?: string;
-  icon: ReactNode;
-  group: SettingsNavGroupId;
-  experimentalBadgeKey?: string;
-  /** i18n keys of the rows inside the tab; search matches their translations. */
-  keywordKeys: string[];
+const DESTINATION_ICONS = {
+  account: IconShield,
+  billing: IconActivity,
+  agent: IconBot,
+  tools: IconWrench,
+  appearance: IconPalette,
+  system: IconMonitor,
 };
 
-/**
- * Settings rail + destination content. Hosted by the Settings dialog; each
- * destination body comes from `SettingsDestinationContent` so other surfaces
- * can embed one destination without the rail.
- */
+const ANCHOR_TITLES =
+  ".settings-row-title, .settings-card-heading, .about-update-title, summary > span, [aria-label]";
+
 export function SettingsPage() {
   const { t } = useTranslation();
   const tab = useAppStore((s) => s.settingsTab);
+  const subtab = useAppStore((s) => s.settingsSubtab);
   const setSettingsTab = useAppStore((s) => s.setSettingsTab);
   const settingsAnchor = useAppStore((s) => s.settingsAnchor);
   const settingsTabNonce = useAppStore((s) => s.settingsTabNonce);
   const setSettingsAnchor = useAppStore((s) => s.setSettingsAnchor);
-  const { settings, saveSettings } = useSettingsPersistence();
-
-  // Experimental feature surfaces remain available in development builds only.
-  const includeDevelopmentOnly = import.meta.env.DEV;
-  const developerMode = settings?.developerMode === true;
-  const navEntries = useMemo(
-    () => visibleSettingsNav(developerMode, includeDevelopmentOnly),
-    [developerMode, includeDevelopmentOnly],
-  );
-  const tabHidden = isSettingsDestinationHidden(
-    tab,
-    developerMode,
-    includeDevelopmentOnly,
-  );
+  const { saveSettings } = useSettingsPersistence();
 
   const [query, setQuery] = useState("");
   const [extensions, setExtensions] = useState<PluginScenicThemesDestinationMeta[]>([]);
-  const [activeExtension, setActiveExtension] = useState<PluginScenicThemesDestinationMeta | null>(null);
-  const seenSettingsTabNonce = useRef(settingsTabNonce);
-  // setSettingsTab means "show this built-in category", even when the tab id
-  // does not change. Dismiss a plugin page before paint; an anchor-only deep
-  // link has to do the same or the row lookup hits the plugin instead.
-  if (
-    seenSettingsTabNonce.current !== settingsTabNonce ||
-    (activeExtension && settingsAnchor)
-  ) {
-    seenSettingsTabNonce.current = settingsTabNonce;
-    if (activeExtension) setActiveExtension(null);
-  }
+  const [selectedExtension, setSelectedExtension] = useState<{ ref: string; nonce: number } | null>(null);
+  const activeExtension = selectedExtension?.nonce === settingsTabNonce && !settingsAnchor
+    ? extensions.find((entry) => entry.ref === selectedExtension.ref)
+    : undefined;
+
   const contentRef = useRef<HTMLDivElement>(null);
   const settingsSearchRef = useRef<HTMLInputElement>(null);
-  const destination = activeExtension ? `extension:${activeExtension.ref}` : `builtin:${tab}`;
+  const destination = activeExtension
+    ? `extension:${activeExtension.ref}`
+    : `builtin:${tab}:${subtab ?? ""}`;
+  const anchorSection = settingsAnchor ? findSettingsSection(settingsAnchor, tab, subtab) : undefined;
+  const fallbackAnchor = anchorSection?.anchor;
 
   useLayoutEffect(() => {
     settingsSearchRef.current?.focus({ preventScroll: true });
   }, []);
 
   useLayoutEffect(() => {
-    // Reset before paint and before the search-anchor effect positions its row.
     if (contentRef.current) contentRef.current.scrollTop = 0;
   }, [destination]);
 
   useEffect(() => {
-    const refresh = () => void api.listPluginScenicThemesDestinations().then(setExtensions, () => setExtensions([]));
+    let revision = 0;
+    const refresh = () => {
+      const current = ++revision;
+      void api.listPluginScenicThemesDestinations().then(
+        (entries) => { if (current === revision) setExtensions(entries); },
+        () => { if (current === revision) setExtensions([]); },
+      );
+    };
     refresh();
-    return api.onPluginChanged(refresh);
+    const unsubscribe = api.onPluginChanged(refresh);
+    return () => {
+      revision += 1;
+      unsubscribe();
+    };
   }, []);
 
-  useEffect(() => {
-    if (activeExtension && !extensions.some((entry) => entry.ref === activeExtension.ref)) {
-      setActiveExtension(null);
-      setSettingsTab(DEFAULT_SETTINGS_TAB);
-    }
-  }, [activeExtension, extensions, setSettingsTab]);
-
-  // A hidden destination must not keep rendering: leave the page the rail no
-  // longer offers (for example Cloud sync or Remote Hosts after developer mode
-  // is switched off) and fall back to the default destination.
-  useEffect(() => {
-    if (!settings || !tabHidden) return;
-    setSettingsTab(DEFAULT_SETTINGS_TAB);
-  }, [settings, tabHidden, setSettingsTab]);
-
-  // Arriving from the global search dialog: scroll to and flash the row
-  // whose title matches the pending anchor key. This runs after the
-  // destination reset and before paint, so a category change does not flash
-  // the top. Rows are located by their translated title so async tab content
-  // (providers, import) needs no per-row wiring; a short retry window covers
-  // late mounts.
+  // Explicit anchors win over translated headings. Retry while a destination
+  // loads, then fall back to its section for keywords that describe a control.
   useLayoutEffect(() => {
-    if (!settingsAnchor) return;
-    const target = t(settingsAnchor).trim();
-    let cancelled = false;
+    const content = contentRef.current;
+    if (!settingsAnchor || !content) return;
+    const title = t(settingsAnchor).trim();
+    const baseTitle = t(settingsAnchor.replace(/(?:Desc|Description|Caption|Subtitle)$/, "")).trim();
     let timer: number | undefined;
+
     const tryFind = (attempt: number) => {
-      if (cancelled) return;
-      const titles = document.querySelectorAll<HTMLElement>(
-        ".settings-content .settings-row-title, .settings-content .settings-card-heading, .settings-content .about-update-title",
-      );
-      const named = [...(contentRef.current?.querySelectorAll<HTMLElement>("[data-settings-anchor]") ?? [])]
-        .find((node) => node.dataset.settingsAnchor === settingsAnchor);
-      const match = named ?? [...titles].find((node) => node.textContent?.trim() === target);
+      const anchors = Array.from(content.querySelectorAll<HTMLElement>("[data-settings-anchor]"));
+      const titles = Array.from(content.querySelectorAll<HTMLElement>(ANCHOR_TITLES));
+      const findTitle = (text: string) => titles.find((node) =>
+        node.textContent?.trim() === text || node.getAttribute("aria-label") === text);
+      const match = anchors.find((node) => node.dataset.settingsAnchor === settingsAnchor)
+        ?? findTitle(title)
+        ?? findTitle(baseTitle)
+        ?? (attempt >= 8 ? anchors.find((node) => node.dataset.settingsAnchor === fallbackAnchor) : undefined);
       if (match) {
-        const row =
-          match.closest<HTMLElement>(".settings-row") ??
-          match.closest<HTMLElement>(".settings-card-block") ??
-          match;
-        row.scrollIntoView({ block: "center" });
+        const row = match.closest<HTMLElement>(".settings-row")
+          ?? match.closest<HTMLElement>(".settings-card-block")
+          ?? match;
+        for (let disclosure = match.closest("details"); disclosure; disclosure = disclosure.parentElement?.closest("details") ?? null) {
+          disclosure.open = true;
+        }
+        row.scrollIntoView({ block: row.clientHeight > content.clientHeight / 2 ? "start" : "center", inline: "nearest" });
         row.classList.add("settings-anchor-flash");
-        window.setTimeout(
-          () => row.classList.remove("settings-anchor-flash"),
-          1800,
-        );
+        window.setTimeout(() => row.classList.remove("settings-anchor-flash"), 1800);
         setSettingsAnchor(null);
-        return;
+      } else if (attempt < 8) {
+        timer = window.setTimeout(() => tryFind(attempt + 1), 120);
+      } else {
+        setSettingsAnchor(null);
       }
-      if (attempt < 8) timer = window.setTimeout(() => tryFind(attempt + 1), 120);
-      else setSettingsAnchor(null);
     };
+
     tryFind(0);
     return () => {
-      cancelled = true;
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [settingsAnchor, tab, t, setSettingsAnchor]);
+  }, [destination, fallbackAnchor, settingsAnchor, settingsTabNonce, t, setSettingsAnchor]);
 
-  const selectPluginTheme = async (theme: string) => {
-    await saveSettings({ theme: theme as AppSettings["theme"] });
+  const openExtension = (entry: PluginScenicThemesDestinationMeta) => {
+    setSettingsTab("tools", { subtab: "extensions", anchor: null });
+    setSelectedExtension({ ref: entry.ref, nonce: useAppStore.getState().settingsTabNonce });
   };
 
-  // Nav structure comes from the shared settings index (lib/settings-search)
-  // so the global search dialog and this page stay in sync; only the icons
-  // are view-level.
-  const navItems: NavItem[] = useMemo(() => {
-    const iconFor: Record<SettingsTab, ReactNode> = {
-      // Semantic Lucide glyphs for the settings destinations.
-      account: <IconShield size={14} />,
-      billing: <IconActivity size={14} />,
-      appearance: <IconPalette size={14} />,
-      chat: <IconChat size={14} />,
-      shortcuts: <IconKeyboard size={14} />,
-      voice: <IconMic size={14} />,
-      behavior: <IconSliders size={14} />,
-      agent: <IconBot size={14} />,
-      instructions: <IconFileText size={14} />,
-      skills: <IconBookOpen size={14} />,
-      mcp: <IconServer size={14} />,
-      subagents: <IconSparkles size={14} />,
-      modes: <IconWorkflow size={14} />,
-      projects: <IconArchive size={14} />,
-      system: <IconMonitor size={14} />,
-      sync: <IconCloudDown size={14} />,
-      remoteHosts: <IconGlobe size={14} />,
-      about: <IconInfo size={14} />,
-    };
-    return navEntries.map((entry) => ({
-      id: entry.id,
-      labelKey: entry.labelKey,
-      titleKey: entry.titleKey,
-      subtitleKey: entry.subtitleKey,
-      icon: iconFor[entry.id],
-      group: entry.group,
-      experimentalBadgeKey: entry.experimentalBadgeKey,
-      keywordKeys: entry.keywordKeys,
-    }));
-  }, [navEntries]);
-
-  // Search matches the tab label and the titles of the rows inside it, so
-  // typing e.g. "theme" or "主题" surfaces Appearance even though the tab is
-  // named differently.
-  const filteredItems = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return navItems;
-    return navItems.filter((item) =>
-      [t(item.labelKey), ...item.keywordKeys.map((key) => t(key))].some((text) =>
-        text.toLowerCase().includes(q),
-      ),
-    );
-  }, [navItems, query, t]);
-
-  // Keep the destination index flat for search, while giving the rail titled
-  // visual clusters so the rows do not read as one dense block.
-  const filteredGroups = useMemo(() => {
-    const groups = new Map<SettingsNavGroupId, NavItem[]>();
-    for (const item of filteredItems) {
-      const items = groups.get(item.group) ?? [];
-      items.push(item);
-      groups.set(item.group, items);
-    }
-    return [...groups.entries()].map(([id, items]) => ({ id, items }));
-  }, [filteredItems]);
-
-  const activeNavItem = navItems.find((item) => item.id === tab);
-  const activeTitleKey = activeNavItem?.titleKey ?? "settings.title";
+  const q = query.trim().toLowerCase();
+  const hits = searchSettings(q, t, { limit: Infinity });
+  const extensionHits = q
+    ? extensions.filter((entry) => [entry.label, ...entry.keywords].some((text) => text.toLowerCase().includes(q)))
+    : [];
+  const activeNav = SETTINGS_NAV.find((entry) => entry.id === tab);
+  const PageIcon = activeExtension ? pluginViewIcon(activeExtension.icon) ?? IconPalette : DESTINATION_ICONS[tab];
 
   return (
     <div className="settings-shell settings-shell-full">
-      <aside className="settings-nav sidebar-surface" aria-label={t("settings.title")}>
+      <nav className="settings-nav sidebar-surface" aria-label={t("settings.title")}>
         <div className="settings-nav-top">
           <div className="settings-search-wrap">
-            <IconSearch size={14} />
-            <input
+            <IconSearch size={14} aria-hidden />
+            <Input
               ref={settingsSearchRef}
               className="settings-search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(event) => setQuery(event.target.value)}
               placeholder={t("settings.searchPlaceholder")}
               aria-label={t("settings.search")}
-              spellCheck={false}
-              autoCorrect="off"
-              autoCapitalize="off"
             />
           </div>
         </div>
 
         <div className="settings-nav-scroll">
-          {filteredGroups.length === 0 ? (
-            <div className="settings-nav-empty">{t("settings.noResults")}</div>
-          ) : (
-            filteredGroups.map(({ id, items }) => (
-              <div key={id} className="settings-nav-group">
-                <div className="settings-nav-group-label">
-                  {t(SETTINGS_NAV_GROUP_LABELS[id])}
-                </div>
-                {items.map((item) => (
-                  <button
-                    key={item.id}
-                    className={cx("settings-nav-item", tab === item.id && "active")}
-                    onClick={() => {
-                      setActiveExtension(null);
-                      setSettingsTab(item.id);
-                    }}
-                  >
-                    <span className="settings-nav-icon">{item.icon}</span>
-                    <span className="settings-nav-label">{t(item.labelKey)}</span>
-                    {item.experimentalBadgeKey ? (
-                      <Badge tone="warning" className="settings-nav-experimental">
-                        {t(item.experimentalBadgeKey)}
-                      </Badge>
-                    ) : null}
-                  </button>
-                ))}
-              </div>
-            ))
+          {!q && SETTINGS_NAV.map((entry) => {
+            const Icon = DESTINATION_ICONS[entry.id];
+            const active = tab === entry.id;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                className={cx("settings-nav-item", active && "active")}
+                aria-current={active ? "page" : undefined}
+                onClick={() => setSettingsTab(entry.id, { subtab: active ? subtab ?? undefined : undefined, anchor: null })}
+              >
+                <span className="settings-nav-icon"><Icon size={15} aria-hidden /></span>
+                <span className="settings-nav-label">{t(entry.labelKey)}</span>
+              </button>
+            );
+          })}
+          {q && hits.length === 0 && extensionHits.length === 0 && (
+            <div className="settings-nav-empty" role="status">{t("settings.noResults")}</div>
           )}
-          {extensions.length > 0 && (
-            <div className="settings-nav-group">
-              <div className="settings-nav-group-label">{t("settings.groupExtensions")}</div>
-              {extensions.filter((entry) => {
-                const q = query.trim().toLowerCase();
-                return !q || [entry.label, ...entry.keywords].some((value) => value.toLowerCase().includes(q));
-              }).map((entry) => {
-                const ExtensionIcon = pluginViewIcon(entry.icon) ?? IconPalette;
-                return (
-                  <button
-                    key={entry.ref}
-                    className={cx("settings-nav-item", activeExtension?.ref === entry.ref && "active")}
-                    onClick={() => setActiveExtension(entry)}
-                  >
-                    <span className="settings-nav-icon"><ExtensionIcon size={14} /></span>
-                    <span className="settings-nav-label">{entry.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          {hits.map((hit) => {
+            const Icon = DESTINATION_ICONS[hit.tab];
+            return (
+              <button
+                key={`${hit.tab}:${hit.subtab ?? ""}:${hit.rowKey ?? ""}`}
+                type="button"
+                className="settings-nav-item settings-nav-result"
+                onClick={() => setSettingsTab(hit.tab, { subtab: hit.subtab, anchor: hit.rowKey })}
+              >
+                <span className="settings-nav-icon"><Icon size={15} aria-hidden /></span>
+                <span className="settings-search-result-copy">
+                  <span className="settings-nav-label">{t(hit.rowKey ?? hit.tabLabelKey)}</span>
+                  {hit.rowKey && <span className="settings-search-result-destination">{t(hit.tabLabelKey)}</span>}
+                </span>
+              </button>
+            );
+          })}
+          {extensionHits.map((entry) => {
+            const Icon = pluginViewIcon(entry.icon) ?? IconPalette;
+            return (
+              <button
+                key={entry.ref}
+                type="button"
+                className="settings-nav-item"
+                onClick={() => openExtension(entry)}
+              >
+                <span className="settings-nav-icon"><Icon size={15} aria-hidden /></span>
+                <span className="settings-nav-label">{entry.label}</span>
+              </button>
+            );
+          })}
         </div>
-
-      </aside>
+      </nav>
 
       <div className="settings-content" ref={contentRef}>
         <div className="settings-content-inner">
           <div className="settings-content-enter">
-          {/*
-            The page opens by saying where you are and what the destination
-            decides (D684): the rail's glyph again at page scale, the title,
-            and one line of orientation for destinations whose own content does
-            not already start with a description.
-          */}
-          <header className="settings-page-header">
-            <span className="settings-page-icon" aria-hidden="true">
-              {activeExtension
-                ? (() => {
-                    const ExtensionIcon = pluginViewIcon(activeExtension.icon) ?? IconPalette;
-                    return <ExtensionIcon size={18} />;
-                  })()
-                : activeNavItem?.icon}
-            </span>
-            <div className="settings-page-heading">
-              <h1 className="settings-section-title">
-                <span>{activeExtension?.label ?? t(activeTitleKey)}</span>
-                {!activeExtension && activeNavItem?.experimentalBadgeKey ? (
-                  <Badge tone="warning">{t(activeNavItem.experimentalBadgeKey)}</Badge>
-                ) : null}
-              </h1>
-              {!activeExtension && activeNavItem?.subtitleKey ? (
-                <p className="settings-page-subtitle">{t(activeNavItem.subtitleKey)}</p>
-              ) : null}
-            </div>
-          </header>
-
-          {activeExtension ? (
-            <PluginScenicThemesDestination destination={activeExtension} selectTheme={selectPluginTheme} />
-          ) : <>
-
-          <SettingsDestinationContent tab={tab} tabHidden={tabHidden} />
-          </>}
-
+            {activeExtension && (
+              <Button variant="ghost" size="sm" onClick={() => setSelectedExtension(null)}>
+                {t("settings.hub.extensions")}
+              </Button>
+            )}
+            <header className="settings-page-header">
+              <span className="settings-page-icon" aria-hidden><PageIcon size={18} /></span>
+              <h1 className="settings-section-title">{activeExtension?.label ?? t(activeNav?.labelKey ?? "settings.title")}</h1>
+            </header>
+            {activeExtension ? (
+              <PluginScenicThemesDestination
+                destination={activeExtension}
+                selectTheme={(theme) => saveSettings({ theme: theme as AppSettings["theme"] })}
+              />
+            ) : (
+              <SettingsDestinationContent
+                tab={tab}
+                subtab={subtab}
+                onSubtabChange={(next) => setSettingsTab(tab, { subtab: next, anchor: null })}
+                revealAdvanced={anchorSection?.advanced === true}
+                extensions={extensions}
+                onSelectExtension={openExtension}
+              />
+            )}
           </div>
         </div>
       </div>

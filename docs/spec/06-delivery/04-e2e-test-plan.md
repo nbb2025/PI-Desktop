@@ -97,6 +97,12 @@ levels does not waive the relevant E2E gate.
 
 ## 6. Scenario Template
 
+- Settings navigation and search use the production renderer with mocked
+  preload responses in `pnpm test:e2e:settings-scroll`. The suite covers legacy
+  links into System Advanced, row positioning, and subsection scroll behavior.
+  The Desktop Computer Use permission fixture covers the macOS permission
+  request from the enable switch and the one-click conflict disable action.
+
 Each scenario is documented in this format:
 
 ```markdown

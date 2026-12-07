@@ -11,7 +11,7 @@ const shownManualReminderVersions = new Set<string>();
 /**
  * Ambient update notice in the main pane's top safe area. Appears when an
  * update is ready to install (in-app mode) or newly detected (manual mode);
- * silent otherwise. The Settings → Info tab owns explicit checks and status.
+ * silent otherwise. System & About in Settings owns explicit checks and status.
  * When Main attaches localized release notes, they appear under the status
  * message as a compact "What's new" list (D164).
  */

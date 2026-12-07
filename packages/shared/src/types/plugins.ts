@@ -398,6 +398,8 @@ export type PluginSummary = {
   composerTransforms?: PluginComposerTransformMeta[];
   /** A live manifest opt-in. Only affects host-rendered rows in the plugin's activation scope. */
   sessionCollaborationSidebar?: true;
+  /** An enabled plugin currently registers a tool that conflicts with native Computer Use. */
+  computerUseToolConflict?: true;
   /** Live state of the plugin's `contributes.agentExtensions` modules, from
    * the most recent session that loaded them (spec 07-plugins/16 §11). */
   agentExtension?: PluginAgentExtensionStatus;

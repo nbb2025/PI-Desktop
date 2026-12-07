@@ -72,7 +72,8 @@ function harness() {
     page: "chat",
     activeSessionId: "s1",
     settingsOpen: false,
-    settingsTab: "appearance",
+    settingsTab: "account",
+    settingsSubtab: null,
     settingsAnchor: null,
     settingsTabNonce: 0,
     navStack: [{ page: "chat", sessionId: "s1" }],
@@ -94,11 +95,13 @@ test("Settings is a dialog over the current page, not a route", () => {
   const h = harness();
   h.get().openSettings();
   assert.equal(h.get().settingsOpen, true);
+  assert.equal(h.get().settingsTab, "account");
   assert.equal(h.get().page, "chat", "the page underneath stays");
   assert.equal(h.get().navStack.length, 1, "opening Settings records no history");
 
   h.get().setSettingsTab("about");
-  assert.equal(h.get().settingsTab, "about");
+  assert.equal(h.get().settingsTab, "system");
+  assert.equal(h.get().settingsAnchor, "settings.about");
   assert.equal(h.get().settingsTabNonce, 1);
 
   h.get().setSettingsAnchor("updates.title");
@@ -108,10 +111,32 @@ test("Settings is a dialog over the current page, not a route", () => {
 
   h.get().openSettings("shortcuts");
   assert.equal(h.get().settingsOpen, true);
-  assert.equal(h.get().settingsTab, "shortcuts");
+  assert.equal(h.get().settingsTab, "appearance");
+  assert.equal(h.get().settingsSubtab, "shortcuts");
   h.get().setPage("plugins");
   assert.equal(h.get().settingsOpen, false, "navigating to a page dismisses Settings");
   assert.equal(h.get().page, "plugins");
+});
+
+test("legacy and anchor-only requests select the precise settings subsection", () => {
+  const h = harness();
+  h.get().setSettingsTab("mcp");
+  assert.equal(h.get().settingsTab, "tools");
+  assert.equal(h.get().settingsSubtab, "mcp");
+
+  h.get().setSettingsAnchor("computerUse.model");
+  assert.equal(h.get().settingsSubtab, "computer");
+  h.get().setSettingsAnchor(null);
+  assert.equal(h.get().settingsSubtab, "computer");
+
+  h.get().setSettingsAnchor("settings.codemode");
+  h.get().setSettingsTab("behavior");
+  assert.equal(h.get().settingsTab, "system");
+  assert.equal(h.get().settingsAnchor, "settings.codemode");
+
+  h.get().setSettingsTab("tools", { subtab: "extensions", anchor: null });
+  assert.equal(h.get().settingsSubtab, "extensions");
+  assert.equal(h.get().settingsAnchor, null);
 });
 
 test("the shell mounts one overlay host and Settings no longer replaces the shell", async () => {
@@ -133,7 +158,7 @@ test("the startup guide embeds the shared Settings destination", async () => {
     read("../src/features/settings/SettingsPage.tsx"),
   ]);
   assert.match(guide, /<SettingsDestinationContent tab="agent" \/>/);
-  assert.match(settingsPage, /<SettingsDestinationContent tab=\{tab\} tabHidden=\{tabHidden\} \/>/);
+  assert.match(settingsPage, /<SettingsDestinationContent\s+tab=\{tab\}\s+subtab=\{subtab\}/);
 });
 
 test("guide replay and launcher detection are wired end to end", async () => {

@@ -3,7 +3,7 @@ import { create } from "zustand";
 /**
  * Renderer-side requests that steer the startup overlays from outside the
  * host component:
- * - `requested`: the user asked to replay the startup guide (Settings → Info).
+ * - `requested`: the user replayed the startup guide from System & About.
  *   A replay never touches the "guide completed" marker.
  * - `suppressed`: automation (`window.__PI_DESKTOP__.skipStartupOverlays`)
  *   drives a fresh profile and must not be covered by first-run overlays.

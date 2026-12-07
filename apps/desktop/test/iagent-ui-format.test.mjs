@@ -16,9 +16,9 @@ import {
 import { iagentUsagePoints, iagentUsageWindow } from "../src/features/iagent/iagent-usage.ts";
 import { pairingQr } from "../src/features/lan-webui/pairing-qr.ts";
 import {
+  SETTINGS_NAV,
   resolveSettingsTab,
   searchSettings,
-  visibleSettingsNav,
 } from "../src/lib/settings-search.ts";
 
 test("balance, payment currency, small usage charges and token counts format faithfully", () => {
@@ -103,17 +103,12 @@ test("usage time windows are inclusive calendar dates and clip the hourly trend 
   ]);
 });
 
-test("the iAgent group leads the settings rail and search in every shipped language", () => {
-  const nav = visibleSettingsNav(false, false);
-  assert.deepEqual(nav.slice(0, 2).map(({ id, group }) => [id, group]), [["account", "account"], ["billing", "account"]]);
-  assert.deepEqual(nav.slice(2).map(({ id }) => id), [
-    "appearance", "chat", "shortcuts", "voice", "behavior", "agent", "instructions", "skills",
-    "mcp", "subagents", "modes", "projects", "system", "sync", "remoteHosts", "about",
-  ]);
+test("iAgent account and billing lead the Settings rail and remain searchable", () => {
+  assert.deepEqual(SETTINGS_NAV.slice(0, 2).map(({ id }) => id), ["account", "billing"]);
   assert.equal(resolveSettingsTab("account"), "account");
   assert.equal(resolveSettingsTab("billing"), "billing");
   assert.equal(resolveSettingsTab("general"), "appearance");
-  assert.equal(resolveSettingsTab("ai"), "behavior");
+  assert.equal(resolveSettingsTab("ai"), "agent");
   for (const [id, catalog] of Object.entries(catalogs)) {
     const flat = flattenCatalog(catalog);
     for (const [key, tab] of [

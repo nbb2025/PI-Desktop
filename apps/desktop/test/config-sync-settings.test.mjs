@@ -10,10 +10,7 @@ import {
 const read = (relativePath) =>
   readFile(new URL(relativePath, import.meta.url), "utf8");
 
-// The rail lives in SettingsPage; destination bodies in SettingsDestinationContent.
-const settingsPage =
-  (await read("../src/features/settings/SettingsPage.tsx")) +
-  (await read("../src/features/settings/SettingsDestinationContent.tsx"));
+const systemPage = await read("../src/features/settings/pages/SystemHubSettings.tsx");
 const settingsIndex = await read("../src/lib/settings-search.ts");
 const syncPage = await read("../src/components/settings/ConfigSyncPage.tsx");
 const connectionFields = await read("../src/components/settings/ConfigSyncConnectionFields.tsx");
@@ -33,11 +30,11 @@ const syncError = await read(
   "../src/components/settings/ConfigSyncError.tsx",
 );
 
-test("cloud sync is Experimental and available in packaged Settings", () => {
-  assert.match(settingsPage, /tab === "sync" && !tabHidden && <ConfigSyncPage \/>/);
-  assert.match(settingsIndex, /id: "sync"/);
-  assert.doesNotMatch(settingsIndex, /id: "sync"[\s\S]{0,400}developmentOnly: true/);
-  assert.match(settingsIndex, /experimentalBadgeKey: "settings\.configSync\.experimental"/);
+test("cloud sync remains Experimental inside System Advanced in packaged Settings", () => {
+  assert.match(systemPage, /data-settings-anchor="settings.configSync.title"[\s\S]*<ConfigSyncPage \/>/);
+  assert.match(systemPage, /<Badge tone="warning">\{t\("settings.configSync.experimental"\)\}/);
+  assert.doesNotMatch(systemPage, /import\.meta\.env|settings\??\.developerMode/);
+  assert.match(settingsIndex, /sync: \{ tab: "system", anchor: "settings.configSync.title" \}/);
   assert.match(settingsIndex, /settings\.configSync\.connectionTitle/);
   assert.match(settingsIndex, /"settings\.configSync\.experimental"/);
 });

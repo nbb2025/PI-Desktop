@@ -805,7 +805,7 @@ export const fr = {
     "fastModeOnUsage": "Mode Fast activé pour cette session. Ce modèle est facturé au token, au tarif plus élevé du niveau prioritaire.",
     "fastModeOff": "Mode Fast désactivé pour cette session.",
     "fastModeUnsupported": "Le mode Fast nécessite un modèle sur l'API Responses d'OpenAI ou un abonnement ChatGPT.",
-    "fastModeNotAllowed": "Le mode Fast n'est pas configuré pour ce modèle. Activez-le dans Réglages → Modèles → Avancé.",
+    "fastModeNotAllowed": "Le mode Fast n'est pas configuré pour ce modèle. Activez-le dans Réglages → Modèles et agents → Modèles → Avancé.",
     "fastModeRemote": "Les sessions distantes utilisent la configuration des modèles de l'hôte : le mode Fast n'est pas disponible.",
     "permissionInherit": "Par défaut",
     "permissionAsk": "Demander à chaque fois",
@@ -1165,7 +1165,7 @@ export const fr = {
     "imageRevealFailed": "Impossible d’afficher l’image dans son dossier.",
     "imagePreviewUnavailable": "Aperçu indisponible ; ouvrir le fichier",
     "imageGenerationFailed": "L’image {{index}} n’a pas été terminée.",
-    "imageModelSetupHint": "Configurez un modèle d’images dans Paramètres → Modèles.",
+    "imageModelSetupHint": "Configurez un modèle d’images dans Réglages → Modèles et agents → Modèles.",
     "configureImageModel": "Configurer le modèle d’images",
 
 
@@ -1235,6 +1235,18 @@ sklm: {
     "title": "Paramètres",
     "providers": "Fournisseurs d'IA",
     groupAccount: "iAgent",
+    hub: {
+      account: "Compte iAgent",
+      agent: "Modèles et agents",
+      tools: "Contrôle de l’ordinateur et outils",
+      appearance: "Apparence et conversation",
+      system: "Système et à propos",
+      behavior: "Comportement par défaut",
+      subagents: "Sous-agents et modes",
+      skills: "Compétences et instructions",
+      extensions: "Extensions",
+      advanced: "Avancé et expérimental",
+    },
     iagent: {
       accountTitle: "Compte et sécurité",
       billingTitle: "Utilisation et facturation",
@@ -3408,14 +3420,19 @@ sklm: {
     description:
       "Let the agent read and operate the applications on your computer. It is off until you enable it, and Stop ends a run at any time.",
     enable: "Enable computer use",
-    enableDesc:
-      "Enabling it lets the agent start operating your computer on its own, without asking which window. It does not ask for a system permission yet.",
+    enableDesc: "Une fois l’option activée, l’agent peut utiliser votre ordinateur. Sur macOS, iAgent vous guide pour accorder l’autorisation d’accessibilité si nécessaire.",
     scopeNote:
       "The agent works in one window at a time and may switch windows itself. It can never target iAgent's own windows, a password field, or a credential app, and Stop ends the run.",
     platform: "This platform",
     platformUnsupported: "No backend on this platform",
     platformUnknown: "Checking this platform…",
-    requestPermission: "Demander l’autorisation d’accessibilité",
+    requestPermission: "Accorder l’accès aux fonctions d’accessibilité",
+    pluginConflictTitle: "Conflit avec une extension de contrôle de l’ordinateur",
+    pluginConflict: "{{name}} fournit des outils qui entrent en conflit avec le contrôle natif de l’ordinateur.",
+    pluginWindowsOnly: "Cette extension nécessite Windows.",
+    disableConflict: "Désactiver l’extension en conflit",
+    pluginCheckFailed: "Impossible de rechercher les extensions en conflit.",
+    disableConflictFailed: "Impossible de désactiver l’extension en conflit. Réessayez.",
     requestingPermission: "Demande d’accessibilité en cours…",
     permissionPending: "Activez l’accessibilité pour iAgent dans Réglages Système, puis revenez ici pour actualiser l’état.",
     backendPermissionMissing: "iAgent est autorisé, mais pas son moteur de contrôle natif. Vérifiez la signature de l’application et les autorisations du moteur ; le contrôle reste bloqué.",
@@ -3493,7 +3510,7 @@ sklm: {
     bindingStatus: "État du fournisseur", ready: "Prêt", provider: "Compte fournisseur", chooseProvider: "Choisir un compte fournisseur", providerUnavailable: "Le fournisseur sélectionné est indisponible", providerDisabled: "désactivé", credentialsMissing: "identifiants manquants", model: "ID du modèle", voice: "Voix", profile: "Profil du protocole", useForNextCall: "Utiliser au prochain appel", bindingLocked: "Appel en cours", bindingLockedDetail: "Terminez l’appel pour appliquer les changements de ce compte.", saveFailed: "Impossible d’enregistrer les paramètres de voix en direct.",
     adapters: { "codex-live": { title: "Compte Codex", description: "Utilise le compte Codex sélectionné et sa connexion existante." }, "gemini-live": { title: "Gemini Live", description: "Utilise un fournisseur Google Generative AI avec une clé API." }, "openai-realtime": { title: "Compatible OpenAI Realtime", description: "Utilise un fournisseur avec clé API et un profil Realtime explicite." } },
     readiness: { disabled: "Fournisseur désactivé", "missing-provider": "Fournisseur indisponible", "missing-credentials": "Identifiants manquants", "wrong-auth-kind": "Authentification non prise en charge", "unsupported-adapter": "Adaptateur non pris en charge", "invalid-settings": "Paramètres invalides" },
-    openPanel: "Ouvrir les commandes vocales", start: "Démarrer la voix en direct", end: "Terminer l’appel", mute: "Couper le microphone", unmute: "Activer le microphone", resumePlayback: "Reprendre le son", errorGeneric: "La voix en direct s’est arrêtée. Vérifiez le fournisseur et réessayez.", noProvider: "Choisissez un fournisseur compatible dans Réglages → Voix.", enableInSettings: "Activez la voix en direct dans Réglages → Voix.",
+    openPanel: "Ouvrir les commandes vocales", start: "Démarrer la voix en direct", end: "Terminer l’appel", mute: "Couper le microphone", unmute: "Activer le microphone", resumePlayback: "Reprendre le son", errorGeneric: "La voix en direct s’est arrêtée. Vérifiez le fournisseur et réessayez.", noProvider: "Choisissez un fournisseur compatible dans Réglages → Système et à propos → Avancé et expérimental.", enableInSettings: "Activez la voix en direct dans Réglages → Système et à propos → Avancé et expérimental.",
     phase: { idle: "Désactivée", preparing: "Préparation", "acquiring-mic": "En attente du microphone", negotiating: "Négociation", connecting: "Connexion…", connected: "Connectée", reconnecting: "Reconnexion", closing: "Arrêt…", ended: "Terminée", failed: "Arrêtée" },
   },
   "errors": {

@@ -812,7 +812,7 @@ export const tr = {
     fastModeOnUsage: "Bu oturumda Fast modu açık. Bu model, öncelikli katmanın daha yüksek token fiyatıyla ücretlendirilir.",
     fastModeOff: "Bu oturumda Fast modu kapalı.",
     fastModeUnsupported: "Fast modu, OpenAI Responses API'sindeki bir model veya ChatGPT aboneliği gerektirir.",
-    fastModeNotAllowed: "Bu model için Fast modu yapılandırılmadı. Ayarlar → Modeller → Gelişmiş bölümünden açın.",
+    fastModeNotAllowed: "Bu model için Fast modu yapılandırılmadı. Ayarlar → Modeller ve Ajanlar → Modeller → Gelişmiş bölümünden açın.",
     fastModeRemote: "Uzak oturumlar ana makinenin model yapılandırmasını kullanır, bu yüzden Fast modu kullanılamaz.",
     permissionInherit: "Varsayılan",
     permissionAsk: "Her seferinde sor",
@@ -1170,7 +1170,7 @@ export const tr = {
     "imageRevealFailed": "Görsel klasörde gösterilemedi.",
     "imagePreviewUnavailable": "Önizleme yok; dosyayı aç",
     "imageGenerationFailed": "Görsel {{index}} tamamlanmadı.",
-    "imageModelSetupHint": "Ayarlar → Modeller bölümünde bir görsel modeli yapılandırın.",
+    "imageModelSetupHint": "Ayarlar → Modeller ve Ajanlar → Modeller bölümünde bir görsel modeli yapılandırın.",
     "configureImageModel": "Görsel modelini yapılandır",
 
 
@@ -1240,6 +1240,18 @@ sklm: {
     title: "Ayarlar",
     providers: "AI servisleri",
     groupAccount: "iAgent",
+    hub: {
+      account: "iAgent Hesabı",
+      agent: "Modeller ve Ajanlar",
+      tools: "Bilgisayar Kullanımı ve Araçlar",
+      appearance: "Görünüm ve Sohbet",
+      system: "Sistem ve Hakkında",
+      behavior: "Varsayılan Davranış",
+      subagents: "Alt Ajanlar ve Modlar",
+      skills: "Beceriler ve Talimatlar",
+      extensions: "Uzantılar",
+      advanced: "Gelişmiş ve Deneysel",
+    },
     iagent: {
       accountTitle: "Hesap ve Güvenlik",
       billingTitle: "Kullanım ve Faturalandırma",
@@ -3438,14 +3450,19 @@ importConfirm: "İçe aktarılan uzantılar ajan sürecinde, ajanın kendi araç
     description:
       "Let the agent read and operate the applications on your computer. It is off until you enable it, and Stop ends a run at any time.",
     enable: "Enable computer use",
-    enableDesc:
-      "Enabling it lets the agent start operating your computer on its own, without asking which window. It does not ask for a system permission yet.",
+    enableDesc: "Etkinleştirildiğinde ajan bilgisayarınızı kullanmaya başlayabilir. macOS’te gerekirse iAgent, erişilebilirlik izni vermenize yardımcı olur.",
     scopeNote:
       "The agent works in one window at a time and may switch windows itself. It can never target iAgent's own windows, a password field, or a credential app, and Stop ends the run.",
     platform: "This platform",
     platformUnsupported: "No backend on this platform",
     platformUnknown: "Checking this platform…",
-    requestPermission: "Erişilebilirlik izni iste",
+    requestPermission: "Erişilebilirlik izni ver",
+    pluginConflictTitle: "Bilgisayar kullanımı eklentisi çakışıyor",
+    pluginConflict: "{{name}}, yerleşik bilgisayar kullanımıyla çakışan araçlar sunuyor.",
+    pluginWindowsOnly: "Bu eklenti Windows gerektirir.",
+    disableConflict: "Çakışan eklentiyi devre dışı bırak",
+    pluginCheckFailed: "Çakışan eklentiler denetlenemedi.",
+    disableConflictFailed: "Çakışan eklenti devre dışı bırakılamadı. Tekrar deneyin.",
     requestingPermission: "Erişilebilirlik izni isteniyor…",
     permissionPending: "Sistem Ayarları’nda iAgent için erişilebilirliği etkinleştirin, ardından durumu yenilemek için buraya dönün.",
     backendPermissionMissing: "iAgent yetkilendirildi ancak yerel kontrol arka ucu yetkilendirilmedi. Uygulama imzasını ve arka uç izinlerini kontrol edin; bilgisayar kontrolü engellenmeye devam eder.",
@@ -3523,7 +3540,7 @@ importConfirm: "İçe aktarılan uzantılar ajan sürecinde, ajanın kendi araç
     bindingStatus: "Sağlayıcı durumu", ready: "Hazır", provider: "Sağlayıcı hesabı", chooseProvider: "Sağlayıcı hesabı seçin", providerUnavailable: "Seçilen sağlayıcı kullanılamıyor", providerDisabled: "devre dışı", credentialsMissing: "kimlik bilgileri eksik", model: "Model kimliği", voice: "Ses", profile: "Protokol profili", useForNextCall: "Sonraki aramada kullan", bindingLocked: "Arama sürüyor", bindingLockedDetail: "Bu sağlayıcı bağlantısındaki değişiklikleri uygulamak için aramayı bitirin.", saveFailed: "Canlı ses ayarları kaydedilemedi.",
     adapters: { "codex-live": { title: "Codex hesabı", description: "Seçilen Codex hesabını ve mevcut oturum açma bilgisini kullanır." }, "gemini-live": { title: "Gemini Live", description: "API anahtarı olan bir Google Generative AI sağlayıcısı kullanır." }, "openai-realtime": { title: "OpenAI Realtime uyumlu", description: "API anahtarı sağlayıcısını ve açıkça seçilmiş Realtime protokol profilini kullanır." } },
     readiness: { disabled: "Sağlayıcı devre dışı", "missing-provider": "Sağlayıcı kullanılamıyor", "missing-credentials": "Kimlik bilgileri eksik", "wrong-auth-kind": "Kimlik doğrulama desteklenmiyor", "unsupported-adapter": "Adaptör desteklenmiyor", "invalid-settings": "Ayarlar geçersiz" },
-    openPanel: "Canlı ses denetimlerini aç", start: "Canlı sesi başlat", end: "Aramayı bitir", mute: "Mikrofonu sessize al", unmute: "Mikrofonun sesini aç", resumePlayback: "Sesi sürdür", errorGeneric: "Canlı ses durdu. Sağlayıcıyı kontrol edip tekrar deneyin.", noProvider: "Ayarlar → Ses bölümünden desteklenen bir sağlayıcı seçin.", enableInSettings: "Canlı sesi Ayarlar → Ses bölümünden etkinleştirin.",
+    openPanel: "Canlı ses denetimlerini aç", start: "Canlı sesi başlat", end: "Aramayı bitir", mute: "Mikrofonu sessize al", unmute: "Mikrofonun sesini aç", resumePlayback: "Sesi sürdür", errorGeneric: "Canlı ses durdu. Sağlayıcıyı kontrol edip tekrar deneyin.", noProvider: "Ayarlar → Sistem ve Hakkında → Gelişmiş ve Deneysel bölümünden desteklenen bir sağlayıcı seçin.", enableInSettings: "Canlı sesi Ayarlar → Sistem ve Hakkında → Gelişmiş ve Deneysel bölümünden etkinleştirin.",
     phase: { idle: "Kapalı", preparing: "Hazırlanıyor", "acquiring-mic": "Mikrofon bekleniyor", negotiating: "Anlaşılıyor", connecting: "Bağlanıyor…", connected: "Bağlandı", reconnecting: "Yeniden bağlanıyor", closing: "Sonlandırılıyor…", ended: "Sonlandı", failed: "Durduruldu" },
   },
   errors: {

@@ -3,7 +3,7 @@
  *
  * Guards the compact inventory + on-demand Add (SSH/Pair) forms: no
  * instructional copy, both forms are hidden until selected, and the
- * destination is marked Experimental on the rail and page title.
+ * section is marked Experimental inside System Advanced.
  */
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -108,14 +108,9 @@ test("remote hosts omits instructional copy", () => {
 });
 
 test("the remote-hosts destination is marked experimental", () => {
-  assert.match(
-    settingsNav,
-    /\{\s*id: "remoteHosts",[\s\S]*?experimentalBadgeKey: "settings\.remoteHosts\.experimental",/,
-  );
-  assert.match(settings, /item\.experimentalBadgeKey \? \(/);
-  assert.match(settings, /activeNavItem\?\.experimentalBadgeKey \? \(/);
-  assert.match(settings, /className="settings-nav-experimental"/);
-  assert.match(cssRule(".settings-nav-experimental"), /font-size:\s*var\(--text-2xs\)/);
+  assert.match(settingsNav, /remoteHosts: \{ tab: "system", anchor: "settings.remoteHosts.title" \}/);
+  assert.match(settings, /data-settings-anchor="settings.remoteHosts.title"[\s\S]*<RemoteHostsPage \/>/);
+  assert.match(settings, /<Badge tone="warning">\{t\("settings.remoteHosts.experimental"\)\}/);
   assert.doesNotMatch(page, /EXPERIMENTAL_FEATURES/);
   assert.doesNotMatch(page, /experimentalLan/);
   assert.doesNotMatch(page, /experimentalGateway/);

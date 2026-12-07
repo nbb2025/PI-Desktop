@@ -1,5 +1,5 @@
 /**
- * Settings → Appearance → Sidebar modules.
+ * Sidebar module switches for Appearance and the Extensions launcher.
  *
  * One switch per hideable sidebar module, in the order the sidebar renders
  * them. A section's toolbar buttons are nested under it and disabled while the
@@ -17,12 +17,16 @@ import {
 import { SettingsCard, SettingsRow } from "../../features/settings/primitives";
 import { SettingsToggle } from "../ui";
 
+const EXTENSION_MODULES = new Set<SidebarModuleId>(["scheduled", "pluginMarket"]);
+
 export function SidebarModulesSettings({
   settings,
   saveSettings,
+  placement = "appearance",
 }: {
   settings: AppSettings;
   saveSettings: (patch: Partial<AppSettings>) => Promise<void>;
+  placement?: "appearance" | "extensions";
 }) {
   const { t } = useTranslation();
   const modules = settings.sidebarModules;
@@ -33,7 +37,7 @@ export function SidebarModulesSettings({
 
   return (
     <SettingsCard title={t("settings.sidebarModules")}>
-      {SIDEBAR_MODULES.map((module) => {
+      {SIDEBAR_MODULES.filter(({ id }) => EXTENSION_MODULES.has(id) === (placement === "extensions")).map((module) => {
         const parent = "parent" in module ? module.parent : undefined;
         const label = t(`settings.sidebarModule.${module.id}`);
         // The Scheduled entry only exists while scheduled tasks are on.

@@ -59,6 +59,7 @@ test("Voice settings render Live Voice only and preserve legacy settings", async
 
   assert.match(html, /liveVoice\.title/);
   assert.match(html, /liveVoice\.enable/);
+  assert.match(html, /settings-card-heading-with-action[\s\S]*?settings\.configuration/);
   for (const legacyLabel of [
     "settings.voiceEnable",
     "settings.voiceMicrophone",

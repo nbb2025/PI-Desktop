@@ -14,10 +14,7 @@ import { IconArrowUpRight, IconClock, IconNewSession, IconPlug, IconSettings } f
 import { Button, cx, TooltipButton } from "./ui";
 
 /**
- * The sidebar's primary destinations, above the session lists: start a new
- * task, the Scheduled page, the plugin marketplace, then plugin pages.
- * Labelled rows rather than footer icons, so each destination reads without
- * a tooltip.
+ * Start a task and reach optional destinations above the session lists.
  */
 export function SidebarPrimaryNav({
   onNewTask,
@@ -37,8 +34,10 @@ export function SidebarPrimaryNav({
   );
   const modules = useAppStore((s) => s.settings?.sidebarModules);
   const showNewTask = sidebarModuleVisible(modules, "newTask");
-  const showScheduled =
-    scheduledTasksEnabled && sidebarModuleVisible(modules, "scheduled");
+  const showScheduled = scheduledTasksEnabled && (
+    sidebarModuleVisible(modules, "scheduled") ||
+    (page === "scheduled" && modules?.scheduled === undefined)
+  );
   const showPluginMarket = sidebarModuleVisible(modules, "pluginMarket");
   const showPluginEntries = useHasSidebarPluginEntries();
   const openPluginMarket = () => {

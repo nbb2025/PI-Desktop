@@ -811,7 +811,7 @@ export const ko = {
     fastModeOnUsage: "이 세션에서 Fast 모드를 켰습니다. 이 모델은 우선 등급의 더 높은 토큰 단가로 청구됩니다.",
     fastModeOff: "이 세션에서 Fast 모드를 껐습니다.",
     fastModeUnsupported: "Fast 모드는 OpenAI Responses API 또는 ChatGPT 구독 모델에서만 사용할 수 있습니다.",
-    fastModeNotAllowed: "이 모델에는 Fast 모드가 설정되어 있지 않습니다. 설정 → 모델 → 고급에서 켜세요.",
+    fastModeNotAllowed: "이 모델에는 Fast 모드가 설정되어 있지 않습니다. 설정 → 모델 및 에이전트 → 모델 → 고급에서 켜세요.",
     fastModeRemote: "원격 세션은 호스트의 모델 구성을 사용하므로 Fast 모드를 사용할 수 없습니다.",
     permissionInherit: "기본값",
     permissionAsk: "매번 묻기",
@@ -1169,7 +1169,7 @@ export const ko = {
     "imageRevealFailed": "폴더에서 이미지를 표시할 수 없습니다.",
     "imagePreviewUnavailable": "미리보기 불가; 파일 열기",
     "imageGenerationFailed": "이미지 {{index}} 생성이 완료되지 않았습니다.",
-    "imageModelSetupHint": "설정 → 모델에서 이미지 모델을 설정하세요.",
+    "imageModelSetupHint": "설정 → 모델 및 에이전트 → 모델에서 이미지 모델을 설정하세요.",
     "configureImageModel": "이미지 모델 설정",
 
 
@@ -1239,6 +1239,18 @@ sklm: {
     title: "설정",
     providers: "AI 프로바이더",
     groupAccount: "iAgent",
+    hub: {
+      account: "iAgent 계정",
+      agent: "모델 및 에이전트",
+      tools: "컴퓨터 사용 및 도구",
+      appearance: "모양 및 대화",
+      system: "시스템 및 정보",
+      behavior: "기본 동작",
+      subagents: "하위 에이전트 및 모드",
+      skills: "스킬 및 지침",
+      extensions: "확장 프로그램",
+      advanced: "고급 및 실험 기능",
+    },
     iagent: {
       accountTitle: "계정 및 보안",
       billingTitle: "사용량 및 결제",
@@ -3444,14 +3456,19 @@ importConfirm: "가져온 확장은 에이전트 프로세스 안에서 에이�
     description:
       "Let the agent read and operate the applications on your computer. It is off until you enable it, and Stop ends a run at any time.",
     enable: "Enable computer use",
-    enableDesc:
-      "Enabling it lets the agent start operating your computer on its own, without asking which window. It does not ask for a system permission yet.",
+    enableDesc: "켜면 에이전트가 컴퓨터를 사용할 수 있습니다. macOS에서 필요한 경우 iAgent가 손쉬운 사용 권한 부여를 안내합니다.",
     scopeNote:
       "The agent works in one window at a time and may switch windows itself. It can never target iAgent's own windows, a password field, or a credential app, and Stop ends the run.",
     platform: "This platform",
     platformUnsupported: "No backend on this platform",
     platformUnknown: "Checking this platform…",
-    requestPermission: "손쉬운 사용 권한 요청",
+    requestPermission: "손쉬운 사용 권한 부여",
+    pluginConflictTitle: "컴퓨터 사용 플러그인 충돌",
+    pluginConflict: "{{name}}에서 제공하는 도구가 내장 컴퓨터 사용 기능과 충돌합니다.",
+    pluginWindowsOnly: "이 플러그인은 Windows에서만 지원됩니다.",
+    disableConflict: "충돌하는 플러그인 비활성화",
+    pluginCheckFailed: "충돌하는 플러그인을 확인하지 못했습니다.",
+    disableConflictFailed: "충돌하는 플러그인을 비활성화하지 못했습니다. 다시 시도하세요.",
     requestingPermission: "손쉬운 사용 권한 요청 중…",
     permissionPending: "시스템 설정에서 iAgent의 손쉬운 사용 권한을 켠 다음 돌아오면 상태가 갱신됩니다.",
     backendPermissionMissing: "iAgent은 승인되었지만 기본 제어 백엔드에는 권한이 없습니다. 설치된 앱의 서명과 백엔드 권한을 확인하세요. 컴퓨터 제어는 계속 차단됩니다.",
@@ -3529,7 +3546,7 @@ importConfirm: "가져온 확장은 에이전트 프로세스 안에서 에이�
     bindingStatus: "제공자 상태", ready: "준비됨", provider: "제공자 계정", chooseProvider: "제공자 계정 선택", providerUnavailable: "선택한 제공자를 사용할 수 없습니다", providerDisabled: "비활성화됨", credentialsMissing: "인증 정보 없음", model: "모델 ID", voice: "음성", profile: "프로토콜 프로필", useForNextCall: "다음 통화에 사용", bindingLocked: "통화 중", bindingLockedDetail: "이 제공자 연결의 변경 사항을 적용하려면 통화를 종료하세요.", saveFailed: "실시간 음성 설정을 저장하지 못했습니다.",
     adapters: { "codex-live": { title: "Codex 계정", description: "선택한 Codex 계정과 기존 로그인을 사용합니다." }, "gemini-live": { title: "Gemini Live", description: "API 키가 있는 Google Generative AI 제공자를 사용합니다." }, "openai-realtime": { title: "OpenAI Realtime 호환", description: "API 키 제공자와 명시적인 Realtime 프로토콜 프로필을 사용합니다." } },
     readiness: { disabled: "제공자 비활성화됨", "missing-provider": "제공자를 사용할 수 없음", "missing-credentials": "인증 정보 없음", "wrong-auth-kind": "지원되지 않는 인증 방식", "unsupported-adapter": "지원되지 않는 어댑터", "invalid-settings": "잘못된 설정" },
-    openPanel: "실시간 음성 제어 열기", start: "실시간 음성 시작", end: "통화 종료", mute: "마이크 음소거", unmute: "마이크 음소거 해제", resumePlayback: "소리 재생 재개", errorGeneric: "실시간 음성이 중지되었습니다. 제공자 설정을 확인하고 다시 시도하세요.", noProvider: "설정 → 음성에서 지원되는 제공자를 선택하세요.", enableInSettings: "설정 → 음성에서 실시간 음성을 활성화하세요.",
+    openPanel: "실시간 음성 제어 열기", start: "실시간 음성 시작", end: "통화 종료", mute: "마이크 음소거", unmute: "마이크 음소거 해제", resumePlayback: "소리 재생 재개", errorGeneric: "실시간 음성이 중지되었습니다. 제공자 설정을 확인하고 다시 시도하세요.", noProvider: "설정 → 시스템 및 정보 → 고급 및 실험 기능에서 지원되는 제공자를 선택하세요.", enableInSettings: "설정 → 시스템 및 정보 → 고급 및 실험 기능에서 실시간 음성을 활성화하세요.",
     phase: { idle: "꺼짐", preparing: "준비 중", "acquiring-mic": "마이크 대기 중", negotiating: "협상 중", connecting: "연결 중…", connected: "연결됨", reconnecting: "재연결 중", closing: "종료 중…", ended: "종료됨", failed: "중지됨" },
   },
   errors: {

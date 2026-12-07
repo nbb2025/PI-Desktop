@@ -452,7 +452,7 @@ test("a blurred window releases latched row hover and actions", () => {
 test("sidebar rows share one hover surface and workspace context never paints selection", () => {
   assert.match(
     globalStyles,
-    /\.thread-item,\s*\.sidebar-session-group-header\s*\{[^}]*border-radius:\s*var\(--radius-sm\);[^}]*transition:/,
+    /\.thread-item,\s*\.sidebar-session-group-header\s*\{[^}]*border-radius:\s*var\(--radius-md\);[^}]*transition:/,
   );
   assert.match(
     globalStyles,

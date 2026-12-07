@@ -259,9 +259,7 @@ test("the clip closes the 0fr row and the list owns the group inset", () => {
   assert.match(listRule, /padding-top:\s*2px/);
   assert.match(listRule, /padding-bottom:\s*7px/);
 
-  // The 8px tail is the list's own 7px plus the scroller's 1px gap, so an
-  // expanded group is followed by 8px and a collapsed one by 1px either way.
-  assert.match(rule(String.raw`\.sidebar-session-groups`), /gap:\s*1px/);
+  assert.match(rule(String.raw`\.sidebar-session-groups`), /gap:\s*3px/);
 });
 
 test("the project body renders the grid, clip, and list layers", () => {

@@ -96,7 +96,8 @@ await i18n.use(initReactI18next).init({
   },
   interpolation: { escapeValue: false },
 });
-useAppStore.setState({ settings, settingsTab: "chat", page: "settings" });
+useAppStore.setState({ settings });
+useAppStore.getState().openSettings("chat");
 initLanguageSync();
 const root = createRoot(document.getElementById("root"));
 flushSync(() => root.render(<SettingsPage />));
@@ -112,6 +113,14 @@ async function select(label) {
   flushSync(() => button.click());
   await settle();
 }
+async function selectConversationSection(label) {
+  if (useAppStore.getState().settingsTab !== "appearance") await select("Appearance & Chat");
+  const button = [...document.querySelectorAll(".settings-hub-tabs button")]
+    .find((node) => node.textContent?.trim() === label);
+  assert(button, `Missing Appearance sub-tab: ${label}`);
+  flushSync(() => button.click());
+  await settle();
+}
 async function setSettingsSearch(value) {
   const input = document.querySelector(".settings-search");
   assert(input instanceof HTMLInputElement, "Settings search input must be rendered");
@@ -121,60 +130,39 @@ async function setSettingsSearch(value) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
   await settle();
 }
-async function checkCloudSyncVisibility() {
-  // The isolated renderer is a development build; packaged-build visibility is
-  // asserted by settings-developer-only-destinations.test.mjs.
-  await setSettingsSearch("Cloud sync");
-  const syncButton = navButton("Cloud sync");
-  assert(syncButton, "Cloud sync must appear in Settings search");
-  assert(
-    syncButton.querySelector(".settings-nav-experimental")?.textContent?.trim() === "Experimental",
-    "Cloud sync's rail entry must carry the Experimental badge",
-  );
-
-  flushSync(() => syncButton.click());
-  await settle();
-  assert(useAppStore.getState().settingsTab === "sync", "Cloud sync must open its page");
-  assert(
-    document.querySelector(".settings-section-title")?.textContent?.includes("Experimental"),
-    "Cloud sync's page title must carry the Experimental badge",
-  );
+async function selectSearchResult(label) {
+  await setSettingsSearch(label);
+  await select(label);
   await setSettingsSearch("");
-
-  // Developer mode does not gate Cloud sync or Remote Hosts.
-  settings = { ...settings, developerMode: true };
-  flushSync(() => useAppStore.setState({ settings }));
-  await settle();
-  assert(navButton("Cloud sync"), "Cloud sync must stay in the rail with developer mode on");
-  settings = { ...settings, developerMode: false };
-  flushSync(() => useAppStore.setState({ settings }));
-  await settle();
-  assert(useAppStore.getState().settingsTab === "sync", "Cloud sync must stay selected");
-  assert(navButton("Cloud sync"), "Cloud sync must stay in the rail without developer mode");
-
-  await setSettingsSearch("Remote hosts");
-  const remoteButton = navButton("Remote hosts");
-  assert(remoteButton, "Remote hosts must appear in Settings search");
-  assert(
-    remoteButton.querySelector(".settings-nav-experimental")?.textContent?.trim() === "Experimental",
-    "Remote hosts must carry the Experimental badge",
-  );
-  flushSync(() => remoteButton.click());
-  await settle();
-  assert(useAppStore.getState().settingsTab === "remoteHosts", "Remote hosts must open");
-  assert(
-    document.querySelector(".settings-section-title")?.textContent?.includes("Experimental"),
-    "Remote hosts page title must carry the Experimental badge",
-  );
-  await setSettingsSearch("");
-
-  for (const developerMode of [true, false]) {
+}
+async function checkAdvancedLinks() {
+  await select("System & About");
+  const advanced = () => document.querySelector(".settings-advanced");
+  assert(advanced() && !advanced().open, "System Advanced must start collapsed");
+  await selectSearchResult("Codemode scripts");
+  assert(advanced().open, "Searching Codemode must open Advanced");
+  assert(document.querySelector('[role="switch"][aria-label="Codemode scripts"]')?.closest(".settings-anchor-flash"),
+    "Searching Codemode must flash its switch row");
+  for (const [developerMode, retiredId, anchor] of [
+    [false, "sync", "settings.configSync.title"],
+    [true, "remoteHosts", "settings.remoteHosts.title"],
+    [false, "remoteHosts", "settings.remoteHosts.title"],
+  ]) {
     settings = { ...settings, developerMode };
-    flushSync(() => useAppStore.setState({ settings }));
+    flushSync(() => {
+      useAppStore.setState({ settings });
+      useAppStore.getState().openSettings(retiredId);
+    });
     await settle();
-    assert(useAppStore.getState().settingsTab === "remoteHosts");
-    assert(navButton("Remote hosts"), "Remote hosts must stay visible in every developer mode");
+    const section = document.querySelector(`[data-settings-anchor="${anchor}"]`);
+    assert(advanced().open && section?.classList.contains("settings-anchor-flash"),
+      `The legacy ${retiredId} link must reveal its Advanced section`);
+    assert(section.querySelector(".badge-warning")?.textContent.includes("Experimental"),
+      `${retiredId} must stay marked Experimental`);
   }
+  flushSync(() => useAppStore.getState().setSettingsAnchor("updates.title"));
+  assert(document.querySelector(".about-update-panel")?.closest(".settings-anchor-flash"),
+    "An Updates anchor must scroll to Updates within System");
 }
 async function scroll() {
   pane().scrollTop = 220;
@@ -183,7 +171,7 @@ async function scroll() {
   return pane().scrollTop;
 }
 async function exerciseUpdatePreference() {
-  await select("Info");
+  await select("System & About");
   await settle();
   const trigger = () => document.querySelector('button[aria-label="Update behavior"]');
   assert(trigger() instanceof HTMLButtonElement, "Update behavior selector must render");
@@ -218,8 +206,8 @@ async function exerciseUpdatePreference() {
     "Manual mode must offer the release page for an available version",
   );
 
-  await select("Conversation");
-  await select("Info");
+  await selectConversationSection("Conversation");
+  await select("System & About");
   await settle();
   assert(trigger().textContent?.includes("Manual"), "Manual preference must survive leaving and reopening Info");
   await choosePreference("Automatic", "automatic");
@@ -228,7 +216,7 @@ async function exerciseUpdatePreference() {
 }
 
 async function exerciseBrazilianPortuguese() {
-  await select("Appearance");
+  await select("Appearance & Chat");
   const trigger = document.querySelector(".settings-language-trigger");
   assert(trigger instanceof HTMLButtonElement, "Language picker trigger must render");
   flushSync(() => trigger.click());
@@ -253,8 +241,8 @@ async function exerciseBrazilianPortuguese() {
   assert(settings.language === "pt-BR", "Choosing Portuguese must persist pt-BR");
   assert(useAppStore.getState().settings?.language === "pt-BR", "App settings must retain pt-BR");
   assert(document.documentElement.lang === "pt-BR", "Document language must update to pt-BR");
-  assert(navButton("Aparência"), "Settings navigation must switch to Brazilian Portuguese");
-  assert(!navButton("Appearance"), "English navigation must be replaced after switching locales");
+  assert(navButton("Aparência e conversa"), "Settings navigation must switch to Brazilian Portuguese");
+  assert(!navButton("Appearance & Chat"), "English navigation must be replaced after switching locales");
   const languageTitle = [...document.querySelectorAll(".settings-row-title")]
     .find((node) => node.textContent?.trim() === "Idioma");
   assert(languageTitle, "The language setting label must be translated");
@@ -263,7 +251,7 @@ async function exerciseBrazilianPortuguese() {
   return { locale: i18n.language, language: settings.language, label: selectedLabel.textContent.trim() };
 }
 async function exerciseProxyDraftRestoration() {
-  await select("System");
+  await select("System & About");
   const urlInput = () => document.querySelector('input[aria-label="Proxy URL"]');
   const input = urlInput();
   assert(input instanceof HTMLInputElement, "Custom proxy URL field must render");
@@ -304,39 +292,39 @@ window.settingsScrollProbe = async () => {
   );
   const checks = [];
   checks.push(await exerciseProxyDraftRestoration());
-  await checkCloudSyncVisibility();
+  await checkAdvancedLinks();
   for (const theme of ["light", "dark"]) {
     document.documentElement.dataset.theme = theme;
-    await select("Conversation");
+    await selectConversationSection("Conversation");
     const position = await scroll();
-    await select("Conversation");
+    await selectConversationSection("Conversation");
     assert(pane().scrollTop === position, "Re-selecting Conversation must retain scroll");
     flushSync(() => useAppStore.setState({ settings: { ...settings, enterToSend: false } }));
     await settle();
     assert(pane().scrollTop === position, "Settings updates must retain scroll");
-    await select("Shortcuts");
-    assert(pane().scrollTop === 0, "AI → Shortcuts must start at top");
+    await selectConversationSection("Shortcuts");
+    assert(pane().scrollTop === 0, "Conversation → Shortcuts must start at top");
     await scroll();
-    await select("Conversation");
+    await selectConversationSection("Conversation");
     assert(pane().scrollTop === 0, "Returning to Conversation must start at top");
     await scroll();
-    await select("Themes A");
+    await selectSearchResult("Themes A");
     assert(pane().scrollTop === 0, "Built-in → extension must start at top");
     const extensionPosition = await scroll();
-    await select("Themes A");
+    await selectSearchResult("Themes A");
     assert(pane().scrollTop === extensionPosition, "Re-selecting extension must retain scroll");
-    await select("Themes B");
+    await selectSearchResult("Themes B");
     assert(pane().scrollTop === 0, "Extension → extension must start at top");
     await scroll();
-    await select("Conversation");
+    await selectConversationSection("Conversation");
     assert(pane().scrollTop === 0, "Extension → unchanged built-in tab must start at top");
-    await select("Themes A");
+    await selectSearchResult("Themes A");
     await scroll();
     flushSync(() => useAppStore.getState().setSettingsTab("shortcuts"));
     assert(!document.querySelector(".plugin-scenic-theme-card"), "External tab change must leave the plugin");
-    assert(document.querySelector(".settings-section-title")?.textContent?.includes("Shortcuts"), "Shortcuts must replace the plugin");
+    assert(document.querySelector(".settings-hub-tabs [aria-pressed=true]")?.textContent?.includes("Shortcuts"), "Shortcuts must replace the plugin");
     assert(pane().scrollTop === 0, "External tab change must start at the top");
-    await select("Themes A");
+    await selectSearchResult("Themes A");
     await scroll();
     flushSync(() => {
       useAppStore.getState().setSettingsAnchor("settings.enterToSend");
@@ -349,12 +337,11 @@ window.settingsScrollProbe = async () => {
     const fromPluginViewport = pane().getBoundingClientRect();
     assert(fromPluginBounds.top >= fromPluginViewport.top && fromPluginBounds.bottom <= fromPluginViewport.bottom,
       "Search from a plugin must show the target");
-    // The same public store entry points used by SearchDialog.openSettingsHit.
-    await select("Shortcuts");
+    // Global search selects the destination and row in one store action.
+    await selectConversationSection("Shortcuts");
     await scroll();
     flushSync(() => {
-      useAppStore.getState().setSettingsAnchor("settings.enterToSend");
-      useAppStore.getState().setSettingsTab("chat");
+      useAppStore.getState().setSettingsTab("appearance", { subtab: "chat", anchor: "settings.enterToSend" });
     });
     const target = document.querySelector(".settings-anchor-flash");
     assert(target && pane().scrollTop > 0, "Search anchor must be positioned before paint");
@@ -381,7 +368,10 @@ window.settingsScrollProbe = async () => {
 
 window.settingsSegmentProbe = async (language, fontScale) => {
   settings = { ...settings, language };
-  flushSync(() => useAppStore.setState({ settings, settingsTab: "chat" }));
+  flushSync(() => {
+    useAppStore.setState({ settings });
+    useAppStore.getState().setSettingsTab("chat", { anchor: null });
+  });
   await i18n.changeLanguage(language);
   document.documentElement.style.setProperty("--font-scale", String(fontScale));
   await settle();

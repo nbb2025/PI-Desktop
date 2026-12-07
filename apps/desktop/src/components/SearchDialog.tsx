@@ -81,12 +81,10 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
   const selectSession = useAppStore((s) => s.selectSession);
   const newSession = useAppStore((s) => s.newSession);
   const setSettingsTab = useAppStore((s) => s.setSettingsTab);
-  const setSettingsAnchor = useAppStore((s) => s.setSettingsAnchor);
   const setPage = useAppStore((s) => s.setPage);
   const showToast = useAppStore((s) => s.showToast);
   // Settings search mirrors the rail: developer-only destinations stay out of
   // the result list while developer mode is off.
-  const developerMode = useAppStore((s) => s.settings?.developerMode === true);
   const scheduledTasksEnabled = useAppStore((s) => s.settings?.scheduledTasksEnabled !== false);
 
   const query = useSessionSearchState((state) => state.query);
@@ -214,11 +212,8 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
 
   const settingsHits = useMemo<SettingsSearchHit[]>(
     () =>
-      searchSettings(query, t, {
-        developerMode,
-        includeDevelopmentOnly: import.meta.env.DEV,
-      }),
-    [query, t, developerMode],
+      searchSettings(query, t),
+    [query, t],
   );
 
   const sessionOptionCount = rows.reduce(
@@ -280,8 +275,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
   };
 
   const openSettingsHit = (hit: SettingsSearchHit) => {
-    setSettingsAnchor(hit.rowKey);
-    setSettingsTab(hit.tab);
+    setSettingsTab(hit.tab, { subtab: hit.subtab, anchor: hit.rowKey });
     onClose();
   };
 
@@ -467,7 +461,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
                 const optionIndex = settingsBase + index;
                 return (
                   <button
-                    key={`${hit.tab}:${hit.rowKey ?? "tab"}`}
+                    key={`${hit.tab}:${hit.subtab ?? ""}:${hit.rowKey ?? "tab"}`}
                     id={`global-search-option-${optionIndex}`}
                     type="button"
                     role="option"

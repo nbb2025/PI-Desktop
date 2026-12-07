@@ -129,10 +129,9 @@ await i18n.use(initReactI18next).init({
 });
 useAppStore.setState({
   settings: { defaultMode: "agent", theme: "light", language: "en", developerMode: false },
-  settingsTab: "skills",
-  page: "settings",
   workspace: { path: projectPath, name: project.name },
 });
+useAppStore.getState().openSettings("skills");
 document.documentElement.dataset.theme = "light";
 const root = createRoot(document.getElementById("root"));
 flushSync(() => root.render(React.createElement(React.Fragment, null,
@@ -195,8 +194,17 @@ window.settingsInlineMcpImportProbe = async () => {
     visibleOff: builtinRow.classList.contains("is-off"),
   };
 
-  await waitFor(() => buttonByLabel("MCP"), "MCP destination did not render");
-  flushSync(() => requireNode(buttonByLabel("MCP"), "MCP navigation is missing").click());
+  const search = requireNode(document.querySelector(".settings-search"), "Settings search is missing");
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+  flushSync(() => {
+    setValue.call(search, "MCP");
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const result = await waitFor(() => [...document.querySelectorAll(".settings-nav-result")]
+    .find((button) => button.querySelector(".settings-nav-label")?.textContent === "MCP"), "MCP search hit is missing");
+  flushSync(() => result.click());
+  const mcpTab = await waitFor(() => buttonByLabel("MCP"), "MCP sub-tab did not render");
+  if (mcpTab.getAttribute("aria-pressed") !== "true") throw new Error("Search did not select the MCP sub-tab");
   await waitFor(
     () => document.querySelector(".agent-capability-segment"),
     "MCP settings page did not open",
@@ -278,14 +286,20 @@ window.settingsInlineMcpImportProbe = async () => {
   const scanCalls = calls.filter((call) => call.channel === IPC.invoke.mcpImportScan);
   const visibleRow = [...document.querySelectorAll(".agent-capability-row")]
     .find((row) => row.querySelector(".agent-capability-name")?.textContent.trim() === candidate.label);
+  const visibleToast = [...document.querySelectorAll(".toast-message")]
+    .map((node) => node.textContent.trim())
+    .find((message) => message.startsWith("Import done:"));
+  flushSync(() => requireNode(buttonByLabel(catalogs.en.settings.hub.extensions), "Extensions sub-tab is missing").click());
+  flushSync(() => requireNode(buttonByLabel(catalogs.en.plugins.browseMarket), "Marketplace launcher is missing").click());
+  const state = useAppStore.getState();
+  if (state.page !== "plugins" || state.settingsOpen) throw new Error("Marketplace must open and dismiss Settings");
+
   return {
     builtinToggleState,
     scanCountBeforeExplicitClick,
     scanCalls,
     runCall,
-    visibleToast: [...document.querySelectorAll(".toast-message")]
-      .map((node) => node.textContent.trim())
-      .find((message) => message.startsWith("Import done:")),
+    visibleToast,
     visibleImportedServer: Boolean(visibleRow),
     importedServerDisabled: visibleRow?.classList.contains("is-off") ?? false,
   };

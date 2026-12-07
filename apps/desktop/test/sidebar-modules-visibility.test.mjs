@@ -52,8 +52,8 @@ test("settings sidebar modules hide and restore each sidebar module", async () =
       projectCollapsed: {},
       sessionView: { sort: "recent", archived: false },
     };
-    const renderSidebar = (settings) => {
-      Object.assign(useAppStore.getInitialState(), seed, { settings });
+    const renderSidebar = (settings, page = "chat") => {
+      Object.assign(useAppStore.getInitialState(), seed, { settings, page });
       globalThis.document = { documentElement: { dataset: { theme: "light" } } };
       return renderToStaticMarkup(
         createElement(
@@ -71,13 +71,14 @@ test("settings sidebar modules hide and restore each sidebar module", async () =
         ),
       );
     };
-    const renderSettings = (settings) =>
+    const renderSettings = (settings, placement = "appearance") =>
       renderToStaticMarkup(
         createElement(
           I18nextProvider,
           { i18n },
           createElement(SidebarModulesSettings, {
             settings,
+            placement,
             saveSettings: async () => {},
           }),
         ),
@@ -105,21 +106,33 @@ test("settings sidebar modules hide and restore each sidebar module", async () =
       html.match(new RegExp(`<button[^>]*role="switch"[^>]*aria-label="${label}"[^>]*>`))?.[0] ?? "";
     const label = (id) => catalogs.en.settings.sidebarModule[id];
 
-    // Default: every module renders and every switch is on.
+    const extensions = new Set(["scheduled", "pluginMarket"]);
+    const optIns = { scheduled: true, pluginMarket: true };
     const defaults = renderSidebar({});
     for (const [id, marker] of Object.entries(markers)) {
-      assert.ok(defaults.includes(marker), `${id} visible by default`);
+      assert.equal(defaults.includes(marker), !extensions.has(id), `${id} default visibility`);
     }
     assert.ok(defaults.includes('data-nav="settings"'));
     const defaultCard = renderSettings({});
+    const extensionsCard = renderSettings({}, "extensions");
     assert.ok(defaultCard.includes(catalogs.en.settings.sidebarModules));
     for (const id of Object.keys(markers)) {
-      assert.match(toggle(defaultCard, label(id)), /aria-checked="true"/, `${id} switch on`);
+      if (extensions.has(id)) {
+        assert.equal(toggle(defaultCard, label(id)), "");
+        assert.match(toggle(extensionsCard, label(id)), /aria-checked="false"/);
+      } else {
+        assert.match(toggle(defaultCard, label(id)), /aria-checked="true"/, `${id} switch on`);
+      }
     }
+
+    const optedIn = renderSidebar({ sidebarModules: optIns });
+    for (const id of extensions) assert.ok(optedIn.includes(markers[id]), `${id} renders when enabled`);
+    assert.ok(renderSidebar({}, "scheduled").includes(markers.scheduled), "active Scheduled page is shown");
+    assert.ok(!renderSidebar({ sidebarModules: { scheduled: false } }, "scheduled").includes(markers.scheduled));
 
     // Each module can be switched off on its own; Settings always stays.
     for (const [id, marker] of Object.entries(markers)) {
-      const html = renderSidebar({ sidebarModules: { [id]: false } });
+      const html = renderSidebar({ sidebarModules: { ...optIns, [id]: false } });
       assert.ok(!html.includes(marker), `${id} hidden`);
       assert.ok(html.includes('data-nav="settings"'), `settings kept with ${id} hidden`);
       for (const [other, otherMarker] of Object.entries(markers)) {
@@ -152,9 +165,9 @@ test("settings sidebar modules hide and restore each sidebar module", async () =
     assert.deepEqual(rows(noProjects).filter((id) => id === "project-row"), ["project-row"]);
 
     // Scheduled stays off while scheduled tasks are disabled, and its switch says so.
-    const scheduledOff = { scheduledTasksEnabled: false };
+    const scheduledOff = { scheduledTasksEnabled: false, sidebarModules: optIns };
     assert.ok(!renderSidebar(scheduledOff).includes(markers.scheduled));
-    assert.match(toggle(renderSettings(scheduledOff), label("scheduled")), /disabled=""/);
+    assert.match(toggle(renderSettings(scheduledOff, "extensions"), label("scheduled")), /disabled=""/);
   } finally {
     await server.close();
     globalThis.document = previousDocument;

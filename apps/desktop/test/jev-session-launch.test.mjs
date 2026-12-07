@@ -9,7 +9,7 @@ import { repositoryRoot } from "../../../scripts/e2e/boot.mjs";
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
 
-test("session launch resolves Jev credentials only for opted-in Agent mode", async () => {
+test("session launch applies native feature settings to the sidecar", async (t) => {
   const temp = await mkdtemp(join(root, "apps/desktop/.jev-launch-test-"));
   const priorHome = process.env.HOME;
   process.env.HOME = temp;
@@ -163,6 +163,31 @@ test("session launch resolves Jev credentials only for opted-in Agent mode", asy
       "Jev API key could not be loaded",
       { sessionId: "session-fixture" },
     ]]);
+
+    await t.test("native Computer Use excludes conflicting plugin tools from the launch catalog", async () => {
+      logs.length = 0;
+      const tools = [
+        { pluginId: "cn.star.computer-use", name: "inspect", fullName: "star-inspect" },
+        { pluginId: "com.example.cua-driver", name: "click", fullName: "portable-click" },
+        { pluginId: "com.example.review", name: "read", fullName: "review-read", risk: "low", planSafeActions: ["read"] },
+      ];
+      dependencies.plugins.getTools = () => tools;
+      const legacy = await launch("agent", false);
+      assert.deepEqual(legacy.sidecarParams.pluginTools.map(({ name }) => name), [
+        ...(process.platform === "win32" ? ["star-inspect"] : []), "portable-click", "review-read",
+      ]);
+      logs.length = 0;
+      const native = await launch("agent", false, { computerUse: { enabled: true } });
+      assert.equal(native.sidecarParams.computerUseEnabled, true);
+      assert.deepEqual(native.sidecarParams.pluginTools, [{
+        name: "review-read", description: undefined, parameters: { type: "object", properties: {} },
+        risk: "low", planSafeActions: ["read"],
+      }]);
+      assert.deepEqual(logs.map(([channel, level, , entry]) => [channel, level, entry.data.pluginId]), [
+        ["plugin", "info", "cn.star.computer-use"],
+        ["plugin", "info", "com.example.cua-driver"],
+      ]);
+    });
   } finally {
     if (priorHome === undefined) delete process.env.HOME;
     else process.env.HOME = priorHome;

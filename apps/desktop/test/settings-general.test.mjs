@@ -118,12 +118,7 @@ const voiceSettingsSource = await readFile(
   "utf8",
 );
 
-/**
- * One destination, one subject (D684). The settings source contract is the
- * facade plus every file under features/settings, each chunk introduced by a
- * path comment, so a destination page is addressed by its file rather than by
- * a `tab === "…"` branch in the shell.
- */
+// Settings source contracts can address individual mounted bodies.
 function destinationSource(file) {
   const marker = `/* features/settings/pages/${file} */`;
   const start = settingsPageSource.indexOf(marker);
@@ -132,11 +127,12 @@ function destinationSource(file) {
   return settingsPageSource.slice(start, next === -1 ? undefined : next);
 }
 
-test("settings destinations own one subject each", () => {
+test("settings bodies preserve display, session defaults, and system controls", () => {
   const appearanceSource = destinationSource("AppearanceSettings.tsx");
   const conversationSource = destinationSource("ConversationSettings.tsx");
   const behaviorSource = destinationSource("AgentBehaviorSettings.tsx");
   const systemSource = destinationSource("SystemSettings.tsx");
+  const advancedSource = destinationSource("ExperimentalSettings.tsx");
 
   // Appearance is looks only: the machine-level cards moved to System.
   assert.match(appearanceSource, /<ThemeRow /);
@@ -175,11 +171,11 @@ test("settings destinations own one subject each", () => {
   // Agent behavior owns what a run starts with and what it may do.
   assert.match(behaviorSource, /defaultMode: value/);
   assert.match(behaviorSource, /settings\.sessionDefaults/);
-  assert.match(behaviorSource, /settings\.execution/);
+  assert.match(advancedSource, /settings\.execution/);
   assert.match(behaviorSource, /CommandShellRow/);
-  assert.match(behaviorSource, /infiniteProviderRetry: settings\.infiniteProviderRetry !== true/);
-  assert.match(behaviorSource, /scheduledTasksEnabled: settings\.scheduledTasksEnabled === false/);
-  assert.match(behaviorSource, /<ComputerUseSettings\b/);
+  assert.match(advancedSource, /infiniteProviderRetry: settings\.infiniteProviderRetry !== true/);
+  assert.match(advancedSource, /scheduledTasksEnabled: settings\.scheduledTasksEnabled === false/);
+  assert.doesNotMatch(behaviorSource, /ComputerUseSettings|infiniteProviderRetry|scheduledTasksEnabled/);
   assert.doesNotMatch(behaviorSource, /settings\.defaultsTitle/);
   assert.doesNotMatch(behaviorSource, /<ShowThinkingRow /);
   assert.doesNotMatch(behaviorSource, /enterToSend: !settings\.enterToSend/);
@@ -218,9 +214,9 @@ test("settings destinations own one subject each", () => {
   // Behavior keeps the Settings picker control: a native <select> popup is
   // platform-drawn and cannot carry the shared menu surface or its check mark.
   assert.doesNotMatch(behaviorSource, /<select/);
-  // Voice owns a separate destination; no other page duplicates it.
+  // Live Voice stays in the Advanced disclosure.
   assert.doesNotMatch(behaviorSource, /VoiceSettingsCard|VoiceSettingsSection|voice-settings/);
-  assert.match(settingsPageSource, /tab === "voice" && !tabHidden && settings && [\s\S]*?<VoiceSettingsSection/);
+  assert.match(destinationSource("SystemHubSettings.tsx"), /showAdvanced && \([\s\S]*?<VoiceSettingsSection/);
   assert.match(voiceSettingsSource, /LiveVoiceSettings as VoiceSettingsSection/);
   assert.doesNotMatch(voiceSettingsSource, /voiceIpc|voiceEnable|voiceMicrophone|voiceModel/);
   assert.doesNotMatch(settingsSearchSource, /settings\.voiceEnable|settings\.voiceMicrophone|settings\.voiceModel/);
@@ -434,158 +430,22 @@ test("OAuth account identity is provider-scoped across IPC and pi-ai", () => {
 });
 
 
-test("settings nav icons map each destination to a semantic lucide glyph", () => {
-  assert.match(settingsPageSource, /appearance: <IconPalette/);
-  assert.match(settingsPageSource, /chat: <IconChat/);
-  assert.match(settingsPageSource, /behavior: <IconSliders/);
-  assert.match(settingsPageSource, /system: <IconMonitor/);
-  assert.doesNotMatch(settingsPageSource, /usage: <IconActivity/);
-  assert.match(settingsPageSource, /shortcuts: <IconKeyboard/);
-  assert.match(settingsPageSource, /instructions: <IconFileText/);
-  assert.match(settingsPageSource, /agent: <IconBot/);
-  assert.doesNotMatch(settingsPageSource, /import: <IconDownload/);
-  assert.match(settingsPageSource, /projects: <IconArchive/);
-  assert.match(settingsPageSource, /about: <IconInfo/);
-  assert.doesNotMatch(settingsPageSource, /general: <Icon/);
-  assert.doesNotMatch(settingsPageSource, /ai: <Icon/);
-  assert.doesNotMatch(settingsPageSource, /agent: <IconConfig/);
-  assert.doesNotMatch(settingsPageSource, /import: <IconSnapshot/);
-  // The page repeats the rail's glyph at page scale, so a destination is
-  // recognised the same way in both places (D684).
+test("the rail and page heading use the same six destination icons", () => {
+  for (const [tab, icon] of Object.entries({
+    account: "IconShield",
+    billing: "IconActivity",
+    agent: "IconBot",
+    tools: "IconWrench",
+    appearance: "IconPalette",
+    system: "IconMonitor",
+  })) {
+    assert.match(settingsPageSource, new RegExp(tab + ": " + icon));
+  }
   assert.match(settingsPageSource, /className="settings-page-icon"/);
-  assert.match(settingsPageSource, /activeNavItem\?\.icon/);
-});
-
-test("settings nav keeps a flat searchable index with titled visual groups", () => {
-  assert.match(settingsPageSource, /filteredGroups\.map/);
-  assert.match(settingsPageSource, /className="settings-nav-group"/);
-  assert.match(settingsPageSource, /SETTINGS_NAV_GROUP_LABELS/);
-  assert.match(settingsPageSource, /className="settings-nav-group-label"/);
-  assert.match(settingsSearchSource, /group: "preferences"/);
-  assert.match(settingsSearchSource, /group: "agent"/);
-  assert.match(settingsSearchSource, /group: "workspace"/);
-  assert.match(settingsSearchSource, /group: "system"/);
-  for (const key of [
-    "settings.groupPreferences",
-    "settings.groupAgent",
-    "settings.groupWorkspace",
-    "settings.groupSystem",
-  ]) {
-    assert.match(settingsSearchSource, new RegExp(key.replace(".", "\\.")));
-    assert.match(enLocaleSource, new RegExp(`${key.split(".")[1]}:`));
-    assert.match(zhLocaleSource, new RegExp(`${key.split(".")[1]}:`));
-    assert.match(zhTWLocaleSource, new RegExp(`${key.split(".")[1]}:`));
-    assert.match(trLocaleSource, new RegExp(`${key.split(".")[1]}:`));
-  }
-  assert.doesNotMatch(settingsSearchSource, /id: "extensions"/);
-  const navOrder = [
-    "appearance",
-    "chat",
-    "shortcuts",
-    "voice",
-    "behavior",
-    "agent",
-    "instructions",
-    "skills",
-    "mcp",
-    "subagents",
-    "projects",
-    "system",
-    "sync",
-    "remoteHosts",
-    "about",
-  ].map((id) => settingsSearchSource.indexOf(`id: "${id}"`));
-  assert.ok(navOrder.every((index) => index >= 0));
-  assert.deepEqual(navOrder, [...navOrder].sort((a, b) => a - b));
-  // The destinations the D684 split retired keep no index entry of their own;
-  // a stored or linked id resolves to its successor instead.
-  assert.equal(settingsSearchSource.indexOf('id: "general"'), -1);
-  assert.equal(settingsSearchSource.indexOf('id: "ai"'), -1);
-  assert.equal(settingsSearchSource.indexOf('id: "usage"'), -1);
-  assert.match(settingsSearchSource, /general: "appearance"/);
-  assert.match(settingsSearchSource, /ai: "behavior"/);
-  const entry = (id, next) =>
-    settingsSearchSource.slice(
-      settingsSearchSource.indexOf(`id: "${id}"`),
-      settingsSearchSource.indexOf(`id: "${next}"`),
-    );
-  const appearanceEntry = entry("appearance", "chat");
-  const chatEntry = entry("chat", "shortcuts");
-  const behaviorEntry = entry("behavior", "agent");
-  const systemEntry = entry("system", "sync");
-  assert.doesNotMatch(settingsSearchSource, /settings\.defaultsTitle/);
-  assert.match(appearanceEntry, /settings\.theme/);
-  assert.match(appearanceEntry, /settings\.radialMenu/);
-  assert.doesNotMatch(appearanceEntry, /settings\.proxy/);
-  assert.doesNotMatch(appearanceEntry, /settings\.storage\.title/);
-  assert.match(chatEntry, /settings\.transcriptDisplayMode/);
-  assert.match(chatEntry, /settings\.enterToSend/);
-  assert.match(behaviorEntry, /settings\.sessionDefaults/);
-  assert.match(behaviorEntry, /settings\.commandShell/);
-  assert.match(behaviorEntry, /settings\.permissionMode/);
-  assert.match(systemEntry, /settings\.proxy/);
-  assert.match(systemEntry, /settings\.storage\.title/);
-  assert.match(systemEntry, /settings\.power/);
-  assert.doesNotMatch(behaviorEntry, /settings\.promptEnhancementModelTitle/);
-  assert.match(settingsSearchSource, /keywordKeys/);
-  assert.match(settingsSearchSource, /settings\.projectArchive/);
-  assert.doesNotMatch(stylesSource, /\.token-usage-page/);
-  assert.match(stylesSource, /\.settings-nav-item\s*\{/);
-  assert.match(stylesSource, /\.settings-nav-group-label\s*\{/);
-  assert.doesNotMatch(stylesSource, /\.settings-nav-group \+ \.settings-nav-group/);
-  assert.doesNotMatch(stylesSource, /\.settings-nav-group-label[^}]*border/);
-  assert.match(
-    stylesSource,
-    /\.settings-row\.settings-row-plain\s*\{[^}]*border-bottom:\s*0/s,
-  );
-});
-
-test("settings rail uses short parallel labels and descriptive page titles", () => {
-  const navKeys = [
-    "settings.nav.appearance",
-    "settings.nav.chat",
-    "settings.nav.behavior",
-    "settings.nav.system",
-    "settings.nav.shortcuts",
-    "settings.nav.instructions",
-    "settings.nav.models",
-    "settings.nav.skills",
-    "settings.nav.mcp",
-    "settings.nav.subagents",
-    "settings.nav.projects",
-    "settings.nav.info",
-  ];
-  for (const key of navKeys) {
-    assert.match(settingsSearchSource, new RegExp(key.replaceAll(".", "\\.")));
-    assert.match(enLocaleSource, new RegExp(`${key.split(".").at(-1)}:`));
-    assert.match(zhLocaleSource, new RegExp(`${key.split(".").at(-1)}:`));
-    assert.match(zhTWLocaleSource, new RegExp(`${key.split(".").at(-1)}:`));
-    assert.match(trLocaleSource, new RegExp(`${key.split(".").at(-1)}:`));
-  }
-  assert.match(settingsSearchSource, /titleKey: "settings\.configuration"/);
-  assert.match(settingsSearchSource, /titleKey: "settings\.projectArchive"/);
-  assert.match(settingsPageSource, /activeTitleKey/);
-  assert.match(settingsPageSource, /titleKey: entry\.titleKey/);
-  // A restructured destination also says in one line what it decides (D684);
-  // a workbench that opens with its own description carries no subtitle.
-  for (const key of [
-    "settings.appearanceSubtitle",
-    "settings.conversationSubtitle",
-    "settings.agentBehaviorSubtitle",
-    "settings.systemSubtitle",
-  ]) {
-    assert.match(settingsSearchSource, new RegExp(key.replaceAll(".", "\\.")));
-    assert.match(enLocaleSource, new RegExp(`${key.split(".").at(-1)}:`));
-    assert.match(zhLocaleSource, new RegExp(`${key.split(".").at(-1)}:`));
-    assert.match(zhTWLocaleSource, new RegExp(`${key.split(".").at(-1)}:`));
-    assert.match(trLocaleSource, new RegExp(`${key.split(".").at(-1)}:`));
-  }
-  assert.match(settingsPageSource, /className="settings-page-subtitle"/);
-  assert.match(settingsSearchSource, /id: "agent",[\s\S]*?keywordKeys/);
-  assert.doesNotMatch(
-    settingsSearchSource,
-    /id: "agent",\s*labelKey[^}]*subtitleKey/,
-  );
+  assert.match(settingsPageSource, /DESTINATION_ICONS\[tab\]/);
+  assert.match(settingsPageSource, /SETTINGS_NAV\.map/);
+  assert.match(settingsPageSource, /searchSettings\(q, t/);
+  assert.match(stylesSource, /\.settings-nav-item\.active\s*\{[^}]*background:\s*var\(--ds-settings-nav-active\)/s);
 });
 
 test("Plugins marketplace keeps official refresh without source settings", () => {
@@ -596,7 +456,7 @@ test("Plugins marketplace keeps official refresh without source settings", () =>
   assert.match(pluginsPageSource, /api\.marketRefresh\(true\)/);
   assert.match(pluginsPageSource, /refreshMarket\(\{ refreshRemote: true \}\)/);
   assert.doesNotMatch(settingsPageSource, /ExtensionMarketSection/);
-  assert.doesNotMatch(settingsPageSource, /tab === "extensions"/);
+  assert.match(destinationSource("ToolsHubSettings.tsx"), /setPage\("plugins"\)/);
 });
 
 test("settings compact pickers hug the current label on the shared menu select", () => {

@@ -1,5 +1,5 @@
 import { dialog } from "electron";
-import { IPC, type ActivationScope } from "@pi-desktop/shared";
+import { IPC, isComputerUsePluginTool, type ActivationScope } from "@pi-desktop/shared";
 import { isTemplateName, scaffold } from "@pi-desktop/plugin-devkit";
 import type { AgentExtensionBridge } from "../agent-extensions";
 import type { BrowserHost } from "../browser-host";
@@ -118,6 +118,7 @@ export function registerPluginIpc({
     if (!host) throw new Error("host unavailable");
     const result = await host.call<{ plugins: any[] }>("plugins.list");
     rememberPluginScopes(result.plugins ?? []);
+    const computerUsePlugins = new Set(plugins.getTools().filter(isComputerUsePluginTool).map((tool) => tool.pluginId));
     const pluginsWithSettings = await Promise.all(
       (result.plugins ?? []).map(async (plugin) => {
         const extensionIds = plugins
@@ -135,6 +136,7 @@ export function registerPluginIpc({
         const withComposerTransforms = plugin?.id ? {
           ...withRenderer,
           composerTransforms: plugins.getComposerTransforms(plugin.id),
+          ...(plugin.enabled && computerUsePlugins.has(plugin.id) ? { computerUseToolConflict: true } : {}),
           ...(plugin.enabled && plugin.status === "ready" && loaded?.ready && !loaded.disposing &&
             loaded.manifest.contributes?.sessionCollaborationSidebar === true ? { sessionCollaborationSidebar: true } : {}),
         } : withRenderer;

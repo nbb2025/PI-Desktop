@@ -33,7 +33,7 @@ test("entering Settings moves focus to its first search control", () => {
     settingsPage,
     /settingsSearchRef\.current\?\.focus\(\{ preventScroll: true \}\)/,
   );
-  assert.match(settingsPage, /<input\s+ref=\{settingsSearchRef\}/);
+  assert.match(settingsPage, /<Input\s+ref=\{settingsSearchRef\}/);
 });
 
 test("chat code loads inside the existing route boundary and stays mounted under Settings", () => {

@@ -29,7 +29,6 @@ import {
   type ModelInfo,
   modelWireIdsEqual,
   normalizeMode,
-  type Risk,
   type SessionThinkingLevel,
   ErrorCodes as SharedErrorCodes,
   trustedExtensionAgentKeyFromProviderId,
@@ -38,6 +37,7 @@ import {
 } from "@pi-desktop/shared";
 import { getActiveRemoteHostsBoot } from "../bootstrap/remote-hosts";
 import { builtinSkills, effectiveDisabledBuiltinSkills, VISUALIZE_SKILL_ID } from "../builtin-skills";
+import { shouldSuppressPluginToolForComputerUse } from "../computer-use/plugin-conflict";
 import type { Logger } from "../logger";
 import {
   catalogModelConfigFor,
@@ -52,6 +52,7 @@ import type { RuntimeState } from "./context";
 import type { RuntimeProvider } from "./provider-catalog";
 import { isIagentProvider } from "../iagent/catalog";
 import type { IagentIntegration } from "../iagent/integration";
+import { sessionPluginTool } from "./session-plugin-tool";
 
 const ErrorCodes = {
   ...SharedErrorCodes,
@@ -847,6 +848,7 @@ export function createSessionLaunchRuntime({
         });
       }
     }
+    const nativeComputerUseEnabled = settings.computerUse?.enabled === true;
     return {
       providerId: provider.id,
       modelId,
@@ -866,7 +868,7 @@ export function createSessionLaunchRuntime({
         ...(jevApiKey ? { jevApiKey } : {}),
         // A disabled feature is absent from the prompt rather than advertised
         // and refused on every call (ADR 0342 §13).
-        ...(mode === "agent" && settings.computerUse?.enabled === true
+        ...(mode === "agent" && nativeComputerUseEnabled
           ? { computerUseEnabled: true }
           : {}),
         // Codemode is opt-in and Agent-only (ADR codemode-sandbox-boundary).
@@ -908,20 +910,17 @@ export function createSessionLaunchRuntime({
         pluginTools: [
           ...plugins
             .getTools()
-            .filter((tool) => pluginActiveInProject(tool.pluginId, projectPath))
-            .map((tool) => ({
-              name: tool.fullName,
-              description: tool.description,
-              parameters: tool.schema ?? { type: "object", properties: {} },
-              ...(tool.risk === "low" || tool.risk === "medium" || tool.risk === "high"
-                ? { risk: tool.risk as Risk }
-                : {}),
-              // Plan-safe action list is forwarded to host-core so it can
-              // admit the tool in Plan/Goal modes (ADR 0211).
-              ...(tool.planSafeActions && tool.planSafeActions.length > 0
-                ? { planSafeActions: tool.planSafeActions }
-                : {}),
-            })),
+            .filter((tool) => {
+              if (!pluginActiveInProject(tool.pluginId, projectPath)) return false;
+              const options = { platform: process.platform, nativeComputerUseEnabled };
+              if (!shouldSuppressPluginToolForComputerUse(tool, options)) return true;
+              logger.app("plugin", "info", "Suppressed conflicting Computer Use plugin tool", {
+                sessionId,
+                data: { pluginId: tool.pluginId, toolName: tool.fullName, ...options },
+              });
+              return false;
+            })
+            .map(sessionPluginTool),
           ...userMcpTools.map((tool) => ({
             name: tool.fullName,
             mcpServerId: tool.serverId,

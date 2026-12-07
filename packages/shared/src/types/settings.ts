@@ -310,9 +310,8 @@ export type AppSettings = {
    */
   sidebarSessionTime?: boolean;
   /**
-   * Per-module visibility for the left sidebar. Every module is shown unless
-   * its key is explicitly `false`, so an absent object keeps the released
-   * layout. Settings stays reachable regardless: it has no key here.
+   * Per-module visibility for the left sidebar. Scheduled and Plugin Market
+   * are opt-in. Other modules are shown unless explicitly set to false.
    */
   sidebarModules?: SidebarModulePreferences;
   /** Voice input settings (D-voice-runtime). */

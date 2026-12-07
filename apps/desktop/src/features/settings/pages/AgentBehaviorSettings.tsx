@@ -1,17 +1,7 @@
-/**
- * Agent behavior destination (D684): what a new conversation starts with, and
- * what the agent is allowed to do while it runs.
- *
- * Session defaults and Execution replace the old Defaults card, which had
- * grown into the page's catch-all: it mixed these decisions with transcript
- * presentation and composer input, which are now the Conversation
- * destination.
- */
 import type { AppSettings, GlobalPermissionMode } from "@pi-desktop/shared";
 import { useTranslation } from "react-i18next";
-import { SegmentedControl, SettingsToggle } from "../../../components/ui";
+import { SegmentedControl } from "../../../components/ui";
 import { SettingsMenuSelect } from "../../../components/settings/SettingsMenuSelect";
-import { ComputerUseSettings } from "../computer-use/ComputerUseSettings";
 import { CommandShellRow, SettingsCard, SettingsRow } from "../primitives";
 
 export function AgentBehaviorSettings({
@@ -66,57 +56,6 @@ export function AgentBehaviorSettings({
         </SettingsRow>
         <CommandShellRow settings={settings} saveSettings={saveSettings} />
       </SettingsCard>
-
-      <SettingsCard title={t("settings.execution")}>
-        <SettingsRow
-          title={t("settings.foregroundCacheWarming")}
-          description={t("settings.foregroundCacheWarmingDesc")}
-        >
-          <SettingsToggle
-            checked={settings.foregroundCacheWarmingEnabled === true}
-            label={t("settings.foregroundCacheWarming")}
-            onChange={() => void saveSettings({ foregroundCacheWarmingEnabled: !settings.foregroundCacheWarmingEnabled })}
-          />
-        </SettingsRow>
-        <SettingsRow title={t("settings.backgroundJobContinuation")} description={t("settings.backgroundJobContinuationDesc")}>
-          <SettingsToggle
-            checked={settings.backgroundJobContinuationEnabled === true}
-            label={t("settings.backgroundJobContinuation")}
-            onChange={() => void saveSettings({ backgroundJobContinuationEnabled: settings.backgroundJobContinuationEnabled !== true })}
-          />
-        </SettingsRow>
-        <SettingsRow title={t("settings.codemode")} description={t("settings.codemodeDesc")}>
-          <SettingsToggle
-            checked={settings.codemodeEnabled === true}
-            label={t("settings.codemode")}
-            onChange={() => void saveSettings({ codemodeEnabled: settings.codemodeEnabled !== true })}
-          />
-        </SettingsRow>
-        <SettingsRow
-          title={t("settings.infiniteProviderRetry")}
-          description={t("settings.infiniteProviderRetryDesc")}
-        >
-          <SettingsToggle
-            checked={settings.infiniteProviderRetry === true}
-            label={t("settings.infiniteProviderRetry")}
-            onChange={() => void saveSettings({ infiniteProviderRetry: settings.infiniteProviderRetry !== true })}
-          />
-        </SettingsRow>
-        <SettingsRow
-          title={t("settings.scheduledTasks")}
-          description={t("settings.scheduledTasksDesc")}
-        >
-          <SettingsToggle
-            checked={settings.scheduledTasksEnabled !== false}
-            label={t("settings.scheduledTasks")}
-            onChange={() => void saveSettings({
-              scheduledTasksEnabled: settings.scheduledTasksEnabled === false,
-            })}
-          />
-        </SettingsRow>
-      </SettingsCard>
-
-      <ComputerUseSettings t={t} settings={settings} saveSettings={saveSettings} />
     </div>
   );
 }

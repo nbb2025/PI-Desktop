@@ -240,7 +240,7 @@ window.runIagentFixture = async () => {
   await frame();
   assert(button("Sign in to iAgent"), "A late initial read cannot overwrite the newer status event");
   click("Sign in to iAgent");
-  await waitFor(() => heading("Account & Security"), "Sidebar opened account settings");
+  await waitFor(() => heading("iAgent Account"), "Sidebar opened account settings");
   assert(subscriptions.size === 1, "Mounted account and sidebar share an event subscription");
 
   const signIn = () => {
@@ -345,7 +345,7 @@ window.runIagentFixture = async () => {
   click("Cancel order", content());
   await waitFor(() => text(".iagent-table", "Canceled"), "Order history reloads after cancellation");
 
-  click("Models", nav());
+  click("Models & Agents", nav());
   await waitFor(() => byok()?.getAttribute("aria-expanded") === "false", "Connected users see BYOK collapsed");
   assert(text(".iagent-model-summary", "1 groups · 4 models"), "Models leads with the iAgent catalog");
   flushSync(() => {
@@ -358,14 +358,14 @@ window.runIagentFixture = async () => {
   assert(byok().getAttribute("aria-expanded") === "false", "Connected users can collapse BYOK again");
   flushSync(() => byok().click());
   assert(byok().getAttribute("aria-expanded") === "true" && button("Add provider", content()), "Expanded BYOK exposes provider setup");
-  click("Account & Security", nav());
+  click("iAgent Account", nav());
   click("Sign out", content());
   await waitFor(() => button("Sign in to iAgent"), "Sign-out updates the sidebar immediately");
   click("Usage & Billing", nav());
   assert(text(".iagent-billing-empty", "Sign in to view your balance"), "Billing offers a sign-in empty state");
   click("Sign in to iAgent", content());
-  assert(heading("Account & Security"), "Billing sign-in action opens Account");
-  click("Models", nav());
+  assert(heading("iAgent Account"), "Billing sign-in action opens Account");
+  click("Models & Agents", nav());
   await waitFor(() => byok()?.getAttribute("aria-expanded") === "true", "Signed-out users see BYOK expanded");
   click("Add provider", content());
   await waitFor(() => document.querySelector('[role="dialog"]'), "Add service dialog opened");

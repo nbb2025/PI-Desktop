@@ -21,7 +21,7 @@ import { flushSync } from "react-dom";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { catalogs, flattenCatalog } from "@pi-desktop/i18n";
-import { AgentBehaviorSettings } from "../../apps/desktop/src/features/settings/pages/AgentBehaviorSettings";
+import { ExperimentalSettings } from "../../apps/desktop/src/features/settings/pages/ExperimentalSettings";
 
 const writes = [];
 window.piDesktop = {
@@ -45,7 +45,7 @@ function Harness() {
     writes.push(patch);
     setSettings((current) => ({ ...current, ...patch }));
   };
-  return React.createElement(AgentBehaviorSettings, { settings, saveSettings });
+  return React.createElement(ExperimentalSettings, { settings, saveSettings });
 }
 const rootNode = createRoot(document.getElementById("root"));
 flushSync(() => rootNode.render(React.createElement(Harness)));
@@ -84,7 +84,7 @@ window.codemodeSettingsProbe = async () => {
 };
 `;
 
-test("Agent Behavior experiment switches default off and persist independently", {
+test("Advanced experiment switches default off and persist independently", {
   timeout: 60_000,
   skip:
     process.platform === "linux" && !process.env.DISPLAY

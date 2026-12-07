@@ -82,13 +82,13 @@
 .plugin-scenic-theme-card > img { position: absolute; z-index: -2; width: 100%; height: 100%; inset: 0; object-fit: cover; }
 .plugin-scenic-theme-card-shade { position: absolute; z-index: -1; inset: 0; background: linear-gradient(180deg, transparent 18%, color-mix(in srgb, #000 72%, transparent) 100%); }
 .plugin-scenic-theme-card-content { position: absolute; right: 16px; bottom: 15px; left: 16px; display: grid; gap: 3px; }
-.plugin-scenic-theme-card-title { font-weight: 650; font-size: 15px; text-shadow: 0 1px 7px #000; }
-.plugin-scenic-theme-card-description { color: color-mix(in srgb, #fff 78%, transparent); font-size: 12px; text-shadow: 0 1px 5px #000; }
-.plugin-scenic-theme-card-check { position: absolute; top: 12px; right: 12px; display: grid; width: 24px; height: 24px; place-items: center; border-radius: 50%; background: var(--ds-accent); color: var(--ds-accent-foreground); font-weight: 700; }
+.plugin-scenic-theme-card-title { font-weight: var(--font-weight-semibold); font-size: var(--text-base); text-shadow: 0 1px 7px #000; }
+.plugin-scenic-theme-card-description { color: color-mix(in srgb, #fff 78%, transparent); font-size: var(--text-sm-plus); text-shadow: 0 1px 5px #000; }
+.plugin-scenic-theme-card-check { position: absolute; top: 12px; right: 12px; display: grid; width: 24px; height: 24px; place-items: center; border-radius: var(--radius-full); background: var(--ds-accent); color: var(--ds-accent-foreground); font-weight: var(--font-weight-strong); }
 
 .plugin-scenic-blur-control { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px; border: 1px solid color-mix(in srgb, var(--ds-border) 84%, transparent); border-radius: var(--radius-md-plus); background: color-mix(in srgb, var(--ds-bg-elevated) 82%, transparent); box-shadow: 0 10px 24px color-mix(in srgb, #000 16%, transparent); }
 .plugin-scenic-blur-copy { display: grid; gap: 3px; }
-.plugin-scenic-blur-label { font-weight: 600; }
+.plugin-scenic-blur-label { font-weight: var(--font-weight-semibold); }
 .plugin-scenic-blur-actions { display: flex; align-items: center; gap: 12px; min-width: min(100%, 360px); }
 .plugin-scenic-blur-actions input { flex: 1; min-width: 110px; }
 .plugin-scenic-blur-actions output { min-width: 34px; color: var(--ds-text-muted); font-variant-numeric: tabular-nums; }
@@ -107,7 +107,6 @@
   /* Column rail: search band and scrolling directory. */
   display: flex;
   flex-direction: column;
-  /* Gold coding-shell settings rail ~275px at 1200-wide captures */
   width: var(--ds-settings-nav-width);
   flex: 0 0 var(--ds-settings-nav-width);
   /* D297: no right rule; the rail's own tone separates it from the content. */
@@ -122,7 +121,7 @@
   flex: 0 0 auto;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 12px 6px;
+  padding: 19px 16px 8px;
 }
 
 .settings-search-wrap {
@@ -138,9 +137,9 @@
   pointer-events: none;
 }
 
-.settings-search {
+.settings-search.field-input {
   width: 100%;
-  height: 32px;
+  height: 34px;
   border: 0;
   border-radius: var(--radius-full);
   background: var(--ds-settings-field-bg);
@@ -161,33 +160,11 @@
 .settings-nav-scroll {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 4px;
   min-height: 0;
   flex: 1;
   overflow: auto;
-  padding: 14px 10px 24px;
-}
-
-.settings-nav-group {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-/*
- * A cluster heading, not a destination: it drops to the smallest legible step
- * and spaces its letters, so the eye separates the four clusters before it
- * reads any single row (D684). Latin labels read as small caps; CJK labels are
- * unaffected by the transform.
- */
-.settings-nav-group-label {
-  padding: 0 10px 6px;
-  color: var(--ds-text-muted);
-  font-size: var(--text-xs-plus);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--tracking-wide);
-  line-height: var(--leading-tight);
-  text-transform: uppercase;
+  padding: 8px 14px 24px;
 }
 
 .settings-nav-empty {
@@ -201,8 +178,9 @@
   width: 100%;
   align-items: center;
   gap: 10px;
-  border-radius: var(--radius-md);
-  padding: 7px 10px;
+  min-height: 36px;
+  border-radius: var(--radius-md-plus);
+  padding: 8px 12px;
   color: var(--ds-text-secondary);
   font-size: var(--text-md);
   line-height: var(--leading-tight);
@@ -215,14 +193,15 @@
   color: var(--ds-text-primary);
 }
 
-/*
- * The selected destination carries a tint of the accent rather than another
- * step of gray, and its glyph takes the accent outright: with fifteen rows in
- * four clusters, "where am I" has to survive a glance (D684).
- */
 .settings-nav-item.active {
-  background: color-mix(in oklab, var(--ds-accent) 12%, var(--ds-settings-nav-active));
+  background: var(--ds-settings-nav-active);
   color: var(--ds-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.settings-nav-item:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: -2px;
 }
 
 .settings-nav-icon {
@@ -246,6 +225,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.settings-search-result-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.settings-search-result-destination {
+  color: var(--ds-text-muted);
+  font-size: var(--text-xs-plus);
 }
 
 .settings-content {
@@ -272,43 +262,23 @@
   width: 100%;
 }
 
-/*
- * D684: a page opens with the rail's glyph at page scale, the title, and one
- * line saying what the destination decides. The icon is a tinted fill, not a
- * stroked chip, so it stays inside the in-flow surface rule (D297) while
- * giving each destination a landmark the rail can be read against.
- */
 .settings-page-header {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin: 0 0 28px;
+  gap: 12px;
+  margin: 0 0 22px;
 }
 
 .settings-page-icon {
   display: inline-flex;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-md-plus);
-  background: color-mix(in oklab, var(--ds-accent) 14%, var(--ds-tile));
+  background: color-mix(in oklab, var(--ds-accent) 8%, var(--ds-tile));
   color: var(--ds-accent);
-}
-
-.settings-page-heading {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.settings-page-subtitle {
-  margin: 0;
-  color: var(--ds-text-secondary);
-  font-size: var(--text-md);
-  line-height: var(--leading-body);
 }
 
 .settings-section-title {
@@ -323,11 +293,50 @@
   line-height: var(--leading-heading);
 }
 
-.settings-nav-experimental {
-  flex: 0 0 auto;
-  padding: 1px 6px;
-  font-size: var(--text-2xs);
-  line-height: var(--leading-compact);
+.settings-segment.settings-hub-tabs {
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+  margin-block-end: 24px;
+  padding: 3px;
+  border-radius: var(--radius-lg);
+  background: var(--ds-settings-field-bg);
+}
+
+.settings-hub-tabs .settings-segment-item {
+  min-height: 30px;
+  border-radius: var(--radius-md);
+}
+
+.settings-hub-tabs .settings-segment-item:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: -2px;
+}
+
+.settings-hub-section {
+  display: grid;
+  gap: 10px;
+}
+
+.settings-hub-section > .settings-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.settings-disclosure.settings-advanced {
+  border-block-start: 1px solid var(--ds-border-subtle);
+}
+
+.settings-advanced > summary {
+  min-height: 48px;
+  padding-inline: 10px;
+}
+
+.settings-advanced[open] > .settings-disclosure-body {
+  padding-block-start: 14px;
 }
 
 .settings-recovery {
@@ -436,7 +445,7 @@
 .settings-stack {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 
 /* D297: a panel is one soft tile. No ring in either theme; tone does the work. */
@@ -461,6 +470,25 @@
   gap: 6px;
   background: transparent;
   overflow: visible;
+}
+
+.settings-card-block > .settings-panel {
+  border: 1px solid var(--ds-border-subtle);
+  background: color-mix(in oklab, var(--ds-tile) 70%, transparent);
+}
+
+.settings-card-block > .settings-panel:has(> .settings-row) {
+  gap: 0;
+  padding-block: 4px;
+}
+
+.settings-card-block > .settings-panel > .settings-row {
+  border-radius: 0;
+  background: transparent;
+}
+
+.settings-card-block > .settings-panel > .settings-row + .settings-row {
+  border-block-start: 1px solid var(--ds-border-subtle);
 }
 
 .settings-panel-actions {
@@ -1135,8 +1163,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 14px 16px;
+  gap: 20px;
+  padding: 15px 18px;
   border-radius: var(--radius-md-plus);
   background: var(--ds-tile);
 }

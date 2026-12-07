@@ -618,8 +618,9 @@ an independent settings-only plate or creating a circular alias. On macOS the
 shared tint derives from that color; on other platforms the shared plate is
 opaque. Background imagery uses `--ds-bg-sidebar-image` for both rails.
 
-The dark composer shell consumes `--ds-bg-elevated-primary` directly; light
-continues to use `--ds-bg-composer`. Switch on-state knobs consume
+The composer shell uses `--ds-bg-composer` and a shared resting and focused
+shadow. Settings cards and the sidebar account card use thin
+`--ds-border-subtle` outlines. Switch on-state knobs consume
 `--ds-switch-knob-on` in both palettes. These fills keep their built-in paint,
 focus rings, and shadows while allowing a contributed stylesheet to override
 the variables. Theme-specific component rules may retain their existing shadow

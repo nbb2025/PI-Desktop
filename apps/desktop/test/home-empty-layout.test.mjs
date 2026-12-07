@@ -124,7 +124,7 @@ test("home and docked composers share visual shell metrics", () => {
   assert.doesNotMatch(styles, /\.composer-input-home\b/);
   assert.match(
     styles,
-    /\.composer-input-wrap\s*\{[\s\S]*?padding:\s*10px 12px 0;[\s\S]*?min-height:\s*44px;/,
+    /\.composer-input-wrap\s*\{[\s\S]*?padding:\s*12px 15px 0;[\s\S]*?min-height:\s*44px;/,
   );
   assert.match(
     styles,
@@ -132,6 +132,6 @@ test("home and docked composers share visual shell metrics", () => {
   );
   assert.match(
     styles,
-    /\.composer-toolbar\s*\{[\s\S]*?padding:\s*4px 8px 8px;/,
+    /\.composer-toolbar\s*\{[\s\S]*?padding:\s*5px 11px 10px;/,
   );
 });

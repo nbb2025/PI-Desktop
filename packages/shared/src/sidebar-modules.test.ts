@@ -8,18 +8,21 @@ import {
 } from "./sidebar-modules.js";
 
 describe("sidebar modules", () => {
-  it("shows every module when the preference is absent", () => {
+  it("keeps Scheduled and Plugin Market opt-in", () => {
     for (const id of SIDEBAR_MODULE_IDS) {
-      expect(sidebarModuleVisible(undefined, id)).toBe(true);
-      expect(sidebarModuleVisible({}, id)).toBe(true);
+      const visible = id !== "scheduled" && id !== "pluginMarket";
+      expect(sidebarModuleVisible(undefined, id)).toBe(visible);
+      expect(sidebarModuleVisible({}, id)).toBe(visible);
     }
   });
 
-  it("hides only modules explicitly set to false", () => {
+  it("honors existing explicit visibility preferences", () => {
     const prefs = { scheduled: false, pluginMarket: true };
     expect(sidebarModuleVisible(prefs, "scheduled")).toBe(false);
     expect(sidebarModuleVisible(prefs, "pluginMarket")).toBe(true);
     expect(sidebarModuleVisible(prefs, "newTask")).toBe(true);
+    expect(sidebarModuleVisible({ scheduled: true, pluginMarket: false }, "scheduled")).toBe(true);
+    expect(sidebarModuleVisible({ scheduled: true, pluginMarket: false }, "pluginMarket")).toBe(false);
   });
 
   it("hides a section's buttons with the section but keeps their own switch", () => {

@@ -48,97 +48,46 @@ the page underneath keeps its state.
 - Top of rail: the pill **Search settings…**. The rail has no footer action;
   the dialog's close button sits at its top-right corner.
 - The dialog is not a window drag region.
-- Info (About) carries a **Startup guide** row that replays the startup guide
-  (`05-onboarding.md` §3) without resetting its first-launch marker.
-- A compact navigation directory with short, parallel labels and icons, in this
-  exact order. **One destination owns one subject** (D684 / ADR 0345): a
-  destination is never the landing place for whatever did not fit elsewhere,
-  and a subject that belongs to none of them is a missing destination rather
-  than an extra card on an unrelated page:
-  1. **Account & Security / 账户与安全** — Lucide `Shield` (iAgent sign-in, security and account controls)
-  2. **Usage & Billing / 用量与账单** — Lucide `Activity` (iAgent usage and recharge history)
-  3. **Appearance / 外观** — Lucide `Palette` (theme, language, type, chrome)
-  4. **Conversation / 对话** — Lucide `MessageSquare` (transcript presentation and composer input)
-  5. **Shortcuts / 快捷键** — Lucide `Keyboard` (keyboard shortcuts)
-  6. **Voice / 语音** — Lucide `Mic` (Live Voice enablement and provider bindings)
-  7. **Behavior / 行为** — Lucide `SlidersHorizontal` (session defaults, execution, computer use)
-  8. **Models / 模型** — Lucide `Bot` (providers and default model)
-  9. **Instructions / 指令** — Lucide `FileText` (global and project instruction files)
-  10. **Skills / 技能** — Lucide `BookOpen` (reusable agent instructions)
-  11. **MCP** — Lucide `Server` (agent connections)
-  12. **Subagents / 子智能体** — Lucide `Sparkles` (built-in and personal parallel agents)
-  13. **Modes** — Lucide `Workflow` (conversation modes)
-  14. **Projects / 项目** — Lucide `Archive` (durable project index)
-  15. **System / 系统** — Lucide `Monitor` (network, storage, power, window close behavior)
-  16. **Cloud sync / 云同步** — Lucide `CloudDownload` (encrypted portable configuration backup and bidirectional sync; Experimental, all builds)
-  17. **Remote Hosts / 远程主机** — Lucide `Globe` (experimental SSH hosts, sessions, and explicit model copy)
-  18. **Info / 信息** — Lucide `Info` (versions, logs, updates, developer)
-  Rail icons are decorative (`aria-hidden` via the SVG default) and stay
-  monochrome with the rail label, except on the selected row, where the glyph
-  takes the accent alongside the row's accent-tinted pill; do not reuse
-  refresh/rotate glyphs here. No two destinations share a glyph: Models keeps
-  `Bot` and Subagents takes the `Sparkles` the retired AI destination released.
-- The destinations named `general` and `ai` are retired. Their ids stay
-  resolvable — `general` → Appearance, `ai` → Behavior — so a stored selection,
-  a native menu, or a link written before the split lands on a real page
-  instead of an empty content pane. Neither id appears in the directory or in
-  search results.
-- The directory remains a flat searchable list in the same exact order. For
-  scanability, the rail begins with the `iAgent` group (Account & Security,
-  Usage & Billing). The remaining groups are
-  `Preferences` / `偏好` (Appearance, Conversation, Shortcuts, Voice),
-  `Agent` / `智能体` (Behavior, Models, Instructions, Skills, MCP, Subagents, Modes),
-  `Workspace` / `工作区` (Projects), and `System` / `系统` (System, Cloud sync,
-  Remote Hosts, Info; Cloud sync and Remote Hosts are Experimental destinations
-  available in all builds). Headings are muted, non-interactive labels at the
-  smallest legible type step with letter spacing, and they use whitespace for
-  separation; no divider lines are rendered. These are visual landmarks only,
-  not a second navigation level.
-  When search filters the directory, empty clusters and their headings disappear.
-- **Voice** is a regular Preferences destination after Shortcuts, present in
-  every build with no Experimental badge and no developer-mode requirement. Its
-  rail row, page, search hits, and idle Composer entry are available to all
-  users.
-  It is the only place to enable Live Voice. See the Voice section below.
-- Every destination opens with a **page header**: the rail's glyph repeated at
-  page scale on an accent-tinted fill, the page title, and — for destinations
-  whose own content does not already start with a description — one line saying
-  what the destination decides. The capability, model and project workbenches
-  keep their own opening description and carry no header subtitle, so a page
-  never states its purpose twice.
-- **Cloud sync / 云同步** is an Experimental `System` / `系统` destination
-  available in development and packaged builds. Its rail row, page, and
-  settings-search hits are available in every build, and both the row and page
-  title carry `settings.configSync.experimental`. Developer mode does not gate
-  it; sync behavior itself is unchanged.
-- **Remote Hosts / 远程主机** is an Experimental destination in all builds,
-  independent of developer mode. The rail, page and search hits remain available.
-  The row and title carry `settings.remoteHosts.experimental`. After pairing,
-  each host offers **New project**, reconnect, and remove. New project opens the
-  unified Create project dialog with Remote selected and that host preselected;
-  selecting an absolute directory creates a locally managed project bound to
-  the remote workspace. The inventory does not list or create conversations.
-  The Add action row precedes the inventory; SSH installation and existing-host
-  pairing open an accessible dialog. Cancel, Escape, backdrop dismissal, and
-  successful submission close it and clear the draft, returning focus to its
-  trigger. SSH hosts offer eligible-provider
-  copy with empty selection and explicit credential-copy consent. Remote chat
-  uses Host defaults and never activates local workspaces.
-  The narrow MVP supports text, tool/input responses and read-only files/diffs;
-  terminal, attachments, local model controls and local plugin/MCP actions are absent.
-- Loaded plugin Settings entries may appear only in a final **Extensions** group
-  after all core groups. The host owns their ordering, search result, titlebar
-  and fallback to General. The rail icon is the destination's host token
-  (scenic themes: Lucide `Palette` via `pluginViewIcon`), never plugin markup
-  and never a generic Skills book glyph. Their content is a sandboxed plugin
-  page measured into the content pane; it never covers the rail or titlebar.
+- The rail has six destinations in this order. Settings initially opens on
+  **iAgent Account**.
+
+  | Destination | Content |
+  | --- | --- |
+  | iAgent Account | iAgent sign-in, two-factor authentication, balance, recharge, redemption, remote access, and image settings |
+  | Usage & Billing | iAgent usage metrics, trend, model totals, logs, and recharge orders |
+  | Models & Agents | Models · Default Behavior · Subagents & Modes |
+  | Computer Use & Tools | Computer use · Skills & Instructions · MCP · Extensions |
+  | Appearance & Chat | Appearance · Conversation · Shortcuts |
+  | System & About | Updates, Project archive, Network, Storage, Power, Close behavior, About, and Advanced & Experimental |
+
+- The segmented controls for Models & Agents, Computer Use & Tools, and
+  Appearance & Chat switch subsections without adding rail entries. Each page
+  header repeats the rail glyph and title.
+- System & About keeps the startup guide replay, version, logs, and open-source
+  attribution in About. The Advanced & Experimental disclosure starts closed.
+  It holds the execution switches, Live Voice, Cloud sync, Remote Hosts, and
+  Developer mode. Cloud sync and Remote Hosts carry Experimental badges in
+  their section headings and are available in all builds.
+- After pairing, each remote host offers New project, reconnect, and remove.
+  New project opens the unified Create project dialog with Remote selected and
+  that host preselected. Selecting an absolute directory creates a locally
+  managed project bound to that remote workspace. This inventory does not list
+  or create conversations. The Add actions precede the inventory. SSH setup
+  and pairing open dialogs that return focus to the trigger on dismissal.
+  Copying a provider starts with an empty selection and needs explicit
+  credential-copy consent. Remote chat uses Host defaults and remote context.
+  Its narrow MVP supports messages, tool responses, and read-only files/diffs.
+- Computer Use & Tools → Extensions opens the Extensions marketplace and
+  offers the sidebar switches for Scheduled and Plugin Market. Contributed
+  Settings pages are accessible here and through Settings search. They remain
+  contained within the Settings content pane and use host-owned glyphs.
 - Main content pane on primary surface with large section title + elevated
   rounded cards of rows. Its content uses the full width available after the
   fixed rail and pane gutters, and resizes continuously with the window.
 
 ## 2. Section contents
 
-### Account & Security (`account` tab)
+### iAgent Account (`account` tab)
 
 - Sign in with email and password. Accounts with two-factor authentication
   complete sign-in with a six-digit authenticator code. An expired challenge
@@ -172,7 +121,7 @@ the page underneath keeps its state.
 - Usage logs and recharge orders each paginate 15 rows. Pending orders offer
   cancellation and can open validated HTTPS payment links.
 
-### Appearance
+### Appearance (Appearance & Chat)
 
 How the product looks and the chrome around a conversation, in four cards:
 **Interface**, **Sidebar**, **Radial context menu**, **Startup**. Nothing here
@@ -242,17 +191,17 @@ D684.
   their stored value, so re-enabling the master restores the previous choice
   instead of resetting it. The affordances themselves are described in
   [01-ui-ia.md §3.2](01-ui-ia.md#32-sidebar-project-groups).
-- **Sidebar modules** card: one switch per hideable sidebar module, in sidebar
-  order — **New task**, **Scheduled**, **Plugin marketplace**, **Pinned
-  sessions**, **Sessions** (nested: **Sort button**, **New session button**),
-  **Projects** (nested: **New project button**, **Project new-task button**)
-  and **Version**. Stored as `AppSettings.sidebarModules`, a map from module id
-  to boolean; an absent object or key means shown, so existing installs keep
-  the released layout without migration. Nested switches are disabled while
-  their section is off and keep their stored value. **Scheduled** is disabled
-  while scheduled tasks are turned off. **Settings** has no switch: it is the
-  visible way back. Both Electron Main and the renderer reject a non-object
-  value or a non-boolean entry; unknown keys are dropped on read.
+- **Sidebar modules** shows switches for **New task**, **Pinned sessions**,
+  **Sessions** (Sort button, New session button), **Projects** (New project
+  button, Project new-task button), and **Version**. The **Scheduled** and
+  **Plugin marketplace** switches live under Computer Use & Tools →
+  Extensions and default to off. Explicit booleans in
+  `AppSettings.sidebarModules` take precedence. An active Scheduled page is
+  visible while its sidebar preference is unset and scheduling is enabled.
+  Nested switches keep their saved value when their section is off. Scheduled
+  cannot be selected in the sidebar while scheduled tasks are turned off.
+  Settings itself stays reachable. The renderer and Electron Main validate
+  the preference map and drop unknown keys when reading it.
 - **Radial context menu** card: one switch (**Enable on the transcript
   background**) and four direction pickers (**Up**, **Right**, **Down**,
   **Left**). The switch is off when `AppSettings.radialMenu.enabled` is absent
@@ -345,7 +294,7 @@ application-window behavior rather than agent behavior.
 - File-open target, menu-bar behavior, and bottom-panel behavior are not
   rendered until their host-backed settings schemas and runtime effects exist.
 
-### Cloud sync
+### Cloud sync (System & About → Advanced & Experimental)
 
 - **Status first**: saved devices show current state, destination, last success
   and manual run above settings. Pause and inline password unlock remain
@@ -392,7 +341,7 @@ application-window behavior rather than agent behavior.
   these semantics. Both retain local recovery and approval requirements.
   Password changes are key rewrapping, not revocation of unlocked devices.
 
-### Conversation (`chat` tab)
+### Conversation (Appearance & Chat)
 
 How a transcript is presented and how the composer takes input. Two cards:
 **Display** then **Input & links**. Nothing on this page changes what the model
@@ -482,7 +431,7 @@ so no row repeats it.
   by switching to **Flat** never writes a value, so the choice survives.
   Settings search indexes both the row and its description.
 
-### Agent behavior (`behavior` tab)
+### Default Behavior (Models & Agents)
 
 What a new conversation starts with, and what the agent may do while it runs.
 Card order is **Session defaults → Execution → Computer use**.
@@ -495,24 +444,6 @@ Card order is **Session defaults → Execution → Computer use**.
   anchored-menu surface rather than a platform-drawn `<select>` popup, so every
   Settings picker opens the same way. The closed trigger sizes to the current
   label, capped by the settings control column.
-- **Execution** card: the background-job continuation switch, the
-  **Codemode scripts** switch, the infinite provider retry switch and the
-  app-wide **Scheduled tasks** switch. The Codemode switch persists as optional
-  `AppSettings.codemodeEnabled`, off when absent; it offers the Agent-mode
-  `codemode` tool and states that every nested call still uses the permission
-  mode and approvals (ADR codemode-sandbox-boundary). The retry switch is off by default and explains
-  that network/transient provider failures keep retrying until success; Stop
-  still cancels the turn and the setting may continue API usage while enabled.
-  The scheduled-tasks switch persists as optional
-  `AppSettings.scheduledTasksEnabled`, on when absent or true. Off hides the
-  footer clock and global-search page entry, leaves the route if already open,
-  withholds scheduled Agent tools, and blocks new manual/automatic runs and task
-  edits at the Host. Existing task enable states, schedules, and history remain
-  unchanged; active runs can finish. Re-enabling restores access and resumes
-  normal due-time admission without replaying missed occurrences.
-- **Computer use** card: last on the page. It omits card/row explanatory copy
-  and the static scope note; controls, platform and permission status, errors,
-  and the missing-model hint remain unchanged.
 - The **Command shell** row in Session defaults uses the host-discovered catalog of native
   PowerShell 5.1, PowerShell 7, cmd, Git Bash, and Bash with IDs
   `windows-powershell`, `windows-pwsh`, `cmd`, `git-bash`, and
@@ -544,9 +475,34 @@ The user-facing dashboard is marketplace plugin `pi.token-insights`, opened from
 the command palette (`usage`, `tokens`, `用量`). Settings search does not index
 a usage tab.
 
-### Voice
+### Computer Use (Computer Use & Tools)
 
-- This destination owns Live Voice enablement and provider bindings, and is
+The card shows the native backend and accessibility state, model and capture
+controls, and a disable action for each enabled conflicting plugin. On macOS,
+enabling Computer Use requests Accessibility access when the app needs it and
+keeps a visible grant action available in the card.
+
+### Advanced & Experimental (System & About)
+
+- **Execution** card: prompt cache warming, background-job continuation, the
+  **Codemode scripts** switch, the infinite provider retry switch and the
+  app-wide **Scheduled tasks** switch. The Codemode switch persists as optional
+  `AppSettings.codemodeEnabled`, off when absent; it offers the Agent-mode
+  `codemode` tool and states that every nested call still uses the permission
+  mode and approvals (ADR codemode-sandbox-boundary). The retry switch is off by default and explains
+  that network/transient provider failures keep retrying until success; Stop
+  still cancels the turn and the setting may continue API usage while enabled.
+  The scheduled-tasks switch persists as optional
+  `AppSettings.scheduledTasksEnabled`, on when absent or true. Off hides the
+  sidebar entry and global-search page entry, leaves the route if already open,
+  withholds scheduled Agent tools, and blocks new manual/automatic runs and task
+  edits at the Host. Existing task enable states, schedules, and history remain
+  unchanged; active runs can finish. Re-enabling restores access and resumes
+  normal due-time admission without replaying missed occurrences.
+
+### Live Voice (System & About → Advanced & Experimental)
+
+- This section owns Live Voice enablement and provider bindings, and is
   reachable in every build without developer mode. Its enable card keeps the
   explanation behind the heading's help mark and the Model configuration link
   on the card's heading line, so no control floats between the rows. Disabled
@@ -575,7 +531,7 @@ a usage tab.
   [Live Voice](../03-runtime/live-voice.md) and
   [Live Work](../03-runtime/live-work-session.md).
 
-### Shortcuts (`shortcuts` tab)
+### Shortcuts (Appearance & Chat)
 - **Keyboard shortcuts** card:
   - lists navigation, agent, and window actions from one shared shortcut map
   - renders platform-native modifier labels (`⌘` on macOS, `Ctrl` on
@@ -605,7 +561,7 @@ a usage tab.
     on its own close-window command; a stored `closeWindow`/`summonWindow`
     override is folded into it when the map is read (D438, D439)
 
-### Model configuration (`agent` tab)
+### Model configuration (Models & Agents)
 - The model configuration page starts with the iAgent account and catalog
   summary and links to Account & Security. The advanced disclosure contains
   AI services, provider setup, imports, OAuth accounts, model-catalog status
@@ -1000,7 +956,7 @@ system while preserving their different data ownership:
   and focus lift a control without adding a persistent in-flow divider; invalid
   form state is announced from the shared error region.
 
-### Instructions (`instructions` tab)
+### Instructions (Computer Use & Tools → Skills & Instructions)
 - Edit the global instruction Markdown used by every PI-Desktop Agent session.
 - Show the resolved instruction-file path and save through the host-backed
   instruction API; project instructions remain managed from the active project
@@ -1020,7 +976,7 @@ system while preserving their different data ownership:
   plugins through the existing host-owned plugin session API; project binding
   and refresh behavior remain documented with the plugin session contracts.
 
-### Project archive
+### Project archive (System & About)
 - Reuses the durable Projects index as a settings-scale management surface
 - Always includes archived records; archived rows are grouped, never hidden, so
   the destination still has no visibility toggle
@@ -1094,7 +1050,7 @@ system while preserving their different data ownership:
   the project becomes visible in the home sidebar; merely selecting its row
   for inspection does not restore it.
 
-### Info
+### About (System & About)
 - app/host/protocol versions + open logs
 - **Report a problem** row: one action opens the GitHub bug issue form in
   the system browser. Electron Main owns the URL (`pi-desktop/app/openFeedback`),
@@ -1102,7 +1058,7 @@ system while preserving their different data ownership:
   never accepts a renderer-supplied destination (D313 / ADR 0157)
 - Updates row with the current delivery state and one applicable action:
   Check for updates, View release, or Restart to update
-- **Developer** card:
+- **Developer** card in Advanced & Experimental
   - developer mode is off unless the optional persisted
     `AppSettings.developerMode` value is `true`
   - the developer mode switch unlocks the Open console button, F12 on every
@@ -1128,51 +1084,32 @@ system while preserving their different data ownership:
 
 ## 3. Navigation rules
 
-- The sidebar footer Settings entry / command palette open the Settings dialog
-  on its last destination (default Appearance, the first destination in the
-  directory)
-- Composer model menu and provider setup actions deep-link to the Providers
-  card inside Models
-- Plugin management remains available from the app shell's independent
-  **Plugins** destination, including load, enable, disable, and uninstall; it is
-  not duplicated in Settings
-- Project archive is indexed by Settings search and is not duplicated as a home
-  sidebar destination or standalone global-search page
-- Closing the dialog (close button, Escape, backdrop) returns to the page
-  underneath unchanged
-- Developer-only destinations, where declared, join and leave the rail, page,
-  and search as one unit. Cloud sync and Remote Hosts are Experimental but not
-  developer-only, so both remain available in packaged builds and are not
-  hidden when developer mode changes.
+- The sidebar footer opens the last selected section, initially iAgent Account.
+- Both settings search surfaces use localized row keywords. Selecting a result
+  lands on its destination and sub-tab, reveals Advanced when needed, and
+  scrolls to the corresponding row or section.
+- Legacy ids resolve to their original content. `general`, `chat`, and `shortcuts`
+  open Appearance & Chat. `behavior`, `ai`, `subagents`, and `modes` open Models &
+  Agents. `skills`, `instructions`, and `mcp` open Computer Use & Tools.
+  `projects`, `voice`, `sync`, `remoteHosts`, and `about` open the matching
+  System & About section.
+- Composer model actions open Models. The Extensions launcher opens the
+  marketplace and dismisses Settings. Project archive is available in System
+  & About and through settings search.
+- Closing the dialog restores focus to the app shell.
 
 ## 4. Acceptance
 
 1. Opening Settings shows a modal dialog over the current page; the app
    sidebar and page stay mounted underneath and keep their state
-2. Rail shows the search pill at the top, no footer action, and exactly
-   Account & Security / 账户与安全, Usage & Billing / 用量与账单,
-   Appearance / 外观, Conversation / 对话, Shortcuts / 快捷键, Voice / 语音,
-   Behavior / 行为, Models / 模型, Instructions / 指令, Skills / 技能, MCP,
-   Subagents / 子智能体, Modes, Projects / 项目, System / 系统, Cloud sync /
-   云同步 and Remote Hosts / 远程主机 (both Experimental, all builds), and
-   Info / 信息 in that order. The rail groups are iAgent, Preferences / 偏好,
-   Agent / 智能体, Workspace / 工作区, and System / 系统. Legacy General
-   and AI ids resolve to Appearance and Behavior.
-3. Appearance is its own destination; the network, storage, power and
-   close-behavior cards it used to share a page with are on System
-4. Providers is part of Models and has no standalone rail destination
-5. Plugins has no Settings destination; the app-shell Plugins page supports
-   load, enable, disable, and uninstall
-6. Appearance shows the host-backed Interface card; Conversation shows Display
-   and Input & links; Behavior shows Session defaults — including the
-   permission mode and the Command shell row — then Execution and Computer use;
-   the Shortcuts destination shows the Keyboard shortcuts card; Info shows the
-   Developer card. Plugin-contributed destinations, when present, appear after
-   every core group under Extensions. Each destination is a renderer-composited
-   sandboxed surface: it preserves the existing Settings rail, titlebar,
-   Windows/Linux minimize/maximize controls, native drag/resize regions, and
-   content geometry. The `pi.token-insights` plugin shows local token usage.
-   Usage & Billing shows hosted iAgent usage.
+2. The rail has search and the six localized destinations in §1.
+3. Appearance & Chat separates Appearance, Conversation, and Shortcuts.
+4. Models & Agents separates Models, Session defaults, and Subagents & Modes.
+5. Computer Use & Tools offers Computer use, Skills & Instructions, MCP,
+   and Extensions. The marketplace launcher dismisses Settings.
+6. System & About links directly to Updates, Project archive, and About.
+   Advanced starts collapsed, and legacy links and search reveal the applicable
+   controls. Plugin-contributed Settings pages stay inside the renderer's pane.
 7. Provider secrets never display raw key values
 8. Model configuration shows compact Defaults, separate vendor accounts, the
    account edit/add dialogs, and AI service cards rather than a dense always-on
@@ -1200,7 +1137,7 @@ system while preserving their different data ownership:
     with nothing expanded and a click opens one row's card without leaving
     Settings, sorting reorders rows inside every section without hiding any, and
     clearing the search restores the complete index
-14. Info renders disabled, checking, up-to-date, available, downloading,
+14. Updates renders disabled, checking, up-to-date, available, downloading,
     downloaded, and error update states without adding another destination
 15. Settings dropdowns use `SettingsMenuSelect` (anchored menu), never native
     `<select>`. Native select option lists outside Settings remain readable in
@@ -1236,7 +1173,7 @@ system while preserving their different data ownership:
 25. Toggling one capability leaves every other row interactive, does not
     replace the list with skeletons, and restores the previous switch position
     if the host rejects the change
-26. Info exposes a Report a problem action that opens the GitHub bug form
+26. About exposes a Report a problem action that opens the GitHub bug form
     with version and OS filled in; Settings search indexes the row
 27. The Skills page Market view browses public-HTTPS catalogs, previews
     the assembled document, and installs only through `skills.create`; oversized

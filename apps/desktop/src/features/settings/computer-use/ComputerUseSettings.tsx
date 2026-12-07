@@ -13,6 +13,7 @@ import { SettingsMenuSelect } from "../../../components/settings/SettingsMenuSel
 import { SettingsCard, SettingsRow } from "../primitives";
 import { api } from "../../../lib/api";
 import { useComputerPermission } from "../../computer-use/use-computer-permission";
+import { ComputerUsePluginConflicts } from "./ComputerUsePluginConflicts";
 
 /**
  * Computer use settings (ADR 0342, ADR 0344).
@@ -67,6 +68,7 @@ export function ComputerUseSettings({
   const selectedModel = value.model ? `${value.model.providerId}\u0000${value.model.modelId}` : "";
   const unsupported = capabilities?.backend === "unsupported";
   const accessibility = capabilities?.applicationAccessibility ?? capabilities?.accessibility;
+  const needsPermission = capabilities !== null && needsAccessibilityRequest(capabilities);
   const backendPermissionMissing = capabilities?.applicationAccessibility === "granted"
     && capabilities.accessibility !== "granted";
 
@@ -79,7 +81,11 @@ export function ComputerUseSettings({
         <SettingsToggle
           label={t("computerUse.enable")}
           checked={value.enabled}
-          onChange={() => patch({ enabled: !value.enabled })}
+          onChange={() => {
+            const enabled = !value.enabled;
+            patch({ enabled });
+            if (enabled && needsPermission && !requesting) void requestPermission();
+          }}
         />
       </SettingsRow>
 
@@ -92,16 +98,17 @@ export function ComputerUseSettings({
               <Badge tone={unsupported ? "warning" : "neutral"}>
                 {unsupported ? t("computerUse.platformUnsupported") : capabilities.backend}
               </Badge>
-              {needsAccessibilityRequest(capabilities) ? (
+              {needsPermission ? (
                 <Button
                   size="sm"
+                  variant={value.enabled ? "primary" : "secondary"}
                   className="computer-use-permission-button"
-                  title={t("computerUse.requestPermission")}
+                  title={t(`computerUse.permission.${accessibility}`)}
                   disabled={requesting}
                   aria-busy={requesting}
                   onClick={() => { void requestPermission(); }}
                 >
-                  {requesting ? t("computerUse.requestingPermission") : t(`computerUse.permission.${accessibility}`)}
+                  {requesting ? t("computerUse.requestingPermission") : t("computerUse.requestPermission")}
                 </Button>
               ) : (
                 <Badge tone={accessibility === "granted" ? "neutral" : "warning"}>
@@ -126,6 +133,11 @@ export function ComputerUseSettings({
           {t("computerUse.backendPermissionMissing")}
         </p>
       )}
+
+      <ComputerUsePluginConflicts
+        t={t}
+        platform={capabilities?.platform ?? globalThis.window?.piDesktop?.platform}
+      />
 
       {value.enabled && (
         <>

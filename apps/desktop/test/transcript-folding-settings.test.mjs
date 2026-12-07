@@ -116,7 +116,8 @@ test("the two switches are sub-rows of the settings that gate them", async () =>
 });
 
 test("both switches are searchable inside the Conversation destination", () => {
-  const chat = SETTINGS_NAV.find((entry) => entry.id === "chat");
+  const chat = SETTINGS_NAV.find((entry) => entry.id === "appearance").sections
+    .find((section) => section.subtab === "chat");
   assert.ok(chat);
   for (const key of [
     "settings.autoCollapseThinking",

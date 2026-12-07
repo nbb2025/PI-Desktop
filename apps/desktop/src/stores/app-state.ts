@@ -29,7 +29,7 @@ import type {
   SessionTodoSnapshot,
   UiMessage,
 } from "@pi-desktop/shared";
-import type { SettingsTabId } from "../lib/settings-search";
+import type { SettingsNavigation, SettingsSubtabId, SettingsTabId, SettingsTabRequest } from "../lib/settings-search";
 import type { TranscriptSearchTarget, TranscriptView } from "../lib/transcript-reading";
 import type { TranscriptReadingPosition } from "../lib/transcript-reading-position";
 import type { TranscriptCompactionMark } from "../lib/transcript-compaction";
@@ -210,6 +210,7 @@ export type AppState = {
   settingsOpen: boolean;
   /** Tab ids come from the shared settings index. */
   settingsTab: SettingsTabId;
+  settingsSubtab: SettingsSubtabId | null;
   /** Pending row anchor (i18n key) to flash after landing on a settings tab. */
   settingsAnchor: string | null;
   /** Bumped by every setSettingsTab so a same-tab navigation is observable. */
@@ -391,10 +392,10 @@ export type AppState = {
    */
   dropStalePluginPages: (liveRefs: ReadonlySet<string>) => void;
   /** Open the Settings dialog on its current (or the given) destination. */
-  openSettings: (tab?: AppState["settingsTab"]) => void;
+  openSettings: (tab?: SettingsTabRequest) => void;
   closeSettings: () => void;
   /** Open the Settings dialog on `tab`, even when that tab is already shown. */
-  setSettingsTab: (tab: AppState["settingsTab"]) => void;
+  setSettingsTab: (tab: SettingsTabRequest, options?: SettingsNavigation) => void;
   setSettingsAnchor: (key: string | null) => void;
   navBack: () => void;
   navForward: () => void;

@@ -210,6 +210,20 @@ export function needsAccessibilityRequest(capabilities: ComputerCapabilities): b
     && (permission === "not-requested" || permission === "denied");
 }
 
+export type ComputerUsePluginTool = { pluginId: string; fullName?: string; name?: string };
+
+export function isWindowsOnlyComputerUsePlugin(pluginId: string): boolean {
+  return pluginId.toLowerCase() === "cn.star.computer-use";
+}
+
+export function isComputerUsePluginTool({ pluginId, fullName, name }: ComputerUsePluginTool): boolean {
+  const id = pluginId.toLowerCase();
+  // Native host tools do not have a reverse-DNS plugin ID.
+  if (!id || id === "host" || id === "builtin") return false;
+  if (isWindowsOnlyComputerUsePlugin(id)) return true;
+  return [id, fullName, name].some((value) => value && /computer-use|cua[-_]driver/i.test(value));
+}
+
 export type ComputerGrantView = {
   grantId: string;
   /**

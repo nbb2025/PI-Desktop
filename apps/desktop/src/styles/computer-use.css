@@ -30,7 +30,7 @@
 
 /* Permission and backend diagnostics under the platform row. */
 .computer-use-status-error {
-  margin: 0;
+  margin: 4px 18px 8px;
   font-size: var(--text-sm);
   color: var(--danger);
   font-variant-numeric: tabular-nums;
@@ -46,10 +46,41 @@
 
 .computer-use-permission-button {
   border-radius: var(--radius-full);
-  background: color-mix(in oklab, var(--ds-warning) 16%, transparent);
+}
+
+.computer-use-permission-button,
+.computer-use-plugin-conflict > .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+.computer-use-plugin-conflict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 8px 12px;
+  padding: 12px;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--ds-warning) 8%, transparent);
+}
+
+.computer-use-plugin-conflict > svg {
+  flex: none;
   color: var(--ds-warning);
 }
 
-.computer-use-permission-button:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--ds-warning) 24%, transparent);
+.computer-use-plugin-conflict-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 200px;
+  gap: 4px;
+  font-size: var(--text-sm-plus);
+}
+
+.computer-use-plugin-conflict-copy p {
+  margin: 0;
+  color: var(--ds-text-secondary);
 }

@@ -1,86 +1,85 @@
 /**
- * Data-only index of the settings IA, shared by the settings page nav and
- * the global search dialog. Keyword keys are the i18n keys of the rows
- * rendered inside each tab; search matches their translations, so a query
- * like "主题" or "theme" can surface the tab that owns the row.
- *
- * One destination owns one subject (D684). A destination that mixed subjects —
- * the old General, which carried appearance next to proxies and disk
- * maintenance, and the old AI, whose Defaults card collected transcript
- * display, composer input and run behavior — is split rather than reordered,
- * because no card order makes two subjects one page.
+ * Settings rail, sub-tabs and searchable row keys share one index. A section
+ * owns its row keys, including keys used by links from older versions.
  */
+export type SettingsTabId = "account" | "billing" | "agent" | "tools" | "appearance" | "system";
 
-export type SettingsTabId =
-  | "account"
-  | "billing"
-  | "appearance"
-  | "chat"
-  | "shortcuts"
-  | "voice"
-  | "behavior"
-  | "agent"
-  | "instructions"
-  | "skills"
-  | "mcp"
-  | "subagents"
-  | "modes"
-  | "projects"
-  | "system"
-  | "sync"
-  | "remoteHosts"
-  | "about";
+const SETTINGS_SUBTABS = {
+  agent: [
+    { id: "models", labelKey: "settings.nav.models" },
+    { id: "behavior", labelKey: "settings.hub.behavior" },
+    { id: "subagents", labelKey: "settings.hub.subagents" },
+  ],
+  tools: [
+    { id: "computer", labelKey: "computerUse.title" },
+    { id: "skills", labelKey: "settings.hub.skills" },
+    { id: "mcp", labelKey: "settings.nav.mcp" },
+    { id: "extensions", labelKey: "settings.hub.extensions" },
+  ],
+  appearance: [
+    { id: "theme", labelKey: "settings.nav.appearance" },
+    { id: "chat", labelKey: "settings.nav.chat" },
+    { id: "shortcuts", labelKey: "settings.nav.shortcuts" },
+  ],
+} as const;
 
-export type SettingsNavGroupId =
-  | "account"
-  | "preferences"
-  | "agent"
-  | "workspace"
-  | "system";
+export type SettingsSubtabId = (typeof SETTINGS_SUBTABS)[keyof typeof SETTINGS_SUBTABS][number]["id"];
 
-export const SETTINGS_NAV_GROUP_LABELS: Record<SettingsNavGroupId, string> = {
-  account: "settings.groupAccount",
-  preferences: "settings.groupPreferences",
-  agent: "settings.groupAgent",
-  workspace: "settings.groupWorkspace",
-  system: "settings.groupSystem",
+export function settingsSubtabs(tab: SettingsTabId) {
+  return tab === "agent" || tab === "tools" || tab === "appearance" ? SETTINGS_SUBTABS[tab] : [];
+}
+
+export const DEFAULT_SETTINGS_TAB: SettingsTabId = "account";
+
+export type SettingsNavigation = {
+  subtab?: SettingsSubtabId;
+  /** Pass null to clear a pending anchor and open a subsection at its top. */
+  anchor?: string | null;
 };
 
-/** Destination Settings opens on when nothing else is requested. */
-export const DEFAULT_SETTINGS_TAB: SettingsTabId = "appearance";
+const RETIRED_SETTINGS_TABS = {
+  chat: { tab: "appearance", subtab: "chat" },
+  shortcuts: { tab: "appearance", subtab: "shortcuts" },
+  general: { tab: "appearance", subtab: "theme" },
+  behavior: { tab: "agent", subtab: "behavior" },
+  subagents: { tab: "agent", subtab: "subagents" },
+  modes: { tab: "agent", subtab: "subagents", anchor: "modes.settings.title" },
+  ai: { tab: "agent", subtab: "behavior" },
+  skills: { tab: "tools", subtab: "skills" },
+  mcp: { tab: "tools", subtab: "mcp" },
+  instructions: { tab: "tools", subtab: "skills", anchor: "settings.instructions" },
+  projects: { tab: "system", anchor: "settings.projectArchive" },
+  voice: { tab: "system", anchor: "liveVoice.title" },
+  sync: { tab: "system", anchor: "settings.configSync.title" },
+  remoteHosts: { tab: "system", anchor: "settings.remoteHosts.title" },
+  about: { tab: "system", anchor: "settings.about" },
+} as const satisfies Record<string, { tab: SettingsTabId } & SettingsNavigation>;
 
-/** Where a destination id retired by the D684 split lands now. */
-const RETIRED_SETTINGS_TABS: Record<string, SettingsTabId> = {
-  general: "appearance",
-  ai: "behavior",
+export type SettingsTabRequest = SettingsTabId | keyof typeof RETIRED_SETTINGS_TABS;
+
+type SettingsSection = {
+  /** Section to reveal when there is no individual row for the matched key. */
+  anchor: string;
+  keywordKeys: readonly string[];
+  subtab?: SettingsSubtabId;
+  advanced?: true;
+  /** Route other deep links in this family even when they are not search terms. */
+  prefixes?: readonly string[];
 };
 
-export type SettingsNavEntry = {
+type SettingsNavEntry = {
   id: SettingsTabId;
-  /** Short label used by the rail and settings search results. */
   labelKey: string;
-  /** Descriptive title used at the top of the selected settings page. */
-  titleKey: string;
-  /**
-   * One line under the page title saying what the destination decides. It is
-   * set only for destinations whose own content does not already open with a
-   * description — the capability, model and project workbenches do.
-   */
-  subtitleKey?: string;
-  /** Visual-only rail grouping; search remains a flat destination index. */
-  group: SettingsNavGroupId;
-  /** i18n keys of the rows inside the tab; search matches their translations. */
-  keywordKeys: string[];
-  /**
-   * Destination only exists while `AppSettings.developerMode` is on; the
-   * rail, the page, and settings search drop it together.
-   */
-  developerOnly?: true;
-  /** Surface is omitted from packaged builds; development builds retain it. */
-  developmentOnly?: true;
-  /** Localized Experimental badge shown beside the rail row and page title. */
-  experimentalBadgeKey?: string;
+  sections: SettingsSection[];
 };
+
+function section(
+  anchor: string,
+  keywordKeys: string[],
+  options?: Omit<SettingsSection, "anchor" | "keywordKeys">,
+): SettingsSection {
+  return { anchor, keywordKeys: [anchor, ...keywordKeys], ...options };
+}
 
 export const BYOK_SETTINGS_KEYWORDS = [
   "settings.iagent.byok",
@@ -89,7 +88,6 @@ export const BYOK_SETTINGS_KEYWORDS = [
   "settings.apiKey",
   "settings.baseUrl",
   "settings.apiStyle",
-  // Subscription accounts share the service list (D625).
   "settings.vendorAccounts",
   "settings.vendorSubscription",
   "settings.importTitle",
@@ -102,450 +100,431 @@ export const BYOK_SETTINGS_KEYWORDS = [
   "settings.importSourceCcSwitch",
 ];
 
-export const SETTINGS_NAV: SettingsNavEntry[] = [
+export const SETTINGS_NAV = ([
   {
     id: "account",
-    labelKey: "settings.iagent.accountTitle",
-    titleKey: "settings.iagent.accountTitle",
-    group: "account",
-    keywordKeys: [
-      "settings.iagent.signIn",
-      "settings.iagent.balance",
-      "settings.iagent.payment.title",
-      "settings.iagent.payment.redeemTitle",
-      "settings.iagent.security.title",
-      "settings.iagent.accountControls",
-      "settings.iagent.remote.title",
-      "settings.iagent.image",
+    labelKey: "settings.hub.account",
+    sections: [
+      section("settings.iagent.accountTitle", [
+        "settings.iagent.signIn",
+        "settings.iagent.balance",
+        "settings.iagent.payment.title",
+        "settings.iagent.payment.redeemTitle",
+        "settings.iagent.security.title",
+        "settings.iagent.accountControls",
+        "settings.iagent.remote.title",
+        "settings.iagent.image",
+        "settings.iagent.security.authenticator",
+        "settings.iagent.security.authenticatorCode",
+        "settings.iagent.remote.approvals",
+        "settings.iagent.payment.redeemCode",
+      ], { prefixes: ["settings.iagent.security.", "settings.iagent.payment.", "settings.iagent.remote."] }),
     ],
   },
   {
     id: "billing",
     labelKey: "settings.iagent.billingTitle",
-    titleKey: "settings.iagent.billingTitle",
-    group: "account",
-    keywordKeys: [
-      "settings.iagent.usage.trend",
-      "settings.iagent.usage.models",
-      "settings.iagent.usage.history",
-      "settings.iagent.usage.logs",
-      "settings.iagent.usage.orders",
-    ],
-  },
-  {
-    id: "appearance",
-    labelKey: "settings.nav.appearance",
-    titleKey: "settings.appearance",
-    subtitleKey: "settings.appearanceSubtitle",
-    group: "preferences",
-    keywordKeys: [
-      "settings.appearance",
-      "settings.theme",
-      "settings.language",
-      "settings.languageAuto",
-      "settings.font",
-      "settings.fontSize",
-      "settings.windowTranslucency",
-      "settings.windowTranslucencyDesc",
-      "settings.sidebar",
-      "settings.sidebarRunningIndicators",
-      "settings.sidebarRunningIndicatorsDesc",
-      "settings.sidebarRunningBadge",
-      "settings.sidebarRunningRail",
-      "settings.sidebarSessionTime",
-      "settings.sidebarModules",
-      "settings.sidebarModule.newTask",
-      "settings.sidebarModule.scheduled",
-      "settings.sidebarModule.pluginMarket",
-      "settings.sidebarModule.pinnedSessions",
-      "settings.sidebarModule.sessions",
-      "settings.sidebarModule.sessionSort",
-      "settings.sidebarModule.newSession",
-      "settings.sidebarModule.projects",
-      "settings.sidebarModule.newProject",
-      "settings.sidebarModule.projectNewTask",
-      "settings.sidebarModule.buildVersion",
-      "settings.radialMenu",
-      "settings.radialMenuDesc",
-      "settings.radialMenuEnable",
-      "settings.radialMenuEnableDesc",
-      "settings.radialMenuUp",
-      "settings.radialMenuRight",
-      "settings.radialMenuDown",
-      "settings.radialMenuLeft",
-      "settings.radialMenuActionNone",
-      "settings.startupAnimation",
-      "settings.startupAnimationDesc",
-      "settings.startupAnimationSkipWhenReady",
-      "settings.startupAnimationSkipWhenReadyDesc",
-    ],
-  },
-  {
-    id: "chat",
-    labelKey: "settings.nav.chat",
-    titleKey: "settings.conversation",
-    subtitleKey: "settings.conversationSubtitle",
-    group: "preferences",
-    // Indexed in the order the rows render, so a search result and the page it
-    // opens read the same way.
-    keywordKeys: [
-      "settings.chatDisplay",
-      "settings.showThinking",
-      "settings.showThinkingDesc",
-      "settings.autoCollapseThinking",
-      "settings.autoCollapseThinkingDesc",
-      "settings.transcriptDisplayMode",
-      "settings.transcriptDisplayModeDesc",
-      "settings.autoCollapseSettledGroups",
-      "settings.autoCollapseSettledGroupsDesc",
-      "settings.contextUsageDisplay",
-      "settings.contextUsageDisplayRemaining",
-      "settings.contextUsageDisplayUsed",
-      "settings.smoothStreaming",
-      "settings.smoothStreamingDesc",
-      "settings.inlineVisualizations",
-      "settings.inlineVisualizationsDesc",
-      "settings.chatInput",
-      "settings.enterToSend",
-      "settings.enterToSendDesc",
-      "settings.largePasteThreshold",
-      "settings.linkOpenTarget",
-    ],
-  },
-  {
-    id: "shortcuts",
-    labelKey: "settings.nav.shortcuts",
-    titleKey: "settings.shortcuts",
-    subtitleKey: "settings.shortcutsSubtitle",
-    group: "preferences",
-    keywordKeys: [
-      "settings.keyboard",
-      "settings.shortcutAction.openSearch",
-      "settings.shortcutAction.openCommandPalette",
-      "settings.shortcutAction.toggleSidebar",
-      "settings.shortcutAction.openWorkPanel",
-    ],
-  },
-  {
-    id: "voice",
-    labelKey: "liveVoice.title",
-    titleKey: "liveVoice.title",
-    group: "preferences",
-    keywordKeys: [
-      "liveVoice.title",
-      "liveVoice.description",
-      "liveVoice.enable",
-      "liveVoice.provider",
-      "liveVoice.model",
-      "liveVoice.voice",
-      "liveVoice.adapters.codex-live.title",
-      "liveVoice.adapters.gemini-live.title",
-      "liveVoice.adapters.openai-realtime.title",
-    ],
-  },
-  {
-    id: "behavior",
-    labelKey: "settings.nav.behavior",
-    titleKey: "settings.agentBehavior",
-    subtitleKey: "settings.agentBehaviorSubtitle",
-    group: "agent",
-    keywordKeys: [
-      "settings.sessionDefaults",
-      "settings.execution",
-      "settings.foregroundCacheWarming",
-      "settings.foregroundCacheWarmingDesc",
-      "settings.mode",
-      "settings.modeDesc",
-      "settings.permissions",
-      "settings.permissionMode",
-      "settings.permissionModeDesc",
-      "settings.permissionModeAsk",
-      "settings.permissionModeAcceptEdits",
-      "settings.permissionModeAuto",
-      "settings.commandShell",
-      "settings.infiniteProviderRetry",
-      "settings.infiniteProviderRetryDesc",
-      "settings.scheduledTasks",
-      "settings.scheduledTasksDesc",
-      "computerUse.title",
+    sections: [
+      section("settings.iagent.billingTitle", [
+        "settings.iagent.usage.trend",
+        "settings.iagent.usage.models",
+        "settings.iagent.usage.history",
+        "settings.iagent.usage.logs",
+        "settings.iagent.usage.orders",
+        "settings.iagent.usage.todayCost",
+        "settings.iagent.usage.totalCost",
+        "settings.iagent.usage.todayTotalTokens",
+        "settings.iagent.usage.range",
+      ], { prefixes: ["settings.iagent.usage."] }),
     ],
   },
   {
     id: "agent",
-    labelKey: "settings.nav.models",
-    titleKey: "settings.configuration",
-    group: "agent",
-    keywordKeys: [
-      "settings.iagent.title",
-      ...BYOK_SETTINGS_KEYWORDS,
-      "settings.imageModel",
+    labelKey: "settings.hub.agent",
+    sections: [
+      section("settings.configuration", [
+        "settings.nav.models",
+        "settings.iagent.title",
+        "settings.imageModel",
+        ...BYOK_SETTINGS_KEYWORDS,
+        "settings.defaultModel",
+        "settings.refreshModelCatalog",
+        "settings.jevTitle",
+      ], { subtab: "models" }),
+      section("settings.agentBehavior", [
+        "settings.nav.behavior",
+        "settings.agentBehaviorSubtitle",
+        "settings.sessionDefaults",
+        "settings.mode",
+        "settings.modeDesc",
+        "settings.permissions",
+        "settings.permissionMode",
+        "settings.permissionModeDesc",
+        "settings.permissionModeAsk",
+        "settings.permissionModeAcceptEdits",
+        "settings.permissionModeAuto",
+        "settings.commandShell",
+      ], { subtab: "behavior" }),
+      section("settings.subagents", [
+        "settings.nav.subagents",
+        "settings.subagentsGlobalPath",
+        "settings.subagentsOnlyGlobal",
+        "settings.globalScopeDescription",
+        "extensions.subagents.add",
+        "extensions.subagents.edit",
+        "extensions.subagents.remove",
+        "extensions.subagents.reveal",
+        "extensions.subagents.copy",
+        "extensions.subagents.sourceBuiltin",
+        "extensions.subagents.presetExplorerName",
+        "extensions.subagents.presetReviewerName",
+        "extensions.subagents.presetTestRunnerName",
+        "extensions.subagents.presetFixerName",
+        "extensions.subagents.presetUiDesignerName",
+        "extensions.subagents.tools",
+      ], { subtab: "subagents" }),
+      section("modes.settings.title", [
+        "settings.nav.modes",
+        "modes.settings.subtitle",
+        "modes.settings.listTitle",
+        "modes.settings.directory",
+        "modes.settings.newMode",
+        "modes.settings.duplicate",
+        "modes.settings.source",
+        "modes.settings.builtin",
+        "modes.settings.user",
+        "modes.settings.staged",
+      ], { subtab: "subagents", prefixes: ["modes.settings."] }),
     ],
   },
   {
-    id: "instructions",
-    labelKey: "settings.nav.instructions",
-    titleKey: "settings.instructions",
-    group: "agent",
-    keywordKeys: [
-      "settings.instructionsGlobal",
-      "settings.instructionsPath",
+    id: "tools",
+    labelKey: "settings.hub.tools",
+    sections: [
+      section("computerUse.title", [
+        "computerUse.enable",
+        "computerUse.platform",
+        "computerUse.requestPermission",
+        "computerUse.model",
+        "computerUse.capture",
+      ], { subtab: "computer", prefixes: ["computerUse."] }),
+      section("settings.skills", [
+        "settings.nav.skills",
+        "settings.skillsGlobalPath",
+        "settings.skillsProjectPath",
+        "settings.globalScopeDescription",
+        "settings.projectScopeDescription",
+        "settings.importSkill",
+        "settings.importSkillFromTools",
+        "settings.importAgentSkillsTitle",
+        "settings.importAgentSkillsDesc",
+        "settings.capabilityFilterGlobal",
+        "settings.capabilityFilterProject",
+        "extensions.skills.add",
+        "extensions.skills.edit",
+        "extensions.skills.remove",
+        "extensions.skills.reveal",
+      ], { subtab: "skills" }),
+      section("settings.instructions", [
+        "settings.nav.instructions",
+        "settings.instructionsGlobal",
+        "settings.instructionsPath",
+      ], { subtab: "skills" }),
+      section("settings.mcp", [
+        "settings.nav.mcp",
+        "settings.mcpGlobalPath",
+        "settings.mcpProjectPath",
+        "settings.globalScopeDescription",
+        "settings.projectScopeDescription",
+        "settings.addMcp",
+        "settings.importMcpFromTools",
+        "settings.importAgentMcpTitle",
+        "settings.importAgentMcpDesc",
+        "settings.editMcp",
+        "settings.transport",
+        "settings.capabilityFilterGlobal",
+        "settings.capabilityFilterProject",
+        "extensions.mcp.test",
+        "extensions.mcp.remove",
+      ], { subtab: "mcp" }),
+      section("settings.hub.extensions", [
+        "settings.groupExtensions",
+        "nav.pluginMarket",
+        "plugins.browseMarket",
+        "settings.sidebarModule.scheduled",
+        "settings.sidebarModule.pluginMarket",
+      ], { subtab: "extensions" }),
     ],
   },
   {
-    id: "skills",
-    labelKey: "settings.nav.skills",
-    titleKey: "settings.skills",
-    group: "agent",
-    keywordKeys: [
-      "settings.skillsGlobalPath",
-      "settings.skillsProjectPath",
-      "settings.globalScopeDescription",
-      "settings.projectScopeDescription",
-      "settings.importSkill",
-      "settings.importSkillFromTools",
-      "settings.importAgentSkillsTitle",
-      "settings.importAgentSkillsDesc",
-      "settings.capabilityFilterGlobal",
-      "settings.capabilityFilterProject",
-      "extensions.skills.add",
-      "extensions.skills.edit",
-      "extensions.skills.remove",
-      "extensions.skills.reveal",
-    ],
-  },
-  {
-    id: "mcp",
-    labelKey: "settings.nav.mcp",
-    titleKey: "settings.mcp",
-    group: "agent",
-    keywordKeys: [
-      "settings.mcpGlobalPath",
-      "settings.mcpProjectPath",
-      "settings.globalScopeDescription",
-      "settings.projectScopeDescription",
-      "settings.addMcp",
-      "settings.importMcpFromTools",
-      "settings.importAgentMcpTitle",
-      "settings.importAgentMcpDesc",
-      "settings.editMcp",
-      "settings.transport",
-      "settings.capabilityFilterGlobal",
-      "settings.capabilityFilterProject",
-      "extensions.mcp.test",
-      "extensions.mcp.remove",
-    ],
-  },
-  {
-    id: "subagents",
-    labelKey: "settings.nav.subagents",
-    titleKey: "settings.subagents",
-    group: "agent",
-    keywordKeys: [
-      "settings.subagentsGlobalPath",
-      "settings.subagentsOnlyGlobal",
-      "settings.globalScopeDescription",
-      "extensions.subagents.add",
-      "extensions.subagents.edit",
-      "extensions.subagents.remove",
-      "extensions.subagents.reveal",
-      "extensions.subagents.copy",
-      "extensions.subagents.sourceBuiltin",
-      "extensions.subagents.presetExplorerName",
-      "extensions.subagents.presetReviewerName",
-      "extensions.subagents.presetTestRunnerName",
-      "extensions.subagents.presetFixerName",
-      "extensions.subagents.presetUiDesignerName",
-      "extensions.subagents.tools",
-    ],
-  },
-  {
-    id: "modes",
-    labelKey: "settings.nav.modes",
-    titleKey: "modes.settings.title",
-    subtitleKey: "modes.settings.subtitle",
-    group: "agent",
-    keywordKeys: [
-      "modes.settings.listTitle",
-      "modes.settings.directory",
-      "modes.settings.newMode",
-      "modes.settings.duplicate",
-      "modes.settings.source",
-      "modes.settings.builtin",
-      "modes.settings.user",
-      "modes.settings.staged",
-    ],
-  },
-  {
-    id: "projects",
-    labelKey: "settings.nav.projects",
-    titleKey: "settings.projectArchive",
-    group: "workspace",
-    keywordKeys: [
-      "project.title",
-      "project.searchPlaceholder",
-      "project.archive",
-      "project.restore",
-      "project.delete",
+    id: "appearance",
+    labelKey: "settings.hub.appearance",
+    sections: [
+      section("settings.appearance", [
+        "settings.nav.appearance",
+        "settings.appearanceSubtitle",
+        "settings.theme",
+        "settings.language",
+        "settings.languageAuto",
+        "settings.font",
+        "settings.fontSize",
+        "settings.windowTranslucency",
+        "settings.windowTranslucencyDesc",
+        "settings.sidebar",
+        "settings.sidebarRunningIndicators",
+        "settings.sidebarRunningIndicatorsDesc",
+        "settings.sidebarRunningBadge",
+        "settings.sidebarRunningRail",
+        "settings.sidebarSessionTime",
+        "settings.sidebarModules",
+        "settings.sidebarModule.newTask",
+        "settings.sidebarModule.pinnedSessions",
+        "settings.sidebarModule.sessions",
+        "settings.sidebarModule.sessionSort",
+        "settings.sidebarModule.newSession",
+        "settings.sidebarModule.projects",
+        "settings.sidebarModule.newProject",
+        "settings.sidebarModule.projectNewTask",
+        "settings.sidebarModule.buildVersion",
+        "settings.radialMenu",
+        "settings.radialMenuDesc",
+        "settings.radialMenuEnable",
+        "settings.radialMenuEnableDesc",
+        "settings.radialMenuUp",
+        "settings.radialMenuRight",
+        "settings.radialMenuDown",
+        "settings.radialMenuLeft",
+        "settings.radialMenuActionNone",
+        "settings.startupAnimation",
+        "settings.startupAnimationDesc",
+        "settings.startupAnimationSkipWhenReady",
+        "settings.startupAnimationSkipWhenReadyDesc",
+      ], { subtab: "theme" }),
+      section("settings.conversation", [
+        "settings.nav.chat",
+        "settings.conversationSubtitle",
+        "settings.chatDisplay",
+        "settings.showThinking",
+        "settings.showThinkingDesc",
+        "settings.autoCollapseThinking",
+        "settings.autoCollapseThinkingDesc",
+        "settings.transcriptDisplayMode",
+        "settings.transcriptDisplayModeDesc",
+        "settings.autoCollapseSettledGroups",
+        "settings.autoCollapseSettledGroupsDesc",
+        "settings.contextUsageDisplay",
+        "settings.contextUsageDisplayRemaining",
+        "settings.contextUsageDisplayUsed",
+        "settings.smoothStreaming",
+        "settings.smoothStreamingDesc",
+        "settings.inlineVisualizations",
+        "settings.inlineVisualizationsDesc",
+        "settings.chatInput",
+        "settings.enterToSend",
+        "settings.enterToSendDesc",
+        "settings.largePasteThreshold",
+        "settings.linkOpenTarget",
+      ], { subtab: "chat" }),
+      section("settings.shortcuts", [
+        "settings.nav.shortcuts",
+        "settings.shortcutsSubtitle",
+        "settings.keyboard",
+        "settings.shortcutAction.openSearch",
+        "settings.shortcutAction.openCommandPalette",
+        "settings.shortcutAction.toggleSidebar",
+        "settings.shortcutAction.openWorkPanel",
+        "settings.shortcutAction.openSettings",
+      ], { subtab: "shortcuts", prefixes: ["settings.shortcutAction."] }),
     ],
   },
   {
     id: "system",
-    labelKey: "settings.nav.system",
-    titleKey: "settings.system",
-    subtitleKey: "settings.systemSubtitle",
-    group: "system",
-    keywordKeys: [
-      "settings.network",
-      "settings.proxy",
-      "settings.proxySystem",
-      "settings.proxyDirect",
-      "settings.proxyCustom",
-      "settings.proxyUrl",
-      "settings.networkRelaxedModeDesc",
-      "settings.networkRelaxedModeStrictDesc",
-      "settings.storage.title",
-      "settings.storage.dataPath",
-      "settings.storage.cache",
-      "settings.storage.clearCache",
-      "settings.storage.backup",
-      "settings.power",
-      "settings.keepAwakeWhileRunning",
-      "settings.keepAwakeWhileRunningDesc",
-      "settings.preventScreenSleep",
-      "settings.preventScreenSleepDesc",
-      "settings.closeBehaviorTitle",
-      "settings.closeBehaviorTray",
-      "settings.closeBehaviorQuit",
+    labelKey: "settings.hub.system",
+    sections: [
+      section("updates.title", [
+        "updates.preferenceTitle",
+        "updates.cardDesc",
+      ], { prefixes: ["updates."] }),
+      section("settings.projectArchive", [
+        "settings.nav.projects",
+        "project.title",
+        "project.searchPlaceholder",
+        "project.archive",
+        "project.restore",
+        "project.delete",
+      ], { prefixes: ["project."] }),
+      section("settings.system", [
+        "settings.nav.system",
+        "settings.systemSubtitle",
+        "settings.network",
+        "settings.proxy",
+        "settings.proxySystem",
+        "settings.proxyDirect",
+        "settings.proxyCustom",
+        "settings.proxyUrl",
+        "settings.networkRelaxedModeDesc",
+        "settings.networkRelaxedModeStrictDesc",
+        "settings.storage.title",
+        "settings.storage.dataPath",
+        "settings.storage.cache",
+        "settings.storage.clearCache",
+        "settings.storage.backup",
+        "settings.power",
+        "settings.keepAwakeWhileRunning",
+        "settings.keepAwakeWhileRunningDesc",
+        "settings.preventScreenSleep",
+        "settings.preventScreenSleepDesc",
+        "settings.closeBehaviorTitle",
+        "settings.closeBehaviorTray",
+        "settings.closeBehaviorQuit",
+      ], { prefixes: ["settings.storage."] }),
+      section("settings.about", [
+        "settings.nav.info",
+        "settings.aboutSubtitle",
+        "settings.application",
+        "settings.startupGuide",
+        "settings.logs",
+        "settings.feedback",
+        "settings.aboutOpenSourceTitle",
+        "settings.aboutSourceRepository",
+        "settings.aboutLicenseText",
+      ]),
+      section("settings.hub.advanced", [
+        "settings.execution",
+        "settings.foregroundCacheWarming",
+        "settings.foregroundCacheWarmingDesc",
+        "settings.infiniteProviderRetry",
+        "settings.infiniteProviderRetryDesc",
+        "settings.scheduledTasks",
+        "settings.scheduledTasksDesc",
+        "settings.backgroundJobContinuation",
+        "settings.backgroundJobContinuationDesc",
+        "settings.codemode",
+        "settings.codemodeDesc",
+      ], { advanced: true }),
+      section("liveVoice.title", [
+        "liveVoice.description",
+        "liveVoice.enable",
+        "liveVoice.provider",
+        "liveVoice.model",
+        "liveVoice.voice",
+        "liveVoice.adapters.codex-live.title",
+        "liveVoice.adapters.gemini-live.title",
+        "liveVoice.adapters.openai-realtime.title",
+      ], { advanced: true, prefixes: ["liveVoice."] }),
+      section("settings.configSync.title", [
+        "settings.nav.sync",
+        "settings.configSync.experimental",
+        "settings.configSync.connectionTitle",
+        "settings.configSync.endpoint",
+        "settings.configSync.statusTitle",
+        "settings.configSync.categoriesTitle",
+        "settings.configSync.approvalsTitle",
+        "settings.configSync.syncNow",
+      ], { advanced: true, prefixes: ["settings.configSync."] }),
+      section("settings.remoteHosts.title", [
+        "settings.nav.remoteHosts",
+        "settings.remoteHosts.addTitle",
+        "settings.remoteHosts.addSsh",
+        "settings.remoteHosts.addPair",
+        "settings.remoteHosts.pair",
+        "settings.remoteHosts.fieldUrl",
+        "settings.remoteHosts.fieldPairingToken",
+        "settings.remoteHosts.sshHost",
+        "settings.remoteHosts.sshAuthMode",
+        "settings.remoteHosts.sshPassword",
+        "settings.remoteHosts.statusOnline",
+        "settings.remoteHosts.statusOffline",
+        "settings.remoteHosts.experimental",
+      ], { advanced: true, prefixes: ["settings.remoteHosts."] }),
+      section("settings.developer", [
+        "settings.developerMode",
+        "settings.developerModeDesc",
+        "settings.devTools",
+        "settings.openDevTools",
+      ], { advanced: true }),
     ],
   },
-  {
-    id: "sync",
-    labelKey: "settings.nav.sync",
-    titleKey: "settings.configSync.title",
-    group: "system",
-    experimentalBadgeKey: "settings.configSync.experimental",
-    keywordKeys: [
-      "settings.configSync.experimental",
-      "settings.configSync.connectionTitle",
-      "settings.configSync.endpoint",
-      "settings.configSync.statusTitle",
-      "settings.configSync.categoriesTitle",
-      "settings.configSync.approvalsTitle",
-      "settings.configSync.syncNow",
-    ],
-  },
-  {
-    id: "remoteHosts",
-    labelKey: "settings.nav.remoteHosts",
-    titleKey: "settings.remoteHosts.title",
-    group: "system",
-    experimentalBadgeKey: "settings.remoteHosts.experimental",
-    keywordKeys: [
-      "settings.remoteHosts.title",
-      "settings.remoteHosts.addTitle",
-      "settings.remoteHosts.addSsh",
-      "settings.remoteHosts.addPair",
-      "settings.remoteHosts.pair",
-      "settings.remoteHosts.fieldUrl",
-      "settings.remoteHosts.fieldPairingToken",
-      "settings.remoteHosts.sshHost",
-      "settings.remoteHosts.sshAuthMode",
-      "settings.remoteHosts.sshPassword",
-      "settings.remoteHosts.statusOnline",
-      "settings.remoteHosts.statusOffline",
-      "settings.remoteHosts.experimental",
-    ],
-  },
-  {
-    id: "about",
-    labelKey: "settings.nav.info",
-    titleKey: "settings.about",
-    subtitleKey: "settings.aboutSubtitle",
-    group: "system",
-    keywordKeys: [
-      "settings.application",
-      "settings.startupGuide",
-      "settings.logs",
-      "settings.feedback",
-      "updates.title",
-      "updates.preferenceTitle",
-      "settings.developer",
-      "settings.developerMode",
-      "settings.devTools",
-    ],
-  },
-];
+] satisfies SettingsNavEntry[]).map((entry) => ({
+  ...entry,
+  keywordKeys: [...new Set(entry.sections.flatMap((section) => section.keywordKeys))],
+}));
 
-/**
- * Resolve a destination id that may predate the D684 split: an id the index
- * still owns is returned unchanged, a retired id maps to its successor, and
- * anything else falls back to the default destination.
- */
-export function resolveSettingsTab(tab: string): SettingsTabId {
-  if (SETTINGS_NAV.some((entry) => entry.id === tab)) return tab as SettingsTabId;
-  return RETIRED_SETTINGS_TABS[tab] ?? DEFAULT_SETTINGS_TAB;
+function retiredSettingsLocation(tab: string): ({ tab: SettingsTabId } & SettingsNavigation) | undefined {
+  return Object.hasOwn(RETIRED_SETTINGS_TABS, tab)
+    ? RETIRED_SETTINGS_TABS[tab as keyof typeof RETIRED_SETTINGS_TABS]
+    : undefined;
 }
 
-/**
- * Destinations the current mode offers. Unavailable destinations are omitted
- * from navigation and search rather than disabled.
- */
-export function visibleSettingsNav(
-  developerMode: boolean,
-  includeDevelopmentOnly = true,
-): SettingsNavEntry[] {
-  return SETTINGS_NAV.filter(
-    (entry) =>
-      (entry.developerOnly !== true || developerMode) &&
-      (entry.developmentOnly !== true || includeDevelopmentOnly),
-  );
+export function normalizeSettingsTab(tab: string): SettingsTabId {
+  return SETTINGS_NAV.find((entry) => entry.id === tab)?.id
+    ?? retiredSettingsLocation(tab)?.tab
+    ?? DEFAULT_SETTINGS_TAB;
 }
 
-/** True when a stale selection points to a destination the current mode hides. */
-export function isSettingsDestinationHidden(
-  tab: SettingsTabId,
-  developerMode: boolean,
-  includeDevelopmentOnly = true,
-): boolean {
-  return !visibleSettingsNav(developerMode, includeDevelopmentOnly).some(
-    (entry) => entry.id === tab,
-  );
+// Retain the original resolver for consumers of the settings index.
+export const resolveSettingsTab = normalizeSettingsTab;
+
+const SETTINGS_SECTIONS = SETTINGS_NAV.flatMap((entry) =>
+  entry.sections.map((section) => ({ tab: entry.id, ...section })),
+);
+
+export function findSettingsSection(anchor: string, tab: SettingsTabId, subtab?: SettingsSubtabId | null) {
+  const exact = SETTINGS_SECTIONS.filter((section) => section.keywordKeys.includes(anchor));
+  const matches = exact.length > 0
+    ? exact
+    : SETTINGS_SECTIONS.filter((section) => section.prefixes?.some((prefix) => anchor.startsWith(prefix)));
+  return matches.find((section) => section.tab === tab && section.subtab === subtab)
+    ?? matches.find((section) => section.tab === tab)
+    ?? matches[0];
+}
+
+export function resolveSettingsLocation(requested: string, options: SettingsNavigation = {}) {
+  const legacy = retiredSettingsLocation(requested);
+  const preferredTab = normalizeSettingsTab(requested);
+  const preferredSubtab = options.subtab ?? legacy?.subtab;
+  const anchor = options.anchor === undefined ? legacy?.anchor ?? null : options.anchor;
+  const section = anchor ? findSettingsSection(anchor, preferredTab, preferredSubtab) : undefined;
+  const tab = section?.tab ?? preferredTab;
+  const subtabs = settingsSubtabs(tab);
+  const requestedSubtab = section?.subtab ?? preferredSubtab;
+  const subtab = subtabs.find((item) => item.id === requestedSubtab)?.id ?? subtabs[0]?.id ?? null;
+  return { tab, subtab, anchor };
 }
 
 export type SettingsSearchHit = {
   tab: SettingsTabId;
   tabLabelKey: string;
-  /** Matched row key; null when the tab label itself matched. */
+  subtab?: SettingsSubtabId;
+  /** Matched row key; null when the destination label itself matched. */
   rowKey: string | null;
 };
 
-export type SettingsSearchOptions = {
-  limit?: number;
-  /** Search mirrors the rail, so developer-only tabs stay out of results. */
-  developerMode?: boolean;
-  /** Packaged builds omit experimental surfaces, even with developer mode on. */
-  includeDevelopmentOnly?: boolean;
+const SEARCH_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  "settings.iagent.security.title": ["totp", "2fa"],
 };
 
 export function searchSettings(
   query: string,
   t: (key: string) => string,
-  {
-    limit = 8,
-    developerMode = false,
-    includeDevelopmentOnly = true,
-  }: SettingsSearchOptions = {},
+  { limit = 8 }: { limit?: number } = {},
 ): SettingsSearchHit[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const hits: SettingsSearchHit[] = [];
-  for (const entry of visibleSettingsNav(developerMode, includeDevelopmentOnly)) {
-    if (t(entry.labelKey).toLowerCase().includes(q)) {
-      hits.push({ tab: entry.id, tabLabelKey: entry.labelKey, rowKey: null });
-    }
-    for (const key of entry.keywordKeys) {
-      if (t(key).toLowerCase().includes(q)) {
-        hits.push({ tab: entry.id, tabLabelKey: entry.labelKey, rowKey: key });
+  const matches = (key: string) =>
+    t(key).toLowerCase().includes(q) || SEARCH_ALIASES[key]?.some((alias) => alias.includes(q));
+  for (const entry of SETTINGS_NAV) {
+    const base = { tab: entry.id, tabLabelKey: entry.labelKey };
+    if (matches(entry.labelKey)) hits.push({ ...base, rowKey: null });
+    const seen = new Set<string>();
+    for (const { subtab, keywordKeys } of entry.sections) {
+      for (const key of keywordKeys) {
+        if (key === entry.labelKey || !matches(key)) continue;
+        const id = subtab ? `${subtab}:${key}` : key;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        hits.push({ ...base, ...(subtab ? { subtab } : {}), rowKey: key });
       }
     }
   }

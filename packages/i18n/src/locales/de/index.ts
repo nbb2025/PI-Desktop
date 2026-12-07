@@ -805,7 +805,7 @@ export const de = {
     "fastModeOnUsage": "Fast-Modus für diese Sitzung an. Dieses Modell wird pro Token zum höheren Preis der Prioritätsstufe abgerechnet.",
     "fastModeOff": "Fast-Modus für diese Sitzung aus.",
     "fastModeUnsupported": "Der Fast-Modus braucht ein Modell über die OpenAI Responses API oder ein ChatGPT-Abo.",
-    "fastModeNotAllowed": "Für dieses Modell ist der Fast-Modus nicht eingerichtet. Aktiviere ihn unter Einstellungen → Modelle → Erweitert.",
+    "fastModeNotAllowed": "Für dieses Modell ist der Fast-Modus nicht eingerichtet. Aktiviere ihn unter Einstellungen → Modelle & Agenten → Modelle → Erweitert.",
     "fastModeRemote": "Remote-Sitzungen nutzen die Modellkonfiguration des Hosts, daher ist der Fast-Modus nicht verfügbar.",
     "permissionInherit": "Standard",
     "permissionAsk": "Immer nachfragen",
@@ -1165,7 +1165,7 @@ export const de = {
     "imageRevealFailed": "Das Bild konnte nicht im Ordner angezeigt werden.",
     "imagePreviewUnavailable": "Vorschau nicht verfügbar; Datei öffnen",
     "imageGenerationFailed": "Bild {{index}} wurde nicht fertiggestellt.",
-    "imageModelSetupHint": "Konfigurieren Sie ein Bildmodell unter Einstellungen → Modelle.",
+    "imageModelSetupHint": "Konfigurieren Sie ein Bildmodell unter Einstellungen → Modelle & Agenten → Modelle.",
     "configureImageModel": "Bildmodell konfigurieren",
 
 
@@ -1235,6 +1235,18 @@ sklm: {
     "title": "Einstellungen",
     "providers": "KI-Anbieter",
     groupAccount: "iAgent",
+    hub: {
+      account: "iAgent-Konto",
+      agent: "Modelle & Agenten",
+      tools: "Computersteuerung & Tools",
+      appearance: "Darstellung & Chat",
+      system: "System & Info",
+      behavior: "Standardverhalten",
+      subagents: "Subagenten & Modi",
+      skills: "Skills & Anweisungen",
+      extensions: "Erweiterungen",
+      advanced: "Erweitert & experimentell",
+    },
     iagent: {
       accountTitle: "Konto und Sicherheit",
       billingTitle: "Nutzung und Abrechnung",
@@ -3408,14 +3420,19 @@ sklm: {
     description:
       "Let the agent read and operate the applications on your computer. It is off until you enable it, and Stop ends a run at any time.",
     enable: "Enable computer use",
-    enableDesc:
-      "Enabling it lets the agent start operating your computer on its own, without asking which window. It does not ask for a system permission yet.",
+    enableDesc: "Nach der Aktivierung kann der Agent deinen Computer bedienen. Auf macOS hilft dir iAgent bei Bedarf, den Zugriff auf Bedienungshilfen zu gewähren.",
     scopeNote:
       "The agent works in one window at a time and may switch windows itself. It can never target iAgent's own windows, a password field, or a credential app, and Stop ends the run.",
     platform: "This platform",
     platformUnsupported: "No backend on this platform",
     platformUnknown: "Checking this platform…",
-    requestPermission: "Zugriff auf Bedienungshilfen anfordern",
+    requestPermission: "Zugriff auf Bedienungshilfen gewähren",
+    pluginConflictTitle: "Konflikt mit einem Plugin zur Computersteuerung",
+    pluginConflict: "{{name}} stellt Tools bereit, die mit der integrierten Computersteuerung in Konflikt stehen.",
+    pluginWindowsOnly: "Dieses Plugin benötigt Windows.",
+    disableConflict: "Konflikt-Plugin deaktivieren",
+    pluginCheckFailed: "Die Prüfung auf kollidierende Plugins ist fehlgeschlagen.",
+    disableConflictFailed: "Das kollidierende Plugin konnte nicht deaktiviert werden. Versuche es erneut.",
     requestingPermission: "Zugriff wird angefordert…",
     permissionPending: "Aktiviere iAgent unter Bedienungshilfen in den Systemeinstellungen. Kehre dann zurück, um den Status zu aktualisieren.",
     backendPermissionMissing: "iAgent ist autorisiert, das native Steuerungs-Backend jedoch nicht. Prüfe App-Signatur und Backend-Berechtigungen; die Computersteuerung bleibt gesperrt.",
@@ -3495,7 +3512,7 @@ sklm: {
     bindingLocked: "Anruf läuft", bindingLockedDetail: "Beende den Anruf, um Änderungen an dieser Anbieterbindung anzuwenden.", saveFailed: "Live-Spracheinstellungen konnten nicht gespeichert werden.",
     adapters: { "codex-live": { title: "Codex-Konto", description: "Verwendet das ausgewählte Codex-Konto und dessen bestehende Anmeldung." }, "gemini-live": { title: "Gemini Live", description: "Verwendet einen Google-Generative-AI-Anbieter mit API-Schlüssel." }, "openai-realtime": { title: "OpenAI-Realtime-kompatibel", description: "Verwendet einen API-Schlüssel-Anbieter mit explizitem Realtime-Protokollprofil." } },
     readiness: { disabled: "Anbieter deaktiviert", "missing-provider": "Anbieter nicht verfügbar", "missing-credentials": "Zugangsdaten fehlen", "wrong-auth-kind": "Authentifizierung nicht unterstützt", "unsupported-adapter": "Adapter nicht unterstützt", "invalid-settings": "Ungültige Einstellungen" },
-    openPanel: "Live-Sprache öffnen", start: "Live-Sprache starten", end: "Anruf beenden", mute: "Mikrofon stummschalten", unmute: "Mikrofon aktivieren", resumePlayback: "Ton fortsetzen", errorGeneric: "Live-Sprache wurde beendet. Prüfe den Anbieter und versuche es erneut.", microphoneDenied: "Erlaube den Mikrofonzugriff in Browser- und Systemeinstellungen und versuche es erneut.", microphoneUnavailable: "Kein verwendbares Mikrofon gefunden. Prüfe das ausgewählte Gerät und seine Verbindung.", microphoneBusy: "Das Mikrofon wird von einer anderen Aufnahme verwendet. Beende sie, bevor du Live-Sprache startest.", noProvider: "Wähle unter Einstellungen → Sprache einen unterstützten Anbieter.", enableInSettings: "Aktiviere Live-Sprache unter Einstellungen → Sprache.",
+    openPanel: "Live-Sprache öffnen", start: "Live-Sprache starten", end: "Anruf beenden", mute: "Mikrofon stummschalten", unmute: "Mikrofon aktivieren", resumePlayback: "Ton fortsetzen", errorGeneric: "Live-Sprache wurde beendet. Prüfe den Anbieter und versuche es erneut.", microphoneDenied: "Erlaube den Mikrofonzugriff in Browser- und Systemeinstellungen und versuche es erneut.", microphoneUnavailable: "Kein verwendbares Mikrofon gefunden. Prüfe das ausgewählte Gerät und seine Verbindung.", microphoneBusy: "Das Mikrofon wird von einer anderen Aufnahme verwendet. Beende sie, bevor du Live-Sprache startest.", noProvider: "Wähle unter Einstellungen → System & Info → Erweitert & experimentell einen unterstützten Anbieter.", enableInSettings: "Aktiviere Live-Sprache unter Einstellungen → System & Info → Erweitert & experimentell.",
     phase: { idle: "Aus", preparing: "Wird vorbereitet", "acquiring-mic": "Warte auf Mikrofon", negotiating: "Aushandlung", connecting: "Verbindung wird hergestellt…", connected: "Verbunden", reconnecting: "Verbindung wird wiederhergestellt", closing: "Wird beendet…", ended: "Beendet", failed: "Gestoppt" },
   },
   "errors": {
