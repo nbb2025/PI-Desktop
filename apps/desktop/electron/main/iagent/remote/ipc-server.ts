@@ -8,6 +8,7 @@ export const BRIDGE_CAPABILITIES = [
   "sessions.list", "sessions.organize", "history.v2", "turn.send", "turn.queue", "turn.steer",
   "turn.stop", "approval.tool", "approval.ask", "workspace.roots", "files.read", "files.write",
   "git.review", "git.write", "media.generated", "media.upload", "model.desktop-config",
+  "terminal.pty", "subagents.v1",
 ] as const;
 export const BRIDGE_ERROR_CODES = [
   "INVALID_ARGUMENT", "NOT_FOUND", "FORBIDDEN", "CONFLICT", "BUSY", "UNSUPPORTED", "STALE",
@@ -16,7 +17,7 @@ export const BRIDGE_ERROR_CODES = [
 export type BridgeErrorCode = (typeof BRIDGE_ERROR_CODES)[number];
 export type BridgeEvent =
   | "state.changed" | "session.activity" | "fs" | "history.changed" | "history.update" | "history.reset"
-  | "turn.timing" | "command.receipt" | "approval.receipt" | "ask_user" | "chat.delta" | "invalidate";
+  | "subagents.changed" | "turn.timing" | "command.receipt" | "approval.receipt" | "ask_user" | "chat.delta" | "invalidate";
 type BridgeStream = "device" | `peer:${string}`;
 export const BRIDGE_MAX_FRAME_BYTES = 4 * 1024 * 1024;
 

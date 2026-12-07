@@ -24,6 +24,9 @@ const IMAGE_GENERATION_SKILL_FILE = "image-generation.md";
 /** Inline visualization contract (ADR gen-ui-inline-visualization). */
 export const VISUALIZE_SKILL_ID = GEN_UI_SKILL_ID;
 const VISUALIZE_SKILL_FILE = "visualize.md";
+export const ADVISOR_SKILL_ID = "pi-desktop/advisor";
+export const COMMITTEE_SKILL_ID = "pi-desktop/committee";
+export const HANDOFF_SKILL_ID = "pi-desktop/handoff";
 
 /** electron-builder copies `resources/skills` to `<resources>/skills`. */
 function resolveBuiltinSkillPath(fileName: string): string | null {
@@ -96,14 +99,32 @@ export type BuiltinSkillInput = {
   remote?: boolean;
 };
 
-const BUILTIN_SKILL_FILES = [
+const ORCHESTRATION_SKILL_FILES = [
+  [ADVISOR_SKILL_ID, "advisor.md"],
+  [COMMITTEE_SKILL_ID, "committee.md"],
+  [HANDOFF_SKILL_ID, "handoff.md"],
+] as const;
+
+const DEFAULT_BUILTIN_SKILL_FILES = [
   [IMAGE_GENERATION_SKILL_ID, IMAGE_GENERATION_SKILL_FILE],
+  ...ORCHESTRATION_SKILL_FILES,
+] as const;
+
+const BUILTIN_SKILL_FILES = [
+  ...DEFAULT_BUILTIN_SKILL_FILES,
   [VISUALIZE_SKILL_ID, VISUALIZE_SKILL_FILE],
   [PLUGIN_DEV_SKILL_ID, PLUGIN_DEV_SKILL_FILE],
 ] as const;
 
 function builtinSkillFile(id: string): string | null {
   return BUILTIN_SKILL_FILES.find(([skillId]) => skillId === id)?.[1] ?? null;
+}
+
+/** Also accept /advisor, /committee, and /handoff in a typed draft. */
+export function orchestrationSkillSlashName(id: string): string | undefined {
+  return ORCHESTRATION_SKILL_FILES.some(([skillId]) => skillId === id)
+    ? id.slice("pi-desktop/".length)
+    : undefined;
 }
 
 /** All bundled skill entries, including ones whose applicability is conditional. */
@@ -121,7 +142,7 @@ export function builtinSkillCatalog(): PluginSkillDef[] {
  * fresh so a packaged update takes effect without a restart.
  */
 export function builtinSkills(input: BuiltinSkillInput): PluginSkillDef[] {
-  const ids: string[] = [IMAGE_GENERATION_SKILL_ID];
+  const ids: string[] = DEFAULT_BUILTIN_SKILL_FILES.map(([id]) => id);
   if (!input.remote) ids.push(VISUALIZE_SKILL_ID);
   if (isPluginWorkspace(input.workspacePath, input.pluginPaths)) ids.push(PLUGIN_DEV_SKILL_ID);
   const activeIds = new Set(ids);

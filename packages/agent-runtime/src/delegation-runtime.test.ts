@@ -376,6 +376,63 @@ describe("Task delegation on the real child loop", () => {
     expect(f.requests).toHaveLength(0);
   });
 
+  it("revalidates an opted-in iAgent Task.model before dispatch and refuses a revoked or different group", async () => {
+    const f = await modelServer((req, res) => reply(res, req.model, "Done."));
+    const first = { ...f.provider("shared"), id: "iagent:41:2" };
+    const second = { ...first, id: "iagent:41:8" };
+    const firstKey = `${first.id}/shared`;
+    const secondKey = `${second.id}/shared`;
+    const otherKey = "iagent:41:9/shared";
+    const calls: unknown[] = [];
+    let liveBinding: RuntimeProviderConfig | undefined = first;
+    const { runtime } = session(f.provider("parent"), (method, params) => {
+      if (method !== "provider.resolveSubagentModel") return undefined;
+      calls.push(params);
+      return liveBinding;
+    }, {
+      subagentProviders: { [firstKey]: first, [secondKey]: second },
+      subagentModelKeys: [firstKey, secondKey],
+    });
+    const run = (id: string, model: string) => tool(runtime, "Task").execute(id, {
+      agent: "fixer", task: "Review the evidence.", model,
+    });
+
+    const started = await run("first", firstKey);
+    await waitForTask(runtime, resultId(started));
+    expect(calls).toEqual([{ key: firstKey }]);
+    expect(f.requests.map(({ model }) => model)).toEqual(["shared"]);
+
+    liveBinding = undefined;
+    const revoked = await run("revoked", firstKey);
+    expect(revoked.details).toHaveProperty("error", expect.stringContaining(`Model "${firstKey}" is not available`));
+    expect(revoked.details).toHaveProperty("error", expect.stringContaining(`Available: ${secondKey}.`));
+    liveBinding = second;
+    const substituted = await run("substituted", otherKey);
+    expect(substituted.details).toHaveProperty("error", expect.stringContaining(`Model "${otherKey}" is not available`));
+    expect(calls).toEqual([{ key: firstKey }, { key: firstKey }, { key: otherKey }]);
+    expect(f.requests.map(({ model }) => model)).toEqual(["shared"]);
+  });
+
+  it("fails a revoked iAgent definition pin without using the session or another group's shared model", async () => {
+    const f = await modelServer((req, res) => reply(res, req.model, "Never dispatched."));
+    const model = { providerId: "iagent:41:2", modelId: "shared" };
+    const other = { ...f.provider("shared"), id: "iagent:41:8", vendorKey: "openai" };
+    const otherKey = `${other.id}/shared`;
+    const { runtime } = session(f.provider("parent"), () => undefined, {
+      subagents: [{ ...worker, model }],
+      subagentProviders: { [otherKey]: other },
+      subagentModelKeys: [otherKey],
+    });
+    const pin = `${model.providerId}/${model.modelId}`;
+    for (const args of [{}, { model: pin }]) {
+      const result = await tool(runtime, "Task").execute("revoked-pin", {
+        agent: "fixer", task: "Review the evidence.", ...args,
+      });
+      expect(result.details).toHaveProperty("error", expect.stringContaining(`pins ${pin}, which is not configured`));
+    }
+    expect(f.requests).toHaveLength(0);
+  });
+
   it("uses the fallback pin's thinking level and does not replay a completed write", async () => {
     let writes = 0;
     const f = await modelServer((req, res) => {

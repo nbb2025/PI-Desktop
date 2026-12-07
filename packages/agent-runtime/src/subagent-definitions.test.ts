@@ -371,6 +371,44 @@ describe("resolveSubagentProviders", () => {
     ]);
   });
 
+  it("resolves a managed pin through its signer and leaves revoked groups unresolved", async () => {
+    const first = { id: "iagent:41:2", name: "Shared gateway", vendorKey: "openai" };
+    const second = { ...first, id: "iagent:41:8" };
+    const signed = { ...second, baseUrl: "https://gateway.example.test/v1", apiStyle: "responses",
+      authKind: "api_key", headers: { "X-Group": "8" } };
+    const resolveModel = vi.fn(async (provider: SubagentProviderSource, modelId: string) => {
+      const modelConfig = genericModelConfig(modelId, provider.baseUrl ?? "");
+      return { modelConfig, capabilities: capabilitiesFromModelConfig(modelConfig) };
+    });
+    const secret = vi.fn(getSecret);
+    const resolveVendorBinding = vi.fn(async () => undefined);
+    const { providers: resolved, diagnostics } = await resolveSubagentProviders({
+      definitions: [
+        definition("revoked", { providerId: first.id, modelId: "shared" }),
+        definition("active", { providerId: second.id, modelId: "shared" }),
+      ],
+      providers: [first, second, ...providers],
+      getSecret: secret,
+      resolveVendorBinding,
+      isManagedProvider: (provider) => provider.id.startsWith("iagent:"),
+      async resolveManagedBinding(provider, id) {
+        if (provider.id === first.id) throw new Error("private provider error");
+        expect(id).toBe("shared");
+        return { provider: signed, modelId: "SHARED", apiKey: "signed-fixture-key" };
+      },
+      resolveModel,
+    });
+    expect(Object.keys(resolved)).toEqual([`${second.id}/shared`]);
+    expect(resolved[`${second.id}/shared`]).toMatchObject({ ...signed, modelId: "SHARED", apiKey: "signed-fixture-key" });
+    expect(diagnostics).toEqual(['revoked: managed provider "Shared gateway" could not resolve "shared"']);
+    expect(resolveModel).toHaveBeenCalledExactlyOnceWith(signed, "SHARED");
+    expect(secret).not.toHaveBeenCalled();
+    expect(resolveVendorBinding).not.toHaveBeenCalled();
+    expect(findSubagentProviderSource(first.id, [second])).toBeUndefined();
+    expect(findSubagentProviderSource(first.name, [first, second])).toBeUndefined();
+    expect(findSubagentProviderSource(first.vendorKey, [first, second])).toBeUndefined();
+  });
+
   it("stops after the pinned-provider cap", async () => {
     const many: SubagentProviderSource[] = Array.from(
       { length: MAX_SUBAGENT_PROVIDERS + 2 },

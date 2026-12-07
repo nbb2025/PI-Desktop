@@ -2072,7 +2072,9 @@ window; opening a normal panel afterward must still work.
   `provider/modelId`. 9) Pin an unselected model to one definition; attempt to
   use it as another definition's explicit override, then invoke its owner with
   no override. 10) Remove a previously enabled override key and start another
-  prompt in the same idle session.
+  prompt in the same idle session. 11) Pin a delegate to one of two managed
+  iAgent groups offering the same model. Revoke the selected group and invoke
+  the delegate again. Repeat with an opted-in managed `Task.model` key.
 - **Expected**:
   1. Saving and reopening the provider preserves the
      `availableForSubagents` opt-in, including after an application restart.
@@ -2102,6 +2104,9 @@ window; opening a normal panel afterward must still work.
      provider request. On-demand authorization does not retire an idle runtime;
      changed launch opt-in does, so a stale cached binding grants no selection
      rights.
+  9. The picker and the delegation catalog distinguish managed groups by
+     exact account and group IDs. Revocation produces a diagnostic and
+     prevents dispatch for the pinned or explicitly selected group.
 - **Specs linked**: `03-runtime/02-agent-runtime.md` §5f,
   `03-runtime/11-provider-model-system.md` §7,
   `03-runtime/12-provider-config-schema.md` §2,
@@ -3025,8 +3030,11 @@ plugin-form fixtures in an isolated temporary directory at runtime.
   Settings switch in isolated Electron and asserts the persisted IPC request
   and visible off state. `image-generation.test.mjs`,
   `composer-mcp.test.mjs`, host-core user-skill/RPC tests cover catalog
-  filtering, stale loads, persistence, and the activation wire contract. The
-  restart and full new-session journey remain part of desktop acceptance.
+  filtering, stale loads, persistence, and the activation wire contract.
+  `orchestration-skills.test.mjs` covers discovery, short slash commands,
+  scoped mentions, and the built-in off switch for advisor, committee, and
+  handoff. The restart and full new-session journey remain part of desktop
+  acceptance.
 - **Milestone**: M6+
 - **Status**: Rendered desktop journey Draft
 

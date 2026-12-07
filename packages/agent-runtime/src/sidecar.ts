@@ -621,13 +621,21 @@ async function handle(method: string, params: any): Promise<unknown> {
     }
     case "agent.stopSubagents": {
       const runtime = runtimes.get(String(params.sessionId));
-      if (!runtime) throw new Error("No active runtime for this session");
-      const ids = params.delegationIds;
-      if (ids !== undefined && (!Array.isArray(ids) || ids.length === 0 || ids.length > 100 || ids.some(id => typeof id !== "string" || !id.trim()))) {
+      if (!runtime) return { stopped: [], pending: [] };
+      const ids = params.taskCallIds !== undefined ? params.taskCallIds : params.delegationIds;
+      if ((params.taskCallIds !== undefined && params.delegationIds !== undefined) ||
+          (ids !== undefined && (!Array.isArray(ids) || ids.length === 0 || ids.length > 100 ||
+            ids.some(id => typeof id !== "string" || !id.trim())))) {
         throw new Error("Invalid delegation IDs");
       }
-      const result = await runtime.stopSubagents(ids as string[] | undefined);
-      return { pending: result.details.stopPending?.flatMap(record => typeof record.delegationId === "string" ? [record.delegationId] : []) ?? [] };
+      const idsAreTaskCalls = params.taskCallIds !== undefined;
+      const result = await runtime.stopSubagents(ids as string[] | undefined, { idsAreTaskCalls });
+      const idFor = (record: Record<string, unknown>) =>
+        String(idsAreTaskCalls ? record.parentToolCallId : record.delegationId);
+      return {
+        stopped: result.details.stopped.map(idFor),
+        pending: result.details.stopPending?.map(idFor) ?? [],
+      };
     }
     case "agent.stop": {
       const sessionId = String(params.sessionId);

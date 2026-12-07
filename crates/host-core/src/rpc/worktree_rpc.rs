@@ -6,7 +6,8 @@ use std::path::Path;
 use std::sync::Arc;
 
 use serde_json::{json, Value};
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, MutexGuard};
+use uuid::Uuid;
 
 use super::{rpc_err, JsonRpcError};
 use crate::session_worktrees::git::GitRunner;
@@ -50,6 +51,37 @@ pub(super) fn ensure_local_project(
         ))),
         None => Ok(()),
     }
+}
+
+pub(super) struct IdempotentSessionCreation {
+    pub id: Uuid,
+    _guard: MutexGuard<'static, ()>,
+}
+
+/// Serialize retries through worktree creation. A session row exists before
+/// its worktree is ready, so looking up the id alone cannot guarantee a replay.
+pub(super) async fn lock_idempotent_session_creation(
+    params: &Value,
+    inherits_permissions: bool,
+) -> Result<Option<IdempotentSessionCreation>, JsonRpcError> {
+    let Some(value) = params.get("idempotentId") else {
+        return Ok(None);
+    };
+    let id = value
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .ok_or_else(|| rpc_err(1002, "invalid session creation ID", "INVALID_PARAMS"))?;
+    if inherits_permissions {
+        return Err(rpc_err(
+            1002,
+            "unsupported idempotent session creation",
+            "INVALID_PARAMS",
+        ));
+    }
+    static SESSION_CREATION_LOCKS: [Mutex<()>; 64] = [const { Mutex::const_new(()) }; 64];
+    let slot = usize::from(id.as_bytes()[15]) % SESSION_CREATION_LOCKS.len();
+    let guard = SESSION_CREATION_LOCKS[slot].lock().await;
+    Ok(Some(IdempotentSessionCreation { id, _guard: guard }))
 }
 
 fn str_param<'a>(params: &'a Value, name: &str) -> Result<&'a str, JsonRpcError> {

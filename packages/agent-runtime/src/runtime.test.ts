@@ -11680,9 +11680,9 @@ describe("DesktopAgentRuntime subagents", () => {
       const stopped = await runtime.stopSubagents([first, first, foreign]);
       expect(stopped.details.stopped).toMatchObject([{ delegationId: first, status: "stopped" }]);
       expect((await runtime.stopSubagents([first])).details.stopped).toEqual([]);
-      // Both remaining delegates must still be running to be selected by stop-all.
-      expect((await runtime.stopSubagents()).details.stopped).toMatchObject([
-        { delegationId: second, status: "stopped" },
+      expect((await runtime.stopSubagents(["direct-B"])).details.stopped).toEqual([]);
+      expect((await runtime.stopSubagents(["direct-B", "other-session"], { idsAreTaskCalls: true })).details.stopped).toMatchObject([
+        { delegationId: second, parentToolCallId: "direct-B", status: "stopped" },
       ]);
       expect((await other.stopSubagents()).details.stopped).toMatchObject([
         { delegationId: foreign, status: "stopped" },
@@ -15559,7 +15559,8 @@ describe("isolated-session subagent worktrees (ADR 0329)", () => {
       projectPath: "/work/app",
       workspaceRoot: "/data/wt/app/s1",
     });
-    const { delegationId, text } = await runToEnd(runtime, "fixer", "task-w");
+    const { started, delegationId, text } = await runToEnd(runtime, "fixer", "task-w");
+    expect(started.details).toMatchObject({ worktreeBranch: "pi-desktop/s-d" });
     const [create] = calls(host, "worktree.delegate.create");
     expect(create).toEqual({ sessionId: "session-1", delegationId });
 

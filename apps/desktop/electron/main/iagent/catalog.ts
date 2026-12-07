@@ -2,6 +2,7 @@ import {
   CATALOG_DEFAULT_CONTEXT_WINDOW,
   CATALOG_DEFAULT_MAX_TOKENS,
   IAGENT_ORIGIN,
+  IAGENT_PROVIDER_PREFIX,
   publishedThinkingLevels,
   type ModelBinding,
   type ModelInfo,
@@ -61,11 +62,7 @@ const grokGroup = new Set(["grok", "xai", "x-ai"]);
 const imageName = /gpt[-_. ]?image|dall[-_. ]?e|imagegen|imagen|image[-_. ]?(?:preview|generation)|(?:flash|pro)[-_. ]image|nano[-_. ]?banana|stable[-_. ]?diffusion|midjourney|\bflux(?:[-_. ]|$)|seedream|ideogram|qwen[-_. ]?image|grok[-_. ]?imagine/i;
 const videoName = /grok[-_. ]?imag(?:ine|en)[-_. ]?video|\b(?:sora|veo|seedance|wan[23](?:[._-]\d+)?[-_. ]video|sd-2[^ ]*-(?:480|720|1080)|minimax-h3|video[-_. ]generation)\b/i;
 const excluded = /auto[\s._-]*review|embed(?:ding)?|rerank|whisper|transcri|moderation|\btts\b|\bspeech\b/i;
-const providerPrefix = "iagent:";
-
-export function isIagentProvider(id: string): boolean {
-  return id.startsWith(providerPrefix);
-}
+export { isIagentProvider } from "@pi-desktop/shared";
 
 export function validId(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
@@ -177,7 +174,7 @@ export function projectIagentCatalog(
   for (const group of visible.sort((left, right) =>
     (positions.get(left.id) ?? Infinity) - (positions.get(right.id) ?? Infinity) ||
     naturalOrder.compare(right.name, left.name) || left.id - right.id)) {
-    const id = `${providerPrefix}${owner}:${group.id}`;
+    const id = `${IAGENT_PROVIDER_PREFIX}${owner}:${group.id}`;
     const route = chatRoute(group);
     const rate = iagentGroupRate(group, prices);
     const seen = new Set<string>();

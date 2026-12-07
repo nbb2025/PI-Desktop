@@ -1,7 +1,8 @@
-import { IPC, type AgentEventEnvelope, type ComputerGrantView, type UiMessage } from "@pi-desktop/shared";
+import { IPC, isIagentProvider, modelWireIdsEqual, type AgentEventEnvelope, type ComputerGrantView, type ModelBinding, type UiMessage } from "@pi-desktop/shared";
 import {
   findSubagentProviderSource,
   modelConfigWithBinding,
+  optionalProviderHeaders,
   loadInstructionChain,
   subagentProviderLookupError,
   classifySidecarCrash,
@@ -325,6 +326,7 @@ export function createSidecarRuntime({
     runtimeState.sidecar = null;
     steeringReplies.clear();
     if (intentional || isQuitting()) return;
+    runtimeState.agentHostBridge?.agentHost.interruptDelegations();
     for (const tool of interruptedToolCalls) {
       logger.app("tool", "error", "tool execution interrupted", {
         sessionId: tool.sessionId,
@@ -521,28 +523,37 @@ export function createSidecarRuntime({
     const slash = key.indexOf("/");
     if (slash < 1) throw new Error("invalid model key");
     const providerPart = key.slice(0, slash);
-    const modelId = key.slice(slash + 1);
+    let modelId = key.slice(slash + 1);
     if (!modelId) throw new Error("empty model id");
 
+    if (isIagentProvider(providerPart)) await iagent?.refresh();
     const allProviders = await listRuntimeProviders(false);
-    const provider = findSubagentProviderSource(providerPart, allProviders);
+    let provider = findSubagentProviderSource(providerPart, allProviders);
     if (!provider) {
       throw new Error(subagentProviderLookupError(providerPart, allProviders));
     }
 
     // Check if the model has availableForSubagents enabled
-    const binding = provider.models?.find(
-      (m: any) => m.id === modelId || m.id.toLowerCase() === modelId.toLowerCase(),
-    );
-    if (!binding?.availableForSubagents) {
+    const optedIn = (models: readonly ModelBinding[] | undefined, id: string) =>
+      models?.some((model) => modelWireIdsEqual(model.id, id) && model.availableForSubagents === true);
+    if (!optedIn(provider.models, modelId)) {
       throw new Error(
         `model "${modelId}" on provider "${provider.name}" is not enabled for delegation`,
       );
     }
 
-    const isVendorAccount = provider.authKind === OAUTH_AUTH_KIND;
-    let apiKey = "";
-    if (!isVendorAccount && provider.authKind !== "none") {
+    const isManaged = isIagentProvider(provider.id);
+    const managed = isManaged ? await iagent?.resolveChat(provider.id, modelId).catch(() => undefined) : undefined;
+    if (isManaged && (!managed || !optedIn(managed.provider.models, managed.modelId))) {
+      throw new Error(`managed provider "${provider.name}" could not resolve "${modelId}" for delegation`);
+    }
+    if (managed) {
+      provider = managed.provider;
+      modelId = managed.modelId;
+    }
+    const isVendorAccount = !isManaged && provider.authKind === OAUTH_AUTH_KIND;
+    let apiKey = managed?.value ?? "";
+    if (!isManaged && !isVendorAccount && provider.authKind !== "none") {
       const secret = await runtimeState.host!.call<{ value?: string }>(
         "providers.getSecret",
         { id: provider.id },
@@ -583,6 +594,8 @@ export function createSidecarRuntime({
     return {
       id: provider.id,
       name: provider.name,
+      ...(managed?.provider.vendorKey ? { vendorKey: managed.provider.vendorKey } : {}),
+      ...optionalProviderHeaders(managed?.provider.headers),
       ...(provider.baseUrl ? { baseUrl: provider.baseUrl } : {}),
       modelId,
       apiKey,

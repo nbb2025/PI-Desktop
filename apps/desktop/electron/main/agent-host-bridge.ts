@@ -8,6 +8,7 @@ import {
   type TrustedBackgroundContinuation,
   type TrustedModeOrigin,
   type ApprovalPort,
+  type PendingToolRequest,
   type Principal,
   type QueueEntryView,
   type RuntimePort,
@@ -25,6 +26,8 @@ import type {
   AgentEventEnvelope,
   AgentQueueChangedEvent,
   AgentQueuePushRequest,
+  AgentStopSubagentsRequest,
+  AgentStopSubagentsResponse,
   AskToolResolution,
   PendingInteractiveRequests,
   QueuedTurnSummary,
@@ -240,7 +243,13 @@ export function createAgentHostBridge(options: AgentHostBridgeOptions) {
       }
     },
     async respondInput(resolution: AskToolResolution) {
-      await options.invoke(options.channels.askToolResolve, [resolution]);
+      const key = resolution.sessionId + ":" + resolution.requestId;
+      resolvingInputs.add(key);
+      try {
+        await options.invoke(options.channels.askToolResolve, [resolution]);
+      } finally {
+        resolvingInputs.delete(key);
+      }
     },
     isBusy(sessionId: string) {
       return options.isSessionBusy?.(sessionId) ?? false;
@@ -300,6 +309,24 @@ export function createAgentHostBridge(options: AgentHostBridgeOptions) {
       options.onQueueChange?.({ sessionId, entries: entries.map(toQueueSummary) });
     },
   });
+
+  async function pendingToolPermissions(sessionId: string): Promise<PendingToolRequest[]> {
+    const pending = await listPendingToolRequests(options.getHost, sessionId);
+    return pending.filter((request) => request.sessionId === sessionId).slice(0, MAX_PENDING_INTERACTIVE).map((request) => {
+      // Host-core owns actionability. The runtime event also supplies Task
+      // lineage, which Host-core does not store with its permission request.
+      const event = agentHost.approvals.get(request.requestId);
+      if (event?.sessionId !== sessionId) return request;
+      return {
+        ...request,
+        turnId: request.turnId ?? event.turnId,
+        parentToolCallId: request.parentToolCallId ?? event.parentToolCallId,
+        nestedParentToolCallId: request.nestedParentToolCallId ?? event.nestedParentToolCallId,
+        agentName: request.agentName ?? event.agentName,
+        expiresAt: request.expiresAt ?? event.expiresAt,
+      };
+    });
+  }
 
   /** The desktop's queue operations, all under the owner principal. */
   const queue = {
@@ -397,14 +424,15 @@ export function createAgentHostBridge(options: AgentHostBridgeOptions) {
      * A renderer that reloaded reads this instead of keeping a card that no
      * longer exists; both lists are bounded.
      */
+    pendingToolPermissions,
     async pendingInteractiveRequests(sessionId: string): Promise<PendingInteractiveRequests> {
       const asks = agentHost.pendingInputRequests(sessionId)
         .slice(0, MAX_PENDING_INTERACTIVE)
         .map((entry) => entry.original);
-      const pending = await listPendingToolRequests(options.getHost, sessionId);
+      const pending = await pendingToolPermissions(sessionId);
       return {
         asks,
-        permissions: pending.slice(0, MAX_PENDING_INTERACTIVE).map(
+        permissions: pending.map(
           ({ createdAt: _createdAt, expiresAt: _expiresAt, ...request }) => request,
         ),
       };
@@ -453,16 +481,11 @@ export function createAgentHostBridge(options: AgentHostBridgeOptions) {
       const entry = agentHost.pendingInputRequests(sessionId)
         .find((candidate) => candidate.original.requestId === requestId);
       if (!entry) return null;
-      resolvingInputs.add(key);
-      try {
-        await forIpc(() => agentHost.respondInput(DESKTOP_PRINCIPAL, {
-          inputId: entry.input.id,
-          answers: resolution.answers,
-          context: { requestId },
-        }));
-      } finally {
-        resolvingInputs.delete(key);
-      }
+      await forIpc(() => agentHost.respondInput(DESKTOP_PRINCIPAL, {
+        inputId: entry.input.id,
+        answers: resolution.answers,
+        context: { requestId },
+      }));
       return { ok: true };
     },
     lookupWorkAdmission(request: {
@@ -489,6 +512,9 @@ export function createAgentHostBridge(options: AgentHostBridgeOptions) {
       const result = await options.invoke(channel, [{ sessionId: input.sessionId, turnId: input.expectedTurnId }]) as { requested?: boolean; aborted?: boolean; ok?: boolean } | undefined;
       const accepted = input.urgency === "graceful" ? result?.requested === true : result?.aborted === true || result?.ok === true;
       return accepted ? { status: "requested" } : { status: "stale-target" };
+    },
+    async stopSubagents(input: AgentStopSubagentsRequest): Promise<AgentStopSubagentsResponse> {
+      return await options.invoke(options.channels.agentStopSubagents, [input]) as AgentStopSubagentsResponse;
     },
     /** A ledger stores the actual durable turn, which can differ from a queue ID. */
     async interruptSessionMessage(sessionId: string, turnId: string): Promise<boolean> {

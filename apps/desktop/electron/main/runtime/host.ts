@@ -116,6 +116,7 @@ export function createHostRuntime({
         requestId: string;
         sessionId: string;
         toolCallId: string;
+        turnId?: string;
         toolName: string;
         argsPreview: string;
         risk: Risk;
@@ -146,6 +147,7 @@ export function createHostRuntime({
       });
       const envelope: AgentEventEnvelope = {
         sessionId: permission.sessionId,
+        turnId: permission.turnId ?? asking?.turnId,
         ts: Date.now(),
         event: {
           type: "tool_permission_request",

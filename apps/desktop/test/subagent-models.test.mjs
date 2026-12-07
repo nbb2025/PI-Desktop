@@ -24,6 +24,7 @@ const {
   subagentModelSelectValue,
 } = await import("../src/components/settings/subagent-models.ts");
 const { imageGenerationBindings } = await import("@pi-desktop/shared");
+const { projectIagentCatalog } = await import("../electron/main/iagent/catalog.ts");
 
 const binding = (id, availableForSubagents = true) => ({
   id,
@@ -284,6 +285,34 @@ test("choices group by the owning provider", () => {
       { providerName: "My Gateway", models: ["local-model"] },
     ],
   );
+});
+
+test("managed groups with the same vendor, display name, and model use separate exact pins", () => {
+  const modelId = "openai/shared";
+  const groups = [2, 8].map((id) => ({ id, name: "Shared gateway", platform: "openai", status: "active" }));
+  const { providers: managed } = projectIagentCatalog(41, groups, {
+    models: groups.map(({ id }) => ({ id: modelId, group_id: id })),
+  }, 0);
+  const [first, second] = managed;
+  const local = provider({ name: first.name, vendorKey: first.vendorKey, models: [binding(modelId)] });
+  const allProviders = [first, second, local];
+  const choices = subagentModelChoices(allProviders);
+  const firstPin = `${first.id}/${modelId}`;
+  const secondPin = `${second.id}/${modelId}`;
+  assert.equal(subagentModelPin(first, modelId), firstPin);
+  assert.deepEqual(groupSubagentModelChoices(choices).map(({ providerId, choices }) => [
+    providerId, choices.map(({ value }) => value),
+  ]), [
+    [first.id, [firstPin]],
+    [second.id, [secondPin]],
+    [local.id, [`openai/${modelId}`]],
+  ]);
+  assert.equal(subagentModelSelectValue(secondPin, choices), secondPin);
+  assert.equal(subagentModelDisplay(`openai/${modelId}`, allProviders).providerId, local.id);
+  assert.equal(subagentModelDisplay(firstPin, [second, local]), null);
+  const remaining = subagentModelChoices([second, local]);
+  assert.equal(subagentModelOrphanPin(firstPin, remaining), firstPin);
+  assert.equal(subagentModelSelectValue(firstPin, remaining), firstPin);
 });
 
 test("a pin written with the display name still selects the vendor-key option", () => {

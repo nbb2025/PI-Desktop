@@ -1,6 +1,11 @@
 import type { SessionThinkingLevel, ThinkingLevel } from "./models.js";
 
 export const IAGENT_ORIGIN = "https://ai.iagent.dev";
+export const IAGENT_PROVIDER_PREFIX = "iagent:";
+
+export function isIagentProvider(id: string): boolean {
+  return id.startsWith(IAGENT_PROVIDER_PREFIX);
+}
 
 /** A pre-match session may have saved off before it had a reasoning ladder. */
 export function iagentThinkingLevel(level: SessionThinkingLevel, supported: readonly ThinkingLevel[]): SessionThinkingLevel {

@@ -2932,6 +2932,11 @@ async fn handle_request(
             } else {
                 None
             };
+            let idempotent_creation = worktree_rpc::lock_idempotent_session_creation(
+                &params,
+                permission_parent.is_some(),
+            )
+            .await?;
             let st = state.lock().await;
             if let Some(project) = isolated_project.as_deref() {
                 worktree_rpc::ensure_local_project(&st.db, project)?;
@@ -2946,31 +2951,21 @@ async fn handle_request(
             } else {
                 None
             };
-            let idempotent_id = params
-                .get("idempotentId")
-                .map(|value| {
-                    value
-                        .as_str()
-                        .and_then(|id| uuid::Uuid::parse_str(id).ok())
-                        .ok_or_else(|| {
-                            rpc_err(1002, "invalid session creation ID", "INVALID_PARAMS")
-                        })
-                })
-                .transpose()?;
-            if let Some(id) = idempotent_id {
-                if isolated || permission_parent.is_some() {
-                    return Err(rpc_err(
-                        1002,
-                        "unsupported idempotent session creation",
-                        "INVALID_PARAMS",
-                    ));
-                }
-                if let Some(session) = sessions::session_summary(&st.db, &id.to_string())
+            if let Some(creation) = &idempotent_creation {
+                if let Some(session) = sessions::session_summary(&st.db, &creation.id.to_string())
                     .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"))?
                 {
-                    if session.project_path.as_deref()
-                        != params.get("projectPath").and_then(Value::as_str)
+                    let project_path = params
+                        .get("projectPath")
+                        .and_then(Value::as_str)
+                        .and_then(crate::db::canonical_project_path);
+                    if session.project_path != project_path
                         || session.mode != "agent"
+                        || session.worktree.is_some() != isolated
+                        || session.worktree.as_ref().is_some_and(|worktree| {
+                            worktree.status
+                                == crate::session_worktrees::registry::WorktreeStatus::Creating
+                        })
                     {
                         return Err(rpc_err(
                             1005,
@@ -3009,7 +3004,9 @@ async fn handle_request(
                     fast_mode,
                 },
                 params.get("modeSnapshot"),
-                idempotent_id.unwrap_or_else(uuid::Uuid::new_v4),
+                idempotent_creation
+                    .as_ref()
+                    .map_or_else(uuid::Uuid::new_v4, |creation| creation.id),
             )
             .map_err(modes_rpc::error)?;
             let Some(project) = isolated_project else {
@@ -10869,7 +10866,9 @@ mod tests {
             "File line references require a local project path"
         );
 
-        let project_file = project.join("note.txt");
+        let project_file = crate::workspace::simple_canonicalize(&project)
+            .unwrap()
+            .join("note.txt");
         fs::write(&project_file, "before\nselected line\nafter\n").unwrap();
         let scoped = handle_request(
             state,

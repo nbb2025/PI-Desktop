@@ -17,6 +17,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
+  isIagentProvider,
   mergeSubagentDefinitions,
   parseSubagentDefinition,
   subagentModelKey,
@@ -390,7 +391,7 @@ function providerAlias(value: string): string {
  * Stored provider ids are UUIDs, so a hand-written definition almost never
  * names one. The vendor key (`anthropic`) and the display name are what a
  * person actually writes, and both are accepted. Vendor or name aliases that
- * match more than one row are not guessed.
+ * match more than one row are not guessed. Managed iAgent groups use exact ids.
  */
 export function findSubagentProviderSource<T extends SubagentProviderSource>(
   providerId: string,
@@ -398,12 +399,13 @@ export function findSubagentProviderSource<T extends SubagentProviderSource>(
 ): T | undefined {
   const alias = providerAlias(providerId);
   const exact = providers.find((provider) => provider.id === providerId);
-  if (exact) return exact;
-  const vendorMatches = providers.filter(
+  if (exact || isIagentProvider(providerId)) return exact;
+  const aliasProviders = providers.filter((provider) => !isIagentProvider(provider.id));
+  const vendorMatches = aliasProviders.filter(
     (provider) => providerAlias(provider.vendorKey ?? "") === alias,
   );
   if (vendorMatches.length === 1) return vendorMatches[0];
-  const nameMatches = providers.filter(
+  const nameMatches = aliasProviders.filter(
     (provider) => providerAlias(provider.name) === alias,
   );
   return nameMatches.length === 1 ? nameMatches[0] : undefined;
@@ -414,11 +416,13 @@ export function subagentProviderLookupError(
   providerId: string,
   providers: readonly Pick<SubagentProviderSource, "id" | "name" | "vendorKey">[],
 ): string {
+  if (isIagentProvider(providerId)) return `no provider matches "${providerId}"`;
   const alias = providerAlias(providerId);
-  const vendorMatches = providers.filter(
+  const aliasProviders = providers.filter((provider) => !isIagentProvider(provider.id));
+  const vendorMatches = aliasProviders.filter(
     (provider) => providerAlias(provider.vendorKey ?? "") === alias,
   );
-  const nameMatches = providers.filter(
+  const nameMatches = aliasProviders.filter(
     (provider) => providerAlias(provider.name) === alias,
   );
   if (vendorMatches.length > 1 || nameMatches.length > 1) {
@@ -426,6 +430,12 @@ export function subagentProviderLookupError(
   }
   return `no provider matches "${providerId}"`;
 }
+
+type ManagedSubagentBinding = {
+  provider: SubagentProviderSource;
+  modelId: string;
+  apiKey: string;
+};
 
 /**
  * Resolve every distinct model pin into a provider binding the sidecar can
@@ -440,6 +450,12 @@ export async function resolveSubagentProviders(input: {
   definitions: readonly SubagentDefinition[];
   providers: readonly SubagentProviderSource[];
   getSecret: (providerId: string) => Promise<string | undefined>;
+  /** Managed credentials and routing are owned by the signing integration. */
+  isManagedProvider?: (provider: SubagentProviderSource) => boolean;
+  resolveManagedBinding?: (
+    provider: SubagentProviderSource,
+    modelId: string,
+  ) => Promise<ManagedSubagentBinding | undefined>;
   /** Per-model binding for a vendor-account row, resolved by Electron main. */
   resolveVendorBinding?: (
     provider: SubagentProviderSource,
@@ -472,50 +488,63 @@ export async function resolveSubagentProviders(input: {
       );
       continue;
     }
-    const provider = findSubagentProviderSource(pin.providerId, input.providers);
-    if (!provider || provider.enabled === false) {
-      diagnostics.push(
-        `${name}: no enabled provider matches "${pin.providerId}"`,
-      );
+    const pinned = findSubagentProviderSource(pin.providerId, input.providers);
+    if (!pinned || pinned.enabled === false) {
+      diagnostics.push(isIagentProvider(pin.providerId)
+        ? `${name}: managed provider "${pin.providerId}" is unavailable for "${pin.modelId}"`
+        : `${name}: no enabled provider matches "${pin.providerId}"`);
       continue;
     }
-    const isVendorAccount = provider.authKind === OAUTH_AUTH_KIND;
-    if (!isVendorAccount && !secrets.has(provider.id)) {
-      try {
-        secrets.set(provider.id, await input.getSecret(provider.id));
-      } catch {
-        secrets.set(provider.id, undefined);
-      }
-    }
-    const apiKey = secrets.get(provider.id) ?? "";
-    if (!apiKey && !isVendorAccount && provider.authKind !== "none") {
-      diagnostics.push(`${name}: provider "${provider.name}" has no API key`);
-      continue;
-    }
-    // A vendor account resolves the pinned model against the signed-in
-    // catalog: one account can span wire APIs, and a gateway's model list
-    // does not exist in the builtin one at all.
+    let provider = pinned;
+    let modelId = pin.modelId;
+    let apiKey = "";
     let binding: VendorModelBinding | undefined;
-    if (isVendorAccount) {
+    if (input.isManagedProvider?.(pinned)) {
+      let managed: ManagedSubagentBinding | undefined;
       try {
-        binding = await input.resolveVendorBinding?.(provider, pin.modelId);
+        managed = await input.resolveManagedBinding?.(pinned, modelId);
+      } catch {
+        managed = undefined;
+      }
+      if (!managed) {
+        diagnostics.push(
+          `${name}: managed provider "${pinned.name}" could not resolve "${modelId}"`,
+        );
+        continue;
+      }
+      ({ provider, modelId, apiKey } = managed);
+    } else if (pinned.authKind === OAUTH_AUTH_KIND) {
+      // One signed-in vendor account can span several wire APIs.
+      try {
+        binding = await input.resolveVendorBinding?.(pinned, modelId);
       } catch {
         binding = undefined;
       }
       if (!binding) {
         diagnostics.push(
-          `${name}: vendor account "${provider.name}" does not offer "${pin.modelId}"`,
+          `${name}: vendor account "${pinned.name}" does not offer "${modelId}"`,
         );
         continue;
       }
+    } else {
+      if (!secrets.has(pinned.id)) {
+        try {
+          secrets.set(pinned.id, await input.getSecret(pinned.id));
+        } catch {
+          secrets.set(pinned.id, undefined);
+        }
+      }
+      apiKey = secrets.get(pinned.id) ?? "";
+      if (!apiKey && pinned.authKind !== "none") {
+        diagnostics.push(`${name}: provider "${pinned.name}" has no API key`);
+        continue;
+      }
     }
-    const resolvedModel = !isVendorAccount
-      ? await input.resolveModel?.(provider, pin.modelId)
-      : undefined;
+    const resolvedModel = binding ? undefined : await input.resolveModel?.(provider, modelId);
     const modelConfig =
       binding?.modelConfig ??
       resolvedModel?.modelConfig ??
-      genericModelConfig(pin.modelId, binding?.baseUrl ?? provider.baseUrl ?? "");
+      genericModelConfig(modelId, binding?.baseUrl ?? provider.baseUrl ?? "");
     const capabilities = binding ??
       resolvedModel?.capabilities ??
       capabilitiesFromModelConfig(modelConfig);
@@ -528,7 +557,7 @@ export async function resolveSubagentProviders(input: {
       ...(binding?.baseUrl ?? provider.baseUrl
         ? { baseUrl: binding?.baseUrl ?? provider.baseUrl }
         : {}),
-      modelId: pin.modelId,
+      modelId,
       apiKey,
       ...(provider.authKind ? { authKind: provider.authKind } : {}),
       ...(apiStyle ? { apiStyle } : {}),

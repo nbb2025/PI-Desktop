@@ -383,13 +383,40 @@ export function createSessionLaunchRuntime({
     const commandShell = remoteWorkspace
       ? await remoteBoot!.workspaceCommandShell(remoteWorkspace.hostKey)
       : (await resolveEffectiveCommandShell()).effective!;
+    const projectPath =
+      typeof session.projectPath === "string" && session.projectPath.trim()
+        ? session.projectPath.trim()
+        : undefined;
+    const mode = normalizeMode(overrides.mode ?? session.mode ?? settings.defaultMode ?? "agent");
+    // Read the active definitions on each launch so managed pins can refresh
+    // their account catalog even when the parent uses a locally saved provider.
+    const catalogFor = (policy: ModeDefinition["bundle"], root: string | undefined, id: string) =>
+      sessionSubagents(policy, async () => loadSubagentDefinitions(root, {
+        userDocuments: await activeUserSubagentDocuments(root),
+        disabledBuiltins: await disabledBuiltinSubagents(),
+      }), id);
+    const subagentCatalog = await catalogFor(await getModeBundle?.(mode), projectPath, mode);
     const savedProviders = await runtimeState.host!.call<{ providers: RuntimeProvider[] }>(
       "providers.list",
       { includeDisabled: false },
     );
     const requestedProviderId = overrides.providerId ?? session.providerId;
     const preferred = requestedProviderId ?? settings.defaultProviderId;
-    if (iagent && (!preferred || isIagentProvider(preferred))) await iagent.refresh();
+    if (iagent) {
+      const needsSessionCatalog = !preferred || isIagentProvider(preferred);
+      const hasManagedPin = subagentCatalog.definitions.some(({ model, fallbackModels }) =>
+        [model, ...(fallbackModels ?? [])].some((pin) => pin && isIagentProvider(pin.providerId)),
+      );
+      const status = !needsSessionCatalog && !hasManagedPin && iagent.providers().length === 0
+        ? await iagent.status().catch(() => undefined)
+        : undefined;
+      if (needsSessionCatalog) await iagent.refresh();
+      else if (hasManagedPin || (status?.account && status.sync !== "expired")) {
+        await iagent.refresh().catch(() => {
+          logger.app("provider", "warn", "iAgent delegation catalog refresh failed");
+        });
+      }
+    }
     const providers: RuntimeProvider[] = [...(iagent?.providers() ?? []), ...savedProviders.providers];
     for (const row of providers) modelsDevCatalog.configureAccount(row);
     const extensionAgentKey = requestedProviderId
@@ -524,10 +551,6 @@ export function createSessionLaunchRuntime({
       isManaged ? iagentThinkingLevel(requestedThinkingLevel, thinkingCapabilities.supportedThinkingLevels)
         : requestedThinkingLevel,
     );
-    const projectPath =
-      typeof session.projectPath === "string" && session.projectPath.trim()
-        ? session.projectPath.trim()
-        : undefined;
     const localInstructionRoot = remoteWorkspace ? undefined : projectPath;
     // ADR 0329: an isolated session reads and writes files in its worktree.
     // `projectPath` stays the project identity (memory, skills, plugins, MCP,
@@ -625,7 +648,6 @@ export function createSessionLaunchRuntime({
     // A mode-private skill is scoped by the session's mode: its id carries the
     // mode prefix, so a same-named global or plugin skill stays a different
     // entry and a disabled or moved document is simply absent (issue #2544 §3).
-    const mode = normalizeMode(overrides.mode ?? session.mode ?? settings.defaultMode ?? "agent");
     const modeSkillEntries = await getModeSkills?.(mode).catch(() => []) ?? [];
     const pluginSkills = [
       ...builtinSkills({
@@ -649,18 +671,6 @@ export function createSessionLaunchRuntime({
       })),
       ...modeSkillEntries,
     ];
-    // Subagents (ADR 0062): definitions are re-read per launch so editing
-    // `~/.agents/subagents` or the registry takes effect on the next prompt, and every
-    // pinned model is resolved here because credentials and the models.dev catalog
-    // live on this side. The user's own definitions (D202) are scope-filtered like the
-    // skills above; a delegate the model can see is one it will try to call.
-    const bundle = await getModeBundle?.(mode);
-    const catalogFor = (policy: ModeDefinition["bundle"], root: string | undefined, id: string) =>
-      sessionSubagents(policy, async () => loadSubagentDefinitions(root, {
-        userDocuments: await activeUserSubagentDocuments(root),
-        disabledBuiltins: await disabledBuiltinSubagents(),
-      }), id);
-    const subagentCatalog = await catalogFor(bundle, projectPath, mode);
     if (getModeBundle) {
       runtimeState.sidecar?.setRoleValidator(async (sessionId, expectedMode, role) => {
         const detail = await runtimeState.host?.call<{ session?: { mode?: string; projectPath?: string } }>(
@@ -673,9 +683,14 @@ export function createSessionLaunchRuntime({
     }
     const subagentBindings = await resolveSubagentProviders({
       definitions: subagentCatalog.definitions,
-      providers: savedProviders.providers,
+      providers,
       getSecret: async (id: string) =>
         (await runtimeState.host!.call<{ value?: string }>("providers.getSecret", { id })).value,
+      isManagedProvider: (pinned) => iagent !== undefined && isIagentProvider(pinned.id),
+      resolveManagedBinding: async (pinned, pinnedModelId) => {
+        const managed = await iagent!.resolveChat(pinned.id, pinnedModelId);
+        return { provider: managed.provider, modelId: managed.modelId, apiKey: managed.value };
+      },
       resolveVendorBinding: (pinned, pinnedModelId) =>
         vendorOAuth.bindingFor(pinned.id, pinnedModelId),
       resolveModel: async (pinned, pinnedModelId) => {
@@ -686,12 +701,12 @@ export function createSessionLaunchRuntime({
           apiStyle: pinned.apiStyle,
           modelId: pinnedModelId,
         });
-        const configuredProvider = savedProviders.providers.find(
+        const configuredProvider = providers.find(
           (candidate) => candidate.id === pinned.id,
         );
         return configuredProvider
           ? effectiveSubagentModelConfig(
-              configuredProvider,
+              { ...configuredProvider, ...pinned },
               pinnedModelId,
               catalogModelConfig,
             )
@@ -707,23 +722,30 @@ export function createSessionLaunchRuntime({
     // extra RPC round-trip. Statically pinned entries from definitions take
     // precedence — they were resolved above with stricter diagnostics.
     const subagentModelKeys: string[] = [];
-    for (const row of savedProviders.providers) {
+    for (const row of providers) {
       if (!row.enabled) continue;
+      const managedRow = iagent && isIagentProvider(row.id) ? iagent : undefined;
       for (const binding of row.models ?? []) {
-        if (!binding.availableForSubagents) continue;
-        let key = `${row.vendorKey ?? row.name}/${binding.id}`;
+        if (binding.availableForSubagents !== true) continue;
+        let key = `${managedRow ? row.id : row.vendorKey ?? row.name}/${binding.id}`;
         // Two provider rows can share a vendor alias. Opting in one row must
         // not authorize the credential-bearing pin resolved from another row.
         if (subagentBindings.providers[key]?.id && subagentBindings.providers[key].id !== row.id) {
           key = `${row.id}/${binding.id}`;
         }
         if (subagentBindings.providers[key]) {
+          if (managedRow && !managedRow.providers().some((candidate) =>
+            candidate.id === row.id && bindingForModel(candidate, binding.id)?.availableForSubagents === true)) continue;
           subagentModelKeys.push(key);
           continue; // already resolved, and independently opted in
         }
-        const isVendorAccount = row.authKind === OAUTH_AUTH_KIND;
-        let apiKey = "";
-        if (!isVendorAccount && row.authKind !== "none") {
+        const managed = await managedRow?.resolveChat(row.id, binding.id).catch(() => undefined);
+        if (managedRow && (!managed || bindingForModel(managed.provider, managed.modelId)?.availableForSubagents !== true)) continue;
+        const delegate = managed?.provider ?? row;
+        const delegateModelId = managed?.modelId ?? binding.id;
+        const isVendorAccount = !managed && row.authKind === OAUTH_AUTH_KIND;
+        let apiKey = managed?.value ?? "";
+        if (!managed && !isVendorAccount && row.authKind !== "none") {
           try {
             apiKey =
               (
@@ -743,37 +765,37 @@ export function createSessionLaunchRuntime({
           catalogModelConfig =
             vb.modelConfig ?? catalogModelConfigFor(modelsDevCatalog, {
               providerId: row.id,
-            vendorKey: row.vendorKey,
+              vendorKey: row.vendorKey,
               baseUrl: vb.baseUrl ?? row.baseUrl,
               apiStyle: vb.apiStyle ?? row.apiStyle,
               modelId: binding.id,
             });
         } else {
           catalogModelConfig = catalogModelConfigFor(modelsDevCatalog, {
-            providerId: row.id,
-            vendorKey: row.vendorKey,
-            baseUrl: row.baseUrl,
-            apiStyle: row.apiStyle,
-            modelId: binding.id,
+            providerId: delegate.id,
+            vendorKey: delegate.vendorKey,
+            baseUrl: delegate.baseUrl,
+            apiStyle: delegate.apiStyle,
+            modelId: delegateModelId,
           });
         }
         const effective = effectiveSubagentModelConfig(
-          row,
-          binding.id,
+          delegate,
+          delegateModelId,
           catalogModelConfig,
         );
         const mc = effective.modelConfig;
         const caps = effective.capabilities;
         subagentBindings.providers[key] = {
-          id: row.id,
-          name: row.name,
-          ...(row.vendorKey ? { vendorKey: row.vendorKey } : {}),
-          ...(row.baseUrl ? { baseUrl: row.baseUrl } : {}),
-          modelId: binding.id,
+          id: delegate.id,
+          name: delegate.name,
+          ...(delegate.vendorKey ? { vendorKey: delegate.vendorKey } : {}),
+          ...(delegate.baseUrl ? { baseUrl: delegate.baseUrl } : {}),
+          modelId: delegateModelId,
           apiKey,
-          ...(row.authKind ? { authKind: row.authKind } : {}),
-          ...(row.apiStyle ? { apiStyle: row.apiStyle } : {}),
-          ...optionalProviderHeaders(row.headers),
+          ...(delegate.authKind ? { authKind: delegate.authKind } : {}),
+          ...(delegate.apiStyle ? { apiStyle: delegate.apiStyle } : {}),
+          ...optionalProviderHeaders(delegate.headers),
           supportsReasoning: caps.supportsReasoning,
           supportedThinkingLevels: [...caps.supportedThinkingLevels],
           ...(mc ? { modelConfig: mc } : {}),

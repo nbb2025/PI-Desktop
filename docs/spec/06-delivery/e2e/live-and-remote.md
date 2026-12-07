@@ -996,6 +996,13 @@ card and the LAN admin channel is unavailable even with a saved LAN binding.
 - Create a session from Coding and send the first prompt before a transcript
   exists. Verify the turn starts under the ask ceiling, the browser and Desktop
   see matching transcript rows, and Desktop-only views project as text.
+- Open projects with and without an eligible Git checkout. Check their
+  `gitWorktree` flags and create an isolated session on the eligible project.
+  Retry with the same creation identity and verify one session and one worktree.
+  Check that the create, state, and list responses show `isolated` and
+  `worktreeBranch` with opaque project identifiers. A missing or ineligible
+  project returns `INVALID_ARGUMENT`. Check that the catalog, sessions, and
+  errors omit local paths.
 - With two saved Desktop model choices, select a different provider and model
   from Coding while the session is idle. Verify Desktop shows the new choice
   and the next turn uses it. Check that the catalog carries only model display
@@ -1003,6 +1010,13 @@ card and the LAN admin channel is unavailable even with a saved LAN binding.
 - With the approval toggle off, the browser can answer its own turn and loses
   access to approvals from Desktop turns. Check that a stale decision cannot
   settle a different turn.
+- Start two Task delegates with different roles in one chat. Verify each card
+  links to its spawning tool row, restores after reconnect, and shows its own
+  sanitized trace. Leave a delegate waiting after the root turn ends. Verify
+  the session stays busy, the approval names the delegate, and the remote
+  client can decide it under the originating turn's policy. Stop one delegate
+  and verify the other keeps running until Session Stop. Check that a foreign
+  child ID and a stale approval fail without affecting running work.
 - Unlink while the control plane is unreachable. Confirm local admission and
   queued remote work stop immediately, then verify unlink retries on recovery.
 - Quit or install an update while connected. Confirm the companion has exited

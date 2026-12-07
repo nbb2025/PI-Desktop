@@ -18,6 +18,10 @@ authority for the local session catalog, SQLite and JSONL history, turn
 admission, model credentials, and tool decisions. Workspace resolution starts
 from a current, non-archived local project group and hands the companion a
 canonical root. Catalog results use opaque project and root identifiers.
+Project entries expose Git worktree eligibility as `gitWorktree`. A remote
+`sessions.create` request with `isolated: true` names an eligible Desktop project.
+Host-core serializes retries with the same creation ID until the worktree is
+ready. Session responses expose the isolation flag and branch name.
 
 Enrollment is off by default and scoped to the signed-in iAgent account. Main
 keeps settings, the companion's data directory, and pending revocation
@@ -39,6 +43,11 @@ permission ceiling. Steering requires the expected turn and a compatible
 ceiling. Approvals follow turn provenance. The binding may always respond to
 its own turns and may respond to Desktop turns while the user allows it.
 Logout invalidates the current generation and cancels pending remote work.
+The bridge advertises terminal PTY support and projects native Task delegates
+with snapshots, paged traces, and change notifications. Task calls identify
+their cards and pending requests. A delegate remains separately actionable
+while it runs after the root turn ends, under the originating turn's binding
+and Desktop approval policy. Session Stop includes active delegates.
 Host history is projected before the companion computes digests. Generated
 image links carry a binding-scoped media identifier and require an
 authenticated Relay connection to retrieve image bytes.

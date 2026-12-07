@@ -11,6 +11,7 @@ import type {
 import { AgentHost } from "./agent-host.js";
 import type { ApprovalPort, PendingToolRequest } from "./approvals.js";
 import {
+  IAGENT_REMOTE_PRINCIPAL,
   MemoryQueueStore,
   TRUSTED_MODE_ORIGIN,
   TRUSTED_BACKGROUND_CONTINUATION,
@@ -979,6 +980,51 @@ describe("AgentHost approvals and inputs", () => {
     host.ingest(envelope("s1", "rt_1", permission("req_remote")));
     const remote = host.pendingApprovals("s1").find((approval) => approval.id === "req_remote")!;
     expect(remote.expiresAt).toBe("2026-09-10T00:30:00.000Z");
+  });
+
+  it("retains live delegate requests and provenance after the root ends", async () => {
+    const { host, clock, runtime } = build();
+    const binding: Principal = {
+      subject: "iagent-remote:owner:device",
+      roles: ["approver", "controller"],
+      [IAGENT_REMOTE_PRINCIPAL]: { isCurrent: () => true, async authorizeSession() {} },
+    };
+    host.setIagentBinding(binding);
+    host.noteRuntimeTurnOrigin("s1", "rt_1", binding, "ask");
+    host.ingest(envelope("s1", "rt_1", { type: "agent_start" }));
+    host.ingest(envelope("s1", "rt_1", {
+      type: "tool_start", toolCallId: "task", toolName: "Task", args: { agent: "explorer" },
+    }));
+    host.ingest(envelope("s1", "rt_1", {
+      type: "tool_end", toolCallId: "task", result: { details: { delegationId: "delegate", status: "running" } },
+    }));
+    host.ingest({ ...envelope("s1", "rt_1", permission()), parentToolCallId: "task" });
+    host.ingest(envelope("s1", "rt_1", { type: "agent_end", messageIds: [] }));
+    expect(host.getTurn("rt_1").status).toBe("completed");
+    expect(host.activeRuntimeTurnId("s1")).toBeUndefined();
+    expect(host.hasActiveIagentTurns(binding)).toBe(true);
+    const request = host.pendingApprovals("s1")[0]!;
+    expect(request.parentToolCallId).toBe("task");
+    expect(host.iagentApprovalAccess("s1", "rt_1", binding, false, request)).toBe("allowed");
+    expect(host.iagentApprovalAccess("s2", "rt_1", binding, false, request)).toBe("stale");
+    expect(host.iagentApprovalAccess("s1", "an unrelated turn", binding, false, request)).toBe("stale");
+
+    const askRequest = { requestId: "delegate-ask", sessionId: "s1", toolCallId: "question",
+      questions: [{ question: "Continue?", options: ["Yes"] }], delegationId: "delegate" };
+    host.ingest(envelope("s1", undefined, { type: "asktool_request", request: askRequest }));
+    const decision = { inputId: askRequest.requestId, answers: [["Yes"]], context: { requestId: "answer" } };
+    await expect(host.respondInput(binding, decision, { sessionId: "s2", allowDesktop: false }))
+      .rejects.toMatchObject({ code: "NOT_FOUND" });
+    await host.respondInput(binding, decision, { sessionId: "s1", allowDesktop: false });
+    expect(runtime.inputs).toEqual([{ requestId: "delegate-ask", sessionId: "s1", answers: [["Yes"]] }]);
+    expect(host.getTurn("rt_1").status).toBe("completed");
+
+    clock.current = Date.parse(request.expiresAt);
+    expect(host.iagentApprovalAccess("s1", "rt_1", binding, true, request)).toBe("stale");
+    host.interruptDelegations();
+    expect(host.activeDelegations("s1")).toEqual([]);
+    expect(host.hasActiveIagentTurns(binding)).toBe(false);
+    expect(host.pendingApprovals("s1")).toEqual([]);
   });
 
   it("falls back to the local lifetime with no remote subscriber attached", () => {

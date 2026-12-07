@@ -5,3 +5,5 @@ export * from "./turn-queue.js";
 export { TRUSTED_LAN_WEBUI_TURN } from "./turn-permissions.js";
 export * from "./approvals.js";
 export * from "./agent-host.js";
+
+export { delegationObject, delegationResult, delegationStatus, delegationString, delegationToolText, type LiveDelegation } from "./delegations.js";

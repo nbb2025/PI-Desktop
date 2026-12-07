@@ -79,6 +79,7 @@ import {
 import { Type } from "typebox";
 import {
   DEFAULT_COMMAND_TIMEOUT_MS,
+  isIagentProvider,
   OAUTH_AUTH_KIND,
   type TrustedExtensionCommand,
   type TrustedExtensionDiagnostic,
@@ -621,6 +622,8 @@ export type DelegationRecord = {
    * worktree in an isolated session (ADR 0329); absent otherwise.
    */
   worktreeKey?: string;
+  worktreeBranch?: string;
+  groupName?: string;
   /** Original Task transcript snapshot, available after its immediate result. */
   taskMessage?: UiMessage;
   taskTurnId?: string;
@@ -671,7 +674,10 @@ export type DelegationRecord = {
 function delegationSummary(record: DelegationRecord): Record<string, unknown> {
   return {
     delegationId: record.delegationId,
+    ...(record.parentToolCallId ? { parentToolCallId: record.parentToolCallId } : {}),
+    ...(record.worktreeBranch ? { worktreeBranch: record.worktreeBranch } : {}),
     agent: record.agentName,
+    ...(record.groupName ? { groupName: record.groupName } : {}),
     modelId: record.modelId,
     thinkingLevel: record.thinkingLevel,
     status: record.status,
@@ -4883,22 +4889,16 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
   private isSessionModelOverride(key: string): boolean {
     const slash = key.indexOf("/");
     if (slash < 1) return false;
-    const requestedProvider = key
-      .slice(0, slash)
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "");
     const requestedModel = key.slice(slash + 1).trim().toLowerCase();
-    if (!requestedProvider || requestedModel !== this.provider.modelId.toLowerCase()) {
-      return false;
+    if (requestedModel !== this.provider.modelId.toLowerCase()) return false;
+    const providerId = key.slice(0, slash).trim();
+    if (isIagentProvider(providerId) || isIagentProvider(this.provider.id)) {
+      return providerId === this.provider.id;
     }
-    return [this.provider.id, this.provider.vendorKey, this.provider.name]
+    const alias = providerId.toLowerCase().replace(/[^a-z0-9]+/g, "");
+    return Boolean(alias) && [this.provider.id, this.provider.vendorKey, this.provider.name]
       .filter((value): value is string => Boolean(value))
-      .some(
-        (value) =>
-          value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "") ===
-          requestedProvider,
-      );
+      .some((value) => value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "") === alias);
   }
 
   /**
@@ -4913,21 +4913,13 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     if (key === subagentModelKey(definition.model)) return true;
     const slash = key.indexOf("/");
     if (slash < 1) return false;
-    const requestedProvider = key
-      .slice(0, slash)
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "");
     const requestedModel = key.slice(slash + 1).trim().toLowerCase();
-    const pinProvider = definition.model.providerId
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "");
-    return (
-      Boolean(requestedProvider) &&
-      requestedProvider === pinProvider &&
-      requestedModel === definition.model.modelId.toLowerCase()
-    );
+    if (requestedModel !== definition.model.modelId.toLowerCase()) return false;
+    const providerId = key.slice(0, slash).trim();
+    const pinProvider = definition.model.providerId.trim();
+    if (isIagentProvider(providerId) || isIagentProvider(pinProvider)) return providerId === pinProvider;
+    const alias = providerId.toLowerCase().replace(/[^a-z0-9]+/g, "");
+    return Boolean(alias) && alias === pinProvider.toLowerCase().replace(/[^a-z0-9]+/g, "");
   }
 
   /**
@@ -4952,6 +4944,11 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       if (signal?.aborted || this.disposed || this.runCancelled || grants !== this.subagentOverrideProviders) return undefined;
       if (result && typeof result.id === "string" && typeof result.modelId === "string") {
         const provider = result;
+        if (isIagentProvider(key)) {
+          const slash = key.indexOf("/");
+          if (provider.id !== key.slice(0, slash) ||
+              provider.modelId.toLowerCase() !== key.slice(slash + 1).toLowerCase()) return undefined;
+        }
         const pinned = this.subagentProviders[key];
         if (pinned && pinned.id !== provider.id) {
           // Another account's opt-in must use its exact provider-id key.
@@ -5192,9 +5189,11 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
   }
 
   private delegationOverrideProvider(key: string, fresh = false, signal?: AbortSignal): Promise<RuntimeProviderConfig | undefined> {
-    return !fresh && this.subagentModelKeys.has(key) && Object.hasOwn(this.subagentProviders, key)
+    // Managed group access can change while the parent turn is still running.
+    const revalidate = fresh || isIagentProvider(key);
+    return !revalidate && this.subagentModelKeys.has(key) && Object.hasOwn(this.subagentProviders, key)
       ? Promise.resolve(this.subagentProviders[key])
-      : this.resolveSubagentModel(key, fresh, signal);
+      : this.resolveSubagentModel(key, revalidate, signal);
   }
 
   private async revalidateDelegationModel(model: DelegationModelSelection, role: SubagentDefinition): Promise<RuntimeProviderConfig | undefined> {
@@ -5430,7 +5429,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         }
         if (!provider || !selected) {
           if (override) {
-            const available = this.availableSubagentModelKeys();
+            const available = this.availableSubagentModelKeys().filter((key) => key !== override);
             return fail(`Model "${override}" is not available for delegation. ${available.length ? `Available: ${available.join(", ")}.` : `${DELEGATION_DEFAULT_MODEL_GUIDANCE} ${DELEGATION_MODEL_OPT_IN_GUIDANCE}`}`);
           }
           return fail(`The ${definition.name} subagent pins ${pinKey}, which is not configured in PI-Desktop.`);
@@ -5480,11 +5479,15 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         const delegationId = randomUUID();
         const worktreeKey = this.delegateNeedsWorktree(declaredToolNames) ? resumedChain?.delegateSessionId ?? delegationId : undefined;
         let preparedWorktree = false;
+        let worktreeBranch: string | undefined;
         if (worktreeKey && this.preparingDelegateWorktrees.has(worktreeKey)) return fail("This delegate's worktree is already being prepared. Wait for the pending resume.");
         if (worktreeKey) this.preparingDelegateWorktrees.add(worktreeKey);
         try {
           if (worktreeKey) {
-            await this.host.call("worktree.delegate.create", { sessionId: this.sessionId, delegationId: worktreeKey });
+            const result = await this.host.call<{ worktree?: { branch: string } }>(
+              "worktree.delegate.create", { sessionId: this.sessionId, delegationId: worktreeKey },
+            );
+            worktreeBranch = result?.worktree?.branch;
             preparedWorktree = true;
             const error = launchError();
             if (error) return fail(error);
@@ -5568,8 +5571,9 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
           delegateSessionId: chain.delegateSessionId,
           policy,
           modelSelection: selected,
+          groupName: provider.name,
           instructions: inbox,
-          ...(worktreeKey ? { worktreeKey } : {}),
+          ...(worktreeKey ? { worktreeKey, worktreeBranch } : {}),
           ...(resumedChain ? { resumedFrom: resume } : {}),
           ...(modelChangedFrom ? { modelChangedFrom } : {}),
         };
@@ -5607,6 +5611,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
             inheritedThinkingLevel,
             onModelChange: (next, level, key) => {
               record.modelId = next.modelId;
+              record.groupName = next.name;
               record.thinkingLevel = level;
               record.modelSelection = delegationModelSelection("pin", key, next);
               this.delegationChains.retarget(record.delegateSessionId, { modelKey: key, modelId: next.modelId, selection: record.modelSelection });
@@ -5709,6 +5714,8 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
             thinkingLevel,
             delegationPolicy: policy,
             delegationModel: selected,
+            groupName: provider.name,
+            ...(worktreeBranch ? { worktreeBranch } : {}),
             ...(withheld.length ? { withheldTools: withheld } : {}),
             ...(resumedChain ? { resumedFrom: resume } : {}),
           },
@@ -6480,15 +6487,10 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
   }
 
   /** Shared cancellation path for TaskStop and explicit desktop controls. */
-  async stopSubagents(ids: string[] = []) {
-    const targets = ids.length
-      ? [...new Set(ids)]
-          .map((id) => this.delegations.get(id))
-          .filter(
-            (record): record is DelegationRecord =>
-              record !== undefined && record.status === "running",
-          )
-      : this.runningDelegations();
+  async stopSubagents(ids: string[] = [], options?: { idsAreTaskCalls: boolean }) {
+    const requested = new Set(ids);
+    const targets = this.runningDelegations().filter((record) => requested.size === 0 ||
+      requested.has((options?.idsAreTaskCalls ? record.parentToolCallId : record.delegationId) ?? ""));
     for (const record of targets) {
       record.stopRequested = true;
       record.abort();

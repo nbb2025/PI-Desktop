@@ -1110,6 +1110,11 @@ Execution requires an agent-level mode or stage:
   The Task definition catalog displays each default model and treats omitting
   or repeating that key as keeping the default. See
   [ADR subagent-model-opt-in](../../adr/subagent-model-opt-in.md).
+  Managed iAgent definitions pin `iagent:<owner>:<groupId>/<modelId>`.
+  Launch resolves the exact group and model through the signed-in account.
+  Unavailable groups leave the pin unresolved and produce a diagnostic.
+  A managed model eligible for `Task.model` has its own opt-in, and each
+  explicit override revalidates that exact group and model before dispatch.
   For a YAML mode bundle, the private role list is the entire default catalog.
   Explicit global inclusion adds only active, project-authorized definitions;
   private names win. A role pin is not a dispatcher permission: switching away
@@ -1640,6 +1645,11 @@ catalog is built. A disabled built-in is omitted from the prompt and slash
 catalog, and a stale direct load through `Skill` is refused. This switch governs
 the skill document only; associated agent tools keep their independent
 registration and activation behavior.
+
+The bundled `advisor`, `committee`, and `handoff` skills use `Task` and
+`TaskWait` for consultation, parallel assessment, and implementation
+handoff. Each is available by its scoped skill ID and by a short slash name
+when that name is free. Disabling a skill removes both forms.
 
 Before model dispatch, Desktop acknowledges new system records through Host's
 existing transcript writer. Restart replays these provider-neutral records in

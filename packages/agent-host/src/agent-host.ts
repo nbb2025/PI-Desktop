@@ -36,9 +36,11 @@ import {
   deltaStreamPayloadFits,
   racpKindForAgentEvent,
   rolesAllowOperation,
+  toolCallLineage,
 } from "@pi-desktop/shared";
 
 import { ApprovalBroker, type ApprovalPort } from "./approvals.js";
+import { SessionDelegations, type LiveDelegation } from "./delegations.js";
 import { racpError } from "./errors.js";
 import { EventHub, type SubscribeParams, type SubscribeResult, type SubscriptionSink } from "./event-log.js";
 import {
@@ -155,6 +157,7 @@ type SessionState = {
   activeTurnId?: string;
   turns: Map<string, TurnRecord>;
   activeItems: Map<string, RacpItemSummary>;
+  delegations: SessionDelegations;
   pendingInputs: Map<string, { request: RacpInputRequest; original: AskToolRequest }>;
   /** True while at least one remote subscriber is attached. */
   remoteSubscribers: number;
@@ -204,6 +207,7 @@ export class AgentHost {
   private readonly drainPending = new Set<string>();
   private iagentBinding?: Principal;
   private readonly admissions = new Map<string, Promise<void>>();
+  private readonly delegationListeners = new Set<(sessionId: string) => void>();
 
   constructor(options: AgentHostOptions) {
     this.runtime = options.runtime;
@@ -237,14 +241,36 @@ export class AgentHost {
   ingest(envelope: AgentEventEnvelope, meta: { interrupted?: boolean } = {}): void {
     const state = this.state(envelope.sessionId);
     const event = envelope.event;
-    const turnId = envelope.turnId ? this.resolveTurnId(state, envelope.turnId) : state.activeTurnId;
+    const request = event.type === "tool_permission_request" ? event.request : undefined;
+    const row = "message" in event ? event.message : undefined;
+    const requestingTool = request ?? (event.type === "asktool_request" ? event.request : undefined);
+    const lineage = toolCallLineage(envelope, requestingTool ?? row ?? {});
+    const parentToolCallId = lineage.parentToolCallId ?? (requestingTool && (
+      state.delegations.ownerOfTool(requestingTool.toolCallId) ??
+      (requestingTool.delegationId && state.delegations.taskForNativeId(requestingTool.delegationId))
+    ));
+    const delegate = state.delegations.active(parentToolCallId);
+    const runtimeTurnId = envelope.turnId ?? request?.turnId;
+    const turnId = runtimeTurnId ? this.resolveTurnId(state, runtimeTurnId) : delegate?.rootTurnId ?? state.activeTurnId;
+    const turn = turnId ? state.turns.get(turnId) : undefined;
+    const meta2 = { turnId, ...lineage, parentToolCallId };
+    envelope = { ...envelope, ...lineage, parentToolCallId };
+    const changed = state.delegations.observe(envelope, {
+      rootTurnId: turnId, runtimeTurnId: runtimeTurnId ?? turn?.runtimeTurnId,
+      subject: turn ? turn.principalSubject ?? "desktop" : undefined,
+    });
+    if (changed) {
+      if (!state.delegations.active(changed)) {
+        this.releaseDelegationRequests(state, changed);
+        void this.drain(state.id);
+      }
+      this.notifyDelegations(state.id);
+    }
+    // Child termination and status belong to the Task record. They cannot
+    // finish, restart, or replace a root turn that owns this session.
+    if (parentToolCallId && (event.type === "agent_start" || event.type === "agent_end" ||
+        event.type === "error" || event.type === "status")) return;
     const mapping = racpKindForAgentEvent(event.type, { interrupted: meta.interrupted });
-    const meta2 = {
-      turnId,
-      parentToolCallId: envelope.parentToolCallId,
-      nestedParentToolCallId: envelope.nestedParentToolCallId,
-      agentName: envelope.agentName,
-    };
 
     switch (event.type) {
       case "agent_start": {
@@ -325,9 +351,9 @@ export class AgentHost {
       }
       case "tool_permission_request": {
         const turn = turnId ? state.turns.get(turnId) : undefined;
-        if (turn) turn.status = "waiting_approval";
-        state.status = "waiting_permission";
-        const approval = this.approvals.fromToolPermission(event.request, {
+        if (turn && isActive(turn.status)) turn.status = "waiting_approval";
+        if (!state.activeTurnId || state.activeTurnId === turnId) state.status = "waiting_permission";
+        const approval = this.approvals.fromToolPermission({ ...event.request, ...lineage, parentToolCallId }, {
           turnId: turn?.id ?? turnId ?? "",
           revision: state.revision + 1,
           lifetimeMs: this.approvalLifetime(state),
@@ -338,7 +364,7 @@ export class AgentHost {
       }
       case "asktool_request": {
         const turn = turnId ? state.turns.get(turnId) : undefined;
-        if (turn) turn.status = "waiting_input";
+        if (turn && isActive(turn.status)) turn.status = "waiting_input";
         const request = this.inputFromAsktool(event.request, state, turn?.id ?? turnId ?? "", envelope);
         state.pendingInputs.set(request.id, { request, original: event.request });
         this.emit(state, "input.requested", request, meta2);
@@ -390,7 +416,8 @@ export class AgentHost {
       revision: state.revision + 1,
     });
     this.afterApproval(state, request.turnId);
-    this.emit(state, "approval.resolved", result, { turnId: request.turnId });
+    this.emit(state, "approval.resolved", result, request);
+    if (request.parentToolCallId) this.notifyDelegations(state.id);
     return result;
   }
 
@@ -762,6 +789,12 @@ export class AgentHost {
     return turn && (subject === undefined || turn.principalSubject === subject) ? turn.runtimeTurnId ?? turn.id : undefined;
   }
 
+  isRuntimeTurnTerminal(sessionId: string, runtimeTurnId: string): boolean {
+    const id = this.runtimeAliases.get(runtimeTurnId) ?? runtimeTurnId;
+    const turn = this.states.get(sessionId)?.turns.get(id);
+    return turn !== undefined && isTerminal(turn.status);
+  }
+
   /** Main attributes the durable turn before any provider or approval events can arrive. */
   noteRuntimeTurnOrigin(sessionId: string, runtimeTurnId: string, principal: Principal, ceiling?: RacpPermissionMode): void {
     const state = this.state(sessionId);
@@ -802,17 +835,49 @@ export class AgentHost {
     })));
   }
 
+  delegations(sessionId: string): LiveDelegation[] {
+    return [...(this.states.get(sessionId)?.delegations.values() ?? [])];
+  }
+
+  activeDelegations(sessionId: string): LiveDelegation[] {
+    return this.delegations(sessionId).filter(({ confirmed, status }) => confirmed && status === "running");
+  }
+
+  onDelegationChanged(listener: (sessionId: string) => void): () => void {
+    this.delegationListeners.add(listener);
+    return () => this.delegationListeners.delete(listener);
+  }
+
+  interruptDelegations(): void {
+    for (const state of this.states.values()) {
+      const interrupted = state.delegations.interrupt(this.clock.now());
+      for (const childId of interrupted) this.releaseDelegationRequests(state, childId);
+      if (interrupted.length) this.notifyDelegations(state.id);
+    }
+  }
+
   hasActiveIagentTurns(principal: Principal): boolean {
-    return [...this.states.values()].some((state) => findActiveTurn(state)?.principalSubject === principal.subject);
+    return [...this.states.values()].some((state) =>
+      findActiveTurn(state)?.principalSubject === principal.subject ||
+      this.activeDelegations(state.id).some(({ subject }) => subject === principal.subject));
   }
 
   iagentApprovalAccess(
     sessionId: string, turnId: string | undefined, principal: Principal, allowDesktop: boolean,
+    target?: { parentToolCallId?: string; expiresAt?: string },
   ): "allowed" | "stale" | "forbidden" {
     if (this.liveIagentBinding(principal.subject) !== principal) return "forbidden";
-    const turn = findActiveTurn(this.states.get(sessionId));
-    if (!turn || !turnId || (turn.id !== turnId && turn.runtimeTurnId !== turnId)) return "stale";
-    const subject = turn.principalSubject ?? "desktop";
+    if (target?.expiresAt !== undefined && !(Date.parse(target.expiresAt) > this.clock.now())) return "stale";
+    const state = this.states.get(sessionId);
+    const turn = findActiveTurn(state);
+    const child = state?.delegations.active(target?.parentToolCallId);
+    if (target?.parentToolCallId && !child) return "stale";
+    if (child) {
+      if (!child.subject || (turnId && turnId !== child.rootTurnId && turnId !== child.runtimeTurnId)) return "stale";
+    } else if (!turn || !turnId || (turn.id !== turnId && turn.runtimeTurnId !== turnId)) {
+      return "stale";
+    }
+    const subject = child?.subject ?? turn?.principalSubject ?? "desktop";
     return subject === principal.subject || (subject === "desktop" && allowDesktop) ? "allowed" : "forbidden";
   }
 
@@ -883,20 +948,30 @@ export class AgentHost {
     const result = await this.approvals.resolve(response, principal, state.revision + 1);
     if (!result.alreadyResolved) {
       this.afterApproval(state, request?.turnId);
-      this.emit(state, "approval.resolved", result, { turnId: request?.turnId });
+      this.emit(state, "approval.resolved", result, request ?? {});
+      if (request?.parentToolCallId) this.notifyDelegations(state.id);
     }
     return result;
   }
 
-  async respondInput(principal: Principal, response: RacpInputResponse): Promise<{ inputId: string; status: "resolved" }> {
+  async respondInput(
+    principal: Principal, response: RacpInputResponse, target?: { sessionId: string; allowDesktop: boolean },
+  ): Promise<{ inputId: string; status: "resolved" }> {
     this.requireRole(principal, "input/respond");
+    this.assertIagentBinding(principal);
     let found: { state: SessionState; entry: { request: RacpInputRequest; original: AskToolRequest } } | undefined;
     for (const state of this.states.values()) {
+      if (target && state.id !== target.sessionId) continue;
       const entry = state.pendingInputs.get(response.inputId);
       if (entry) found = { state, entry };
     }
     if (!found) throw racpError("NOT_FOUND", `input request ${response.inputId} is not open`);
     const { state, entry } = found;
+    if (principal[IAGENT_REMOTE_PRINCIPAL]) {
+      const access = target && this.iagentApprovalAccess(state.id, entry.request.turnId, principal, target.allowDesktop, entry.request);
+      if (access === "stale") throw racpError("NOT_FOUND", "the input request is no longer actionable");
+      if (access !== "allowed") throw racpError("FORBIDDEN", "the input request belongs to a different origin");
+    }
     if (response.answers.length !== entry.request.questions.length) {
       throw racpError("INVALID_ARGUMENT", "answers must match the number of questions");
     }
@@ -908,7 +983,8 @@ export class AgentHost {
     state.pendingInputs.delete(response.inputId);
     const turn = state.turns.get(entry.request.turnId);
     if (turn && turn.status === "waiting_input") turn.status = "running";
-    this.emit(state, "input.resolved", { inputId: response.inputId, status: "resolved", by: principal.subject }, { turnId: entry.request.turnId });
+    this.emit(state, "input.resolved", { inputId: response.inputId, status: "resolved", by: principal.subject }, entry.request);
+    if (entry.request.parentToolCallId) this.notifyDelegations(state.id);
     return { inputId: response.inputId, status: "resolved" };
   }
 
@@ -1054,18 +1130,41 @@ export class AgentHost {
     if (turn === undefined || state.activeTurnId === turn.id) {
       state.activeTurnId = undefined;
     }
-    state.activeItems.clear();
-    state.status = "idle";
-    for (const closed of this.approvals.cancelForSession(state.id, state.revision + 1)) {
-      this.emit(state, "approval.resolved", closed, outcome.meta);
+    const rootFinished = (item: { parentToolCallId?: string }) => !state.delegations.active(item.parentToolCallId);
+    for (const [id, item] of state.activeItems) {
+      if (rootFinished(item)) state.activeItems.delete(id);
     }
-    for (const [inputId] of state.pendingInputs) {
-      state.pendingInputs.delete(inputId);
-      this.emit(state, "input.resolved", { inputId, status: "canceled" }, outcome.meta);
-    }
+    state.status = this.approvals.list(state.id).some((request) => !rootFinished(request)) ? "waiting_permission" : "idle";
+    this.releaseRequests(state, rootFinished, outcome.meta);
     this.emit(state, outcome.kind, outcome.payload, outcome.meta);
     this.emitSessionChanged(state);
     void this.drain(state.id);
+  }
+
+  private releaseDelegationRequests(state: SessionState, childId: string): void {
+    this.releaseRequests(state, (request) => request.parentToolCallId === childId, { parentToolCallId: childId });
+    for (const [id, item] of state.activeItems) {
+      if (item.parentToolCallId === childId) state.activeItems.delete(id);
+    }
+    this.afterApproval(state, state.activeTurnId);
+  }
+
+  private releaseRequests(
+    state: SessionState, matches: (request: { parentToolCallId?: string }) => boolean,
+    meta: { turnId?: string; parentToolCallId?: string },
+  ): void {
+    for (const closed of this.approvals.cancelForSession(state.id, state.revision + 1, matches)) {
+      this.emit(state, "approval.resolved", closed, meta);
+    }
+    for (const [inputId, { request }] of state.pendingInputs) {
+      if (!matches(request)) continue;
+      state.pendingInputs.delete(inputId);
+      this.emit(state, "input.resolved", { inputId, status: "canceled" }, request);
+    }
+  }
+
+  private notifyDelegations(sessionId: string): void {
+    for (const listener of this.delegationListeners) listener(sessionId);
   }
 
   private notifyQueue(sessionId: string): void {
@@ -1555,6 +1654,7 @@ export class AgentHost {
   private isOccupied(state: SessionState): boolean {
     return (
       this.hasActiveTurn(state) ||
+      this.activeDelegations(state.id).length > 0 ||
       state.planningState === "awaiting_approval" ||
       (this.runtime.isBusy?.(state.id) ?? false)
     );
@@ -1596,6 +1696,7 @@ export class AgentHost {
         permissionMode: "ask",
         turns: new Map(),
         activeItems: new Map(),
+        delegations: new SessionDelegations(),
         pendingInputs: new Map(),
         remoteSubscribers: 0,
       };

@@ -1,11 +1,11 @@
 /**
  * Model pins offered by the subagent create/edit sheet.
  *
- * A definition stores `vendorKey-or-name/modelId` (or nothing, to inherit the
- * session). The sheet lists the same configured, runnable models as the
- * Composer rather than asking the user to type that string.
+ * A definition stores `provider/modelId` (or nothing, to inherit the session).
+ * The sheet lists the same configured, runnable models as the Composer.
  */
 import {
+  isIagentProvider,
   modelWireIdsEqual as sameComposerModelId,
   type ModelInfo,
   type ProviderPublic,
@@ -35,17 +35,24 @@ export function isSubagentModelProvider(provider: ProviderPublic): boolean {
   );
 }
 
+type ModelPinProvider = Pick<ProviderPublic, "vendorKey" | "name"> &
+  Partial<Pick<ProviderPublic, "id" | "managedBy">>;
+
+function isManagedModelProvider(provider: Pick<ModelPinProvider, "id" | "managedBy">): boolean {
+  return provider.managedBy === "iagent" || isIagentProvider(provider.id ?? "");
+}
+
 /**
  * The pin a definition writes for one configured model.
  *
- * Stored provider ids are UUIDs, so the document uses the vendor key a person
- * would type (`anthropic/…`) and falls back to the display name for a custom
- * endpoint whose vendor key is only the generic `custom` marker.
+ * Managed groups use their account-scoped ids. Locally configured providers
+ * use the vendor key or the display name of a custom endpoint.
  */
 export function subagentModelPin(
-  provider: Pick<ProviderPublic, "vendorKey" | "name">,
+  provider: ModelPinProvider,
   modelId: string,
 ): string {
+  if (provider.id && isManagedModelProvider(provider)) return `${provider.id}/${modelId}`;
   const vendorKey = provider.vendorKey.trim();
   const providerPart =
     vendorKey && providerAlias(vendorKey) !== "custom"
@@ -85,19 +92,15 @@ export function pinMatchesChoice(pin: string, choice: SubagentModelChoice): bool
   if (!parts) return false;
   if (!sameComposerModelId(parts.modelId, choice.modelId)) return false;
   if (parts.providerPart === choice.providerId) return true;
+  const canonicalProviderPart = subagentModelPinParts(choice.value)?.providerPart;
+  if (isIagentProvider(parts.providerPart) || canonicalProviderPart === choice.providerId) return false;
   const alias = providerAlias(parts.providerPart);
   if (!alias) return false;
-  const canonicalProviderPart = subagentModelPinParts(choice.value)?.providerPart;
   if (canonicalProviderPart && providerAlias(canonicalProviderPart) === alias) {
     return true;
   }
-  // A legacy display-name pin remains selectable when the canonical option uses
-  // a vendor key. Do not apply this fallback to an id-based disambiguated option:
-  // the display name may belong to more than one provider.
-  if (canonicalProviderPart === choice.providerId) return false;
-  return (
-    providerAlias(choice.providerName) === alias
-  );
+  // Legacy display-name pins still select a vendor-key option.
+  return providerAlias(choice.providerName) === alias;
 }
 
 /** Saved-row identity is independent of whether the picker can offer it. */
@@ -110,8 +113,9 @@ export function subagentModelDisplay(
   const parts = subagentModelPinParts(pin);
   if (!parts) return null;
   const exact = providers.find((provider) => provider.id === parts.providerPart);
+  if (!exact && isIagentProvider(parts.providerPart)) return null;
   const alias = providerAlias(parts.providerPart);
-  const matches = exact ? [exact] : providers.filter((provider) => alias && (
+  const matches = exact ? [exact] : providers.filter((provider) => alias && !isManagedModelProvider(provider) && (
     providerAlias(provider.name) === alias ||
     (alias !== "custom" && providerAlias(provider.vendorKey) === alias)
   ));
@@ -134,6 +138,7 @@ function uniqueProviderPart(
   provider: ProviderPublic,
   providers: readonly ProviderPublic[],
 ): string {
+  if (isManagedModelProvider(provider)) return provider.id;
   const vendorKey = provider.vendorKey.trim();
   const vendorAlias = providerAlias(vendorKey);
   const vendorIsUsable = Boolean(vendorAlias) && vendorAlias !== "custom";
@@ -165,6 +170,7 @@ export function subagentModelChoices(
   discovered?: Record<string, readonly ModelInfo[] | undefined>,
 ): SubagentModelChoice[] {
   const runnableProviders = providers.filter(isSubagentModelProvider);
+  const aliasProviders = runnableProviders.filter((provider) => !isManagedModelProvider(provider));
   const seen = new Set<string>();
   const choices: SubagentModelChoice[] = [];
   for (const { provider, modelId } of defaultModelOptions(
@@ -172,7 +178,7 @@ export function subagentModelChoices(
     imageGeneration,
     discovered,
   )) {
-    const value = `${uniqueProviderPart(provider, runnableProviders)}/${modelId}`;
+    const value = `${uniqueProviderPart(provider, aliasProviders)}/${modelId}`;
     if (seen.has(value.toLowerCase())) continue;
     seen.add(value.toLowerCase());
     choices.push({

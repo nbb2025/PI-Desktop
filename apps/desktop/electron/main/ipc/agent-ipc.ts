@@ -18,7 +18,7 @@ import type { AgentSidecar } from "../agent-sidecar";
 import type { HostProcess } from "../host-process";
 import type { Logger } from "../logger";
 import type { PersistenceOutbox } from "../persistence-outbox";
-import type { ComposerCommandService } from "./composer-ipc";
+import { composerSkillIds, type ComposerCommandService } from "./composer-ipc";
 import type { IpcRegistrar } from "./types";
 import { isAutomationRequest } from "../runtime/user-message-provenance";
 import type { PluginSessionUserMessagePersisted } from "@pi-desktop/plugin-sdk";
@@ -507,11 +507,7 @@ export function registerAgentIpc({
             { remote: Boolean(session.remoteWorkspace), mode: modeDefinition?.id ?? promptMode },
           );
           const command = commands.find((item) => item.name === commandName);
-          const activeSkills = new Map(
-            commands.flatMap((item) => item.kind === "skill" && item.skillId
-              ? [[item.name, item.skillId] as const]
-              : []),
-          );
+          const activeSkills = composerSkillIds(commands);
           const mentions = findSkillMentions(req.content, activeSkills);
           // A leading template keeps its expansion; agent mentions ride along
           // only on a draft whose first token is no app or template command.
@@ -886,10 +882,11 @@ export function registerAgentIpc({
   });
 
   handle(IPC.invoke.agentStopSubagents, async (req: AgentStopSubagentsRequest) => {
+    const ids = req?.taskCallIds === undefined ? req?.delegationIds : req.taskCallIds;
     if (!req || typeof req.sessionId !== "string" || !req.sessionId.trim() ||
-      (req.delegationIds !== undefined && (!Array.isArray(req.delegationIds) ||
-        req.delegationIds.length === 0 || req.delegationIds.length > 100 ||
-        req.delegationIds.some(id => typeof id !== "string" || !id.trim())))) {
+      (req.taskCallIds !== undefined && req.delegationIds !== undefined) ||
+      (ids !== undefined && (!Array.isArray(ids) || ids.length === 0 || ids.length > 100 ||
+        ids.some(id => typeof id !== "string" || !id.trim())))) {
       throw new Error("Invalid subagent stop request");
     }
     rejectNativeAgentOperation(req.sessionId);

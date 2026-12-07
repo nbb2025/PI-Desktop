@@ -12,7 +12,7 @@ use tokio::sync::{mpsc, Mutex};
 
 use super::super::{handle_request, requires_external_path_permission, resolve_tool_workspace};
 use crate::session_worktrees::lifecycle;
-use crate::session_worktrees::test_support::{git_cmd, init_repo};
+use crate::session_worktrees::test_support::{git_cmd, init_repo, link_dir};
 use crate::state::AppState;
 
 async fn call(state: &Arc<Mutex<AppState>>, method: &str, params: Value) -> Result<Value, Value> {
@@ -41,6 +41,86 @@ fn tool_options(
 
 fn canonical(path: &Path) -> PathBuf {
     crate::workspace::simple_canonicalize(path).unwrap()
+}
+
+#[tokio::test]
+async fn idempotent_isolated_session_creation_replays_one_ready_worktree() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = init_repo(&dir.path().join("project"));
+    let alias = dir.path().join("project-alias");
+    link_dir(&project, &alias);
+    let data = dir.path().join("data");
+    fs::create_dir_all(&data).unwrap();
+    let mut app = AppState::open(&data).unwrap();
+    app.handshook = true;
+    let state = Arc::new(Mutex::new(app));
+    let id = uuid::Uuid::new_v4().to_string();
+    let input = json!({
+        "projectPath": alias.to_string_lossy(), "isolated": true,
+        "mode": "agent", "idempotentId": id,
+    });
+
+    let (first, retry) = tokio::join!(
+        call(&state, "session.create", input.clone()),
+        call(&state, "session.create", input.clone()),
+    );
+    let first = first.unwrap();
+    let retry = retry.unwrap();
+    assert_eq!(first["session"]["id"], id.as_str());
+    assert_eq!(first["session"]["worktree"]["status"], "active");
+    assert_eq!(retry["session"], first["session"]);
+    let mut canonical_retry = input.clone();
+    canonical_retry["projectPath"] = json!(canonical(&project));
+    let replay = call(&state, "session.create", canonical_retry)
+        .await
+        .unwrap();
+    assert_eq!(replay["session"], first["session"]);
+    let listed = call(&state, "session.list", json!({})).await.unwrap();
+    assert_eq!(listed["sessions"].as_array().unwrap().len(), 1);
+    let worktrees = git_cmd(&project, &["worktree", "list", "--porcelain"]);
+    assert_eq!(
+        worktrees
+            .lines()
+            .filter(|line| line.starts_with("worktree "))
+            .count(),
+        2
+    );
+
+    let mut conflicting = input;
+    conflicting["isolated"] = json!(false);
+    let error = call(&state, "session.create", conflicting)
+        .await
+        .unwrap_err();
+    assert_eq!(error["errorCode"], "CONFLICT");
+}
+
+#[tokio::test]
+async fn failed_isolated_session_creation_can_retry_with_the_same_id() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("project");
+    let data = dir.path().join("data");
+    fs::create_dir_all(&project).unwrap();
+    fs::create_dir_all(&data).unwrap();
+    let mut app = AppState::open(&data).unwrap();
+    app.handshook = true;
+    let state = Arc::new(Mutex::new(app));
+    let id = uuid::Uuid::new_v4().to_string();
+    let input = json!({
+        "projectPath": project.to_string_lossy(), "isolated": true,
+        "mode": "agent", "idempotentId": id,
+    });
+
+    let error = call(&state, "session.create", input.clone())
+        .await
+        .unwrap_err();
+    assert_eq!(error["errorCode"], "WORKTREE_NOT_GIT");
+    let listed = call(&state, "session.list", json!({})).await.unwrap();
+    assert!(listed["sessions"].as_array().unwrap().is_empty());
+
+    init_repo(&project);
+    let retried = call(&state, "session.create", input).await.unwrap();
+    assert_eq!(retried["session"]["id"], id.as_str());
+    assert_eq!(retried["session"]["worktree"]["status"], "active");
 }
 
 #[tokio::test]

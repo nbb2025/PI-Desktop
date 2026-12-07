@@ -42,7 +42,7 @@ test("every launch resolves the subagent catalog and its pinned models", () => {
   );
   assert.match(sessionLaunchSource, /sessionSubagents\(policy, async \(\) => loadSubagentDefinitions\(root,/);
   assert.match(sessionLaunchSource, /userDocuments: await activeUserSubagentDocuments\(root\)/);
-  assert.match(sessionLaunchSource, /await catalogFor\(bundle, projectPath, mode\)/);
+  assert.match(sessionLaunchSource, /await catalogFor\(await getModeBundle\?\.\(mode\), projectPath, mode\)/);
   assert.match(sessionLaunchSource, /await resolveSubagentProviders\(\{/);
   assert.match(sessionLaunchSource, /subagents: subagentCatalog\.definitions,/);
   assert.match(sessionLaunchSource, /subagentProviders: subagentBindings\.providers,/);
@@ -62,7 +62,7 @@ test("subagent models use the exact stored binding for thinking capability", () 
   assert.equal(modelSource.match(/effectiveSubagentModelConfig\(/g)?.length, 3);
   assert.match(
     sessionLaunchSource,
-    /const configuredProvider = savedProviders\.providers\.find\(\s*\(candidate\) => candidate\.id === pinned\.id,[\s\S]*?effectiveSubagentModelConfig\(/,
+    /const configuredProvider = providers\.find\(\s*\(candidate\) => candidate\.id === pinned\.id,[\s\S]*?effectiveSubagentModelConfig\(/,
   );
 });
 

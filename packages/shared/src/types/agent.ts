@@ -170,6 +170,8 @@ export type ToolPermissionRequest = {
   parentToolCallId?: string;
   /** Immediate tool parent when this request came from nested execution. */
   nestedParentToolCallId?: string;
+  /** Runtime id, when the request carries it instead of the owning Task call id. */
+  delegationId?: string;
 };
 
 export type ToolPermissionResolution = {
@@ -236,6 +238,9 @@ export type AskToolRequest = {
   sessionId: string;
   toolCallId: string;
   questions: AskToolQuestion[];
+  parentToolCallId?: string;
+  agentName?: string;
+  delegationId?: string;
 };
 
 /**
@@ -345,8 +350,11 @@ export type AgentEventEnvelope = {
 export type AgentStopSubagentsRequest = {
   sessionId: string;
   delegationIds?: string[];
+  /** Select delegates by their spawning Task calls. */
+  taskCallIds?: string[];
 };
 
 export type AgentStopSubagentsResponse = {
+  stopped: string[];
   pending: string[];
 };

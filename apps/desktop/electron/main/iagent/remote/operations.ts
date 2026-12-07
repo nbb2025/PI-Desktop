@@ -2,7 +2,7 @@ import { createHash, createHmac } from "node:crypto";
 import { watch, type FSWatcher } from "node:fs";
 import { realpath, stat } from "node:fs/promises";
 import { isAbsolute } from "node:path";
-import { IAGENT_REMOTE_PRINCIPAL, IAGENT_REMOTE_SUBJECT_PREFIX, type Principal } from "@pi-desktop/agent-host";
+import { IAGENT_REMOTE_PRINCIPAL, IAGENT_REMOTE_SUBJECT_PREFIX, type LiveDelegation, type Principal } from "@pi-desktop/agent-host";
 import {
   askToolOptionLabel, bindingSupportsImages, BUILTIN_MODE_IDS, canonicalThinkingLevel, configuredChatModels,
   iagentThinkingLevel, imageGenerationBindings, IPC, isGlobalPermissionMode, isModeId, isSessionThinkingLevel,
@@ -11,19 +11,24 @@ import {
   type AgentEvent, type AppSettings, type GlobalPermissionMode, type IagentChatPrice, type IagentImageOption,
   type IagentImageSelection, type IagentStatus, type Mode, type ModeCatalog, type ModelInfo, type ProjectGroupRecord,
   type ProviderPublic, type RacpEventEnvelope, type SessionDetail, type SessionSummary,
-  type SessionThinkingLevel, type ThinkingLevel,
+  type SessionThinkingLevel, type ThinkingLevel, type WorktreeProbeResult,
 } from "@pi-desktop/shared";
 import type { AgentHostBridge } from "../../agent-host-bridge";
 import { sessionWorkspaceIdentity } from "@pi-desktop/host-runtime";
 import { remoteSessionMutation } from "./session-mutation.ts";
 import { getLanOrganization, normalizeProjectKey } from "../../lan-webui/organization";
 import { localProjectGroupForPath, onWorkspaceGroupsChanged, remoteProjectId } from "../../workspace-roots";
-import { createRemoteDeltaProjection, createRemoteHistoryProjection, projectRemoteText } from "./history-projection.ts";
+import {
+  collectRemoteSubagents, createRemoteDeltaProjection, createRemoteHistoryProjection, findRemoteSubagent,
+  projectRemoteDelegateText, projectRemoteSubagent, projectRemoteSubagentTrace, projectRemoteText, remoteSubagentAttribution,
+  type RemoteSubagentEvidence,
+} from "./history-projection.ts";
 import {
   BRIDGE_CAPABILITIES, BRIDGE_ERROR_CODES, BridgeRpcError, bridgeObject,
   type BridgeErrorCode, type BridgeRequest, type RemoteIpc,
 } from "./ipc-server.ts";
 import { createRemoteUploads, IMAGE_CHUNK_BYTES, readRemoteGeneratedImage } from "./media.ts";
+import { createRemoteSubagentHistory } from "./subagent-history.ts";
 
 const HISTORY_PAGE = 50;
 const MAX_PROMPT_BYTES = 256 * 1024;
@@ -77,13 +82,17 @@ function bridgeError(error: unknown) {
   const entry = error as { code?: string; errorCode?: string; data?: { errorCode?: string } } | undefined;
   const code = entry?.errorCode ?? entry?.data?.errorCode ?? entry?.code;
   if (BRIDGE_ERROR_CODES.includes(code as BridgeErrorCode)) return new BridgeRpcError(code as BridgeErrorCode, messageFor[code as BridgeErrorCode]);
+  if (typeof code === "string" && code.startsWith("WORKTREE_")) {
+    return new BridgeRpcError("INVALID_ARGUMENT", "The Desktop project could not provide an isolated Git worktree");
+  }
   const mapped: BridgeErrorCode = code === "AGENT_BUSY" ? "BUSY"
     : code === "PERMISSION_DENIED" ? "FORBIDDEN"
-    : code === "TURN_NOT_FOUND" ? "STALE"
+    : code === "TURN_NOT_FOUND" || code === "ASKTOOL_NOT_FOUND" || code === "APPROVAL_EXPIRED" ||
+        code === "APPROVAL_STALE" ? "STALE"
     : code === "IDEMPOTENCY_CONFLICT" || code === "WORKSPACE_CHANGED" ? "CONFLICT"
     : code === "PROVIDER_SECRET_MISSING" ? "MODEL_NOT_CONFIGURED"
     : code === "ENOENT" ? "NOT_FOUND"
-    : code === "INVALID_PARAMS" ? "INVALID_ARGUMENT" : "DESKTOP_UNAVAILABLE";
+    : code === "INVALID_PARAMS" || code === "ASKTOOL_INVALID_ARGUMENT" ? "INVALID_ARGUMENT" : "DESKTOP_UNAVAILABLE";
   return new BridgeRpcError(mapped, messageFor[mapped]);
 }
 
@@ -161,13 +170,17 @@ function uuidFromDigest(hex: string) {
 
 function presentSession(
   session: SessionSummary, project: string, archived: boolean, defaultPermissionMode: GlobalPermissionMode, turnId?: string,
+  busy = Boolean(turnId),
 ) {
+  const worktreeBranch = session.worktree?.branch;
   return {
     id: session.id, chat: session.id, project, title: safeLabel(session.title), archived,
-    busy: Boolean(turnId), updatedAt: session.updatedAt,
+    busy, updatedAt: session.updatedAt,
     ...(turnId ? { turnId } : {}),
     ...(session.providerId ? { providerId: safeLabel(session.providerId) } : {}),
     ...(session.modelId ? { model: safeLabel(session.modelId) } : {}),
+    ...(session.worktree ? { isolated: true as const } : {}),
+    ...(worktreeBranch ? { worktreeBranch: safeLabel(worktreeBranch) } : {}),
     mode: safeLabel(session.mode).trim() || "agent",
     thinkingLevel: isSessionThinkingLevel(session.thinkingLevel) ? session.thinkingLevel : "off",
     permissionMode: normalizeGlobalPermissionMode(session.permissionMode, defaultPermissionMode),
@@ -205,6 +218,7 @@ export function createRemoteOperations(deps: {
   const sessions = new Map<string, { off: () => void; live?: { id: string; project: ReturnType<typeof createRemoteDeltaProjection> } }>();
   const filesystem = new Map<string, { path: string; handle: FSWatcher }>();
   const historyTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  const subagentChanges = new Map<string, { revision: number; published: number; timer?: ReturnType<typeof setTimeout> }>();
   const projectsAtRevision = new Map<string, { fingerprint: string; revision: number }>();
   const receipts = new Map<string, { hash: string; value: unknown }>();
   const changes = new Map<string, Promise<void>>();
@@ -215,6 +229,7 @@ export function createRemoteOperations(deps: {
   const assertCurrent = () => {
     if (closed || !deps.isCurrent()) fail("FORBIDDEN", "The remote binding has closed");
   };
+  const readSubagentHistory = createRemoteSubagentHistory(host, assertCurrent);
   const principal: Principal = {
     subject: `${IAGENT_REMOTE_SUBJECT_PREFIX}${deps.ownerId}:${deps.deviceId}`,
     roles: ["approver", "controller"],
@@ -225,6 +240,7 @@ export function createRemoteOperations(deps: {
   };
   agent.setIagentBinding(principal);
   const offOrganization = organization.onRendererWrite(() => catalogChanged());
+  const offDelegations = agent.onDelegationChanged(subagentsChanged);
   const offWorkspaceGroups = onWorkspaceGroupsChanged(() => {
     catalogChanged();
     for (const chat of new Set([...watches.values()].map((entry) => entry.chat))) {
@@ -244,10 +260,19 @@ export function createRemoteOperations(deps: {
     return organization.read().projectMeta[normalizeProjectKey(group.primaryPath)]?.archived === true;
   }
 
-  async function requireGroup(project: string) {
+  async function gitWorktreeAvailable(group: ProjectGroupRecord): Promise<boolean> {
+    try {
+      const result = await host.call<WorktreeProbeResult>("worktree.probe", { projectPath: group.primaryPath });
+      return result?.available === true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function requireGroup(project: string, missing: "NOT_FOUND" | "INVALID_ARGUMENT" = "NOT_FOUND") {
     const id = project.replace(/^\/pi-desktop\//, "");
     const group = (await groups()).find((entry) => entry.id === id);
-    if (!group) fail("NOT_FOUND", "Desktop project was not found");
+    if (!group) fail(missing, "Desktop project was not found");
     return group;
   }
 
@@ -259,7 +284,7 @@ export function createRemoteOperations(deps: {
     ]);
     assertCurrent();
     const session = result.session;
-    if (!session || !isLocal(session)) fail("NOT_FOUND");
+    if (!session || session.id !== chat || !isLocal(session)) fail("NOT_FOUND");
     const group = session.projectPath ? localProjectGroupForPath(list, session.projectPath) : undefined;
     if (session.projectPath && !group) fail("NOT_FOUND");
     return { session, group, project: group ? remoteProjectId(group.id) : "" };
@@ -283,10 +308,46 @@ export function createRemoteOperations(deps: {
   }
 
   function requireIdle(chat: string) {
-    if (deps.activeTurns.has(chat) || agent.activeRuntimeTurnId(chat) || agent.queue.size(chat) > 0) fail("BUSY");
+    if (readyTurn(chat) || agent.activeDelegations(chat).length || agent.queue.size(chat)) fail("BUSY");
   }
 
   const readyTurn = (chat: string) => agent.activeRuntimeTurnId(chat) ?? deps.activeTurns.get(chat);
+  function activity(chat: string) {
+    const active = readyTurn(chat);
+    const turnId = active && !agent.isRuntimeTurnTerminal(chat, active) ? active : undefined;
+    const child = agent.activeDelegations(chat)[0];
+    return { chat, turnId: turnId ?? child?.runtimeTurnId ?? child?.rootTurnId ?? null, busy: Boolean(turnId || child) };
+  }
+
+  function subagentRevision(chat: string) {
+    let state = subagentChanges.get(chat);
+    if (!state) {
+      state = { revision: 0, published: 0 };
+      subagentChanges.set(chat, state);
+    }
+    return state;
+  }
+
+  function subagentsChanged(chat: string) {
+    if (closed || !deps.isCurrent()) return;
+    deps.onActiveTurns(agent.hasActiveIagentTurns(principal));
+    const state = subagentRevision(chat);
+    state.revision += 1;
+    if (state.timer) return;
+    state.timer = setTimeout(() => {
+      state.timer = undefined;
+      void localSession(chat).then(() => {
+        if (state.published === state.revision || closed) return;
+        state.published = state.revision;
+        emit("device", "subagents.changed", { chat, generation, revision: state.published });
+        emit("device", "session.activity", activity(chat));
+        historyChanged(chat);
+      }).catch((error: unknown) => {
+        const code = bridgeError(error).code;
+        if (code !== "NOT_FOUND" && code !== "FORBIDDEN") deps.warn("Could not publish a Desktop subagent update");
+      });
+    }, 60).unref();
+  }
 
   async function readDefaultPermissionMode() {
     const settings = await host.call<DesktopPermissionSettings>("settings.get").catch(() => undefined);
@@ -438,7 +499,8 @@ export function createRemoteOperations(deps: {
       if ((session.projectPath && !group) || (requested && group?.id !== requested)) continue;
       const archived = metadata.sessionMeta[session.id]?.archived === true;
       if (params.archived !== undefined && params.archived !== archived) continue;
-      views.push(presentSession(session, group ? remoteProjectId(group.id) : "", archived, defaultPermissionMode, readyTurn(session.id)));
+      const { turnId, busy } = activity(session.id);
+      views.push(presentSession(session, group ? remoteProjectId(group.id) : "", archived, defaultPermissionMode, turnId ?? undefined, busy));
     }
     return views.sort((a, b) => Number(b.busy) - Number(a.busy) || (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
   }
@@ -496,24 +558,106 @@ export function createRemoteOperations(deps: {
     return { rootPath, rootId: root.id, revision: rootRevision, generation };
   }
 
-  function approvalAccess(chat: string, turnId: string | undefined) {
-    return agent.iagentApprovalAccess(chat, turnId, principal, deps.allowDesktopApprovals());
+  function approvalAccess(chat: string, request: { turnId?: string; parentToolCallId?: string; delegationId?: string; expiresAt?: string }) {
+    const parentToolCallId = request.parentToolCallId ?? (request.delegationId &&
+      agent.activeDelegations(chat).find((child) => child.nativeId === request.delegationId)?.childId);
+    if (request.delegationId && !parentToolCallId) return "stale";
+    return agent.iagentApprovalAccess(chat, request.turnId, principal, deps.allowDesktopApprovals(), { ...request, parentToolCallId });
   }
 
   async function pending(chat: string) {
-    const { permissions } = await bridge.pendingInteractiveRequests(chat);
+    const permissions = await bridge.pendingToolPermissions(chat);
     assertCurrent();
-    return { permissions, asks: agent.pendingInputRequests(chat) };
+    return {
+      permissions: permissions.filter((entry) => entry.sessionId === chat),
+      asks: agent.pendingInputRequests(chat).filter(({ original }) => original.sessionId === chat),
+    };
   }
 
-  function askApproval(entry: ReturnType<typeof agent.pendingInputRequests>[number]) {
+  function approvalLineage(records: readonly RemoteSubagentEvidence[], request: Parameters<typeof remoteSubagentAttribution>[1]) {
+    const subagent = remoteSubagentAttribution(records, request);
+    return subagent ? { subagent } : {};
+  }
+
+  function askApproval(entry: ReturnType<typeof agent.pendingInputRequests>[number], records: RemoteSubagentEvidence[]) {
     return {
       id: entry.input.id, decision: entry.input.id, type: "ask_user", kind: "ask_user",
+      ...approvalLineage(records, entry.input),
       questions: entry.original.questions.map((question) => ({
         prompt: safeLabel(question.question), options: question.options.map((option) => safeLabel(askToolOptionLabel(option))),
         multiple: question.multiSelect === true,
       })),
     };
+  }
+
+  async function readSubagents(local: LocalSession) {
+    const messages = await readSubagentHistory(local.session);
+    return collectRemoteSubagents(messages, agent.delegations(local.session.id));
+  }
+
+  async function subagentSnapshot(local: LocalSession) {
+    const chat = local.session.id;
+    const messages = await readSubagentHistory(local.session);
+    const revision = subagentRevision(chat).revision;
+    const interactive = sessionArchived(local) ? undefined : await pending(chat);
+    const records = collectRemoteSubagents(messages, agent.delegations(chat));
+    const approvalIds = new Map<string, string[]>();
+    const awaitingApproval = new Set<string>();
+    const approvals = [
+      ...(interactive?.permissions ?? []).map((entry) => ({ ...entry, id: entry.requestId })),
+      ...(interactive?.asks ?? []).map(({ input }) => input),
+    ];
+    for (const request of approvals) {
+      const access = approvalAccess(chat, request);
+      if (access === "stale") continue;
+      const subagent = remoteSubagentAttribution(records, request);
+      if (!subagent) continue;
+      awaitingApproval.add(subagent.childId);
+      if (access === "allowed") approvalIds.set(subagent.childId, [...(approvalIds.get(subagent.childId) ?? []), request.id]);
+    }
+    return {
+      chat, generation, revision,
+      items: records.map((record) => projectRemoteSubagent(record, approvalIds.get(record.childId), awaitingApproval.has(record.childId))),
+    };
+  }
+
+  function rootMatches(child: LiveDelegation, rootTurnId: string | undefined) {
+    return rootTurnId === undefined || child.rootTurnId === rootTurnId || child.runtimeTurnId === rootTurnId;
+  }
+
+  function requireDelegateControl(chat: string, children: readonly LiveDelegation[]) {
+    for (const child of children) {
+      const access = agent.iagentApprovalAccess(chat, child.rootTurnId, principal, true, { parentToolCallId: child.childId });
+      if (access !== "allowed") fail(access === "stale" ? "STALE" : "FORBIDDEN");
+    }
+  }
+
+  async function stopDelegates(chat: string, children: readonly LiveDelegation[]) {
+    requireDelegateControl(chat, children);
+    if (!children.length) return [];
+    const taskCallIds = children.map(({ childId }) => childId);
+    const { stopped } = await bridge.stopSubagents({ sessionId: chat, taskCallIds });
+    return stopped.filter((id) => taskCallIds.includes(id));
+  }
+
+  async function subagentStop(local: LocalSession, params: Params) {
+    requireWritable(local);
+    const chat = local.session.id;
+    const childId = params.childId === undefined ? undefined : field(params, "childId");
+    const rootTurnId = params.rootTurnId === undefined ? undefined : field(params, "rootTurnId");
+    const active = agent.activeDelegations(chat);
+    if (childId !== undefined) {
+      const child = active.find((item) => item.childId === childId) ?? active.find((item) => item.nativeId === childId);
+      if (!child) {
+        if (findRemoteSubagent(await readSubagents(local), childId)) fail("STALE");
+        fail("NOT_FOUND");
+      }
+      if (!rootMatches(child, rootTurnId)) fail("STALE");
+      return { ok: true, stoppedIds: await stopDelegates(chat, [child]) };
+    }
+    const targets = active.filter((child) => rootMatches(child, rootTurnId));
+    if (rootTurnId && !targets.length) fail("STALE");
+    return { ok: true, stoppedIds: await stopDelegates(chat, targets) };
   }
 
   async function history(local: LocalSession, before: number) {
@@ -524,19 +668,24 @@ export function createRemoteOperations(deps: {
     });
     assertCurrent();
     if (!session || session.projectPath !== local.session.projectPath) fail("STALE");
-    const turnId = readyTurn(chat);
     const interactive = sessionArchived(local) ? { permissions: [], asks: [] } : await pending(chat);
+    const { turnId, busy } = activity(chat);
     assertCurrent();
+    const records = collectRemoteSubagents(session.messages, agent.delegations(chat));
     const approvals = [
-      ...interactive.permissions.filter((entry) => approvalAccess(chat, entry.turnId) === "allowed").map((entry) => ({
-        id: entry.requestId, decision: entry.requestId, type: "command", kind: "command",
-        toolName: safeLabel(entry.toolName), reason: safeLabel(entry.reason),
-        command: safeLabel(typeof entry.argsPreview === "string" ? entry.argsPreview : bridgeObject(entry.argsPreview)?.command, entry.toolName),
-      })),
-      ...interactive.asks.filter((entry) => approvalAccess(chat, entry.input.turnId) === "allowed").map(askApproval),
+      ...interactive.permissions.filter((entry) => approvalAccess(chat, entry) === "allowed").map((entry) => {
+        const lineage = approvalLineage(records, entry);
+        const command = typeof entry.argsPreview === "string" ? entry.argsPreview : bridgeObject(entry.argsPreview)?.command;
+        return {
+          id: entry.requestId, decision: entry.requestId, type: "command", kind: "command",
+          toolName: safeLabel(entry.toolName), reason: safeLabel(entry.reason), ...lineage,
+          command: lineage.subagent ? projectRemoteDelegateText(command, 256) ?? safeLabel(entry.toolName) : safeLabel(command, entry.toolName),
+        };
+      }),
+      ...interactive.asks.filter((entry) => approvalAccess(chat, entry.input) === "allowed").map((entry) => askApproval(entry, records)),
     ];
     return { history: {
-      digestVersion: 2, project: local.project, busy: Boolean(turnId),
+      digestVersion: 2, project: local.project, busy,
       ...(turnId ? { turnId } : {}),
       ...projection.page(chat, session),
       approvals,
@@ -593,20 +742,21 @@ export function createRemoteOperations(deps: {
     if (envelope.kind === "input.requested") {
       const entry = agent.pendingInputRequests(chat).find(({ input }) => input.id === payload?.id);
       if (entry) void localSession(chat).then((local) => {
-        if (sessionArchived(local) || approvalAccess(chat, entry.input.turnId) !== "allowed" ||
+        if (sessionArchived(local) || approvalAccess(chat, entry.input) !== "allowed" ||
             !agent.pendingInputRequests(chat).some(({ input }) => input.id === entry.input.id)) return;
-        for (const peer of watchingPeers(chat)) emit(`peer:${peer}`, "ask_user", { chat, ...askApproval(entry) });
+        const records = collectRemoteSubagents([], agent.delegations(chat));
+        for (const peer of watchingPeers(chat)) emit(`peer:${peer}`, "ask_user", { chat, ...askApproval(entry, records) });
       }).catch(() => undefined);
     }
     if (envelope.kind.startsWith("turn.") || envelope.kind === "session.changed") {
-      const turnId = readyTurn(chat);
-      emit("device", "session.activity", { chat, turnId: turnId ?? null, busy: Boolean(turnId) });
+      emit("device", "session.activity", activity(chat));
     }
-    if (event?.type === "message_end" && event.message?.role === "assistant" && Number.isFinite(event.message.responseDurationMs)) {
+    if (!envelope.parentToolCallId && event?.type === "message_end" && event.message?.role === "assistant" &&
+        Number.isFinite(event.message.responseDurationMs)) {
       emit("device", "turn.timing", { chat, turnId: readyTurn(chat), durationMs: event.message.responseDurationMs });
     }
     if (event?.type !== "message_update" && event?.type !== "tool_update") historyChanged(chat);
-    if (!readyTurn(chat) && !agent.queue.size(chat) && ![...watches.values()].some((entry) => entry.chat === chat)) {
+    if (!activity(chat).busy && !agent.queue.size(chat) && !watchingPeers(chat).size) {
       resetWatches(chat);
     }
   }
@@ -719,7 +869,7 @@ export function createRemoteOperations(deps: {
     } finally {
       deps.onActiveTurns(!closed && agent.hasActiveIagentTurns(principal));
       historyChanged(chat);
-      if (!readyTurn(chat) && !agent.queue.size(chat) && !watchingPeers(chat).size) resetWatches(chat);
+      if (!activity(chat).busy && !agent.queue.size(chat) && !watchingPeers(chat).size) resetWatches(chat);
     }
   }
 
@@ -734,7 +884,7 @@ export function createRemoteOperations(deps: {
     const tool = request.op === "command.decide" ? interactive.permissions.find((entry) => entry.requestId === id) : undefined;
     if (!ask && !tool) fail("STALE");
     if (sessionArchived(local)) fail("FORBIDDEN");
-    const permitted = approvalAccess(chat, ask?.input.turnId ?? tool?.turnId);
+    const permitted = approvalAccess(chat, ask?.input ?? tool!);
     if (permitted === "stale") fail("STALE");
     if (permitted !== "allowed") fail("FORBIDDEN");
     try {
@@ -743,7 +893,8 @@ export function createRemoteOperations(deps: {
         if (!Array.isArray(answers) || answers.length !== ask.input.questions.length ||
             !answers.every((answer) => answer === null || (Array.isArray(answer) && answer.length <= 32 &&
               answer.every((option) => typeof option === "string" && option.length <= 4096)))) fail("INVALID_ARGUMENT");
-        await agent.respondInput(principal, { inputId: id, answers, context: { requestId: request.id } });
+        await agent.respondInput(principal, { inputId: id, answers, context: { requestId: request.id } },
+          { sessionId: chat, allowDesktop: deps.allowDesktopApprovals() });
       } else {
         await deps.invoke(IPC.invoke.toolResolvePermission, [{ requestId: id, decision: allow ? "allow-once" : "deny" }]);
       }
@@ -862,11 +1013,20 @@ export function createRemoteOperations(deps: {
           ...(images ? { desktopImageModels: images } : {}),
         };
       }
-      case "projects": return { projects: (await groups()).map((group) => {
-        const meta = organization.read().projectMeta[normalizeProjectKey(group.primaryPath)] ?? {};
-        const path = remoteProjectId(group.id);
-        return { id: path, path, name: safeLabel(meta.name ?? group.name), archived: meta.archived === true, pinned: meta.pinned ?? group.pinned };
-      }) };
+      case "projects": {
+        const list = await groups();
+        const { projectMeta } = organization.read();
+        const projects = await Promise.all(list.map(async (group) => {
+          const meta = projectMeta[normalizeProjectKey(group.primaryPath)] ?? {};
+          const path = remoteProjectId(group.id);
+          return {
+            id: path, path, name: safeLabel(meta.name ?? group.name),
+            archived: meta.archived === true, pinned: meta.pinned ?? group.pinned,
+            gitWorktree: await gitWorktreeAvailable(group),
+          };
+        }));
+        return { projects };
+      }
       case "workspace-roots": {
         const group = await requireGroup(field(params, "project"));
         const writable = !isArchived(group);
@@ -881,19 +1041,32 @@ export function createRemoteOperations(deps: {
         return { sessions: all.slice(cursor, cursor + limit), ...(cursor + limit < all.length ? { nextCursor: String(cursor + limit) } : {}) };
       }
       case "sessions.create": {
+        if (params.isolated !== undefined && typeof params.isolated !== "boolean") {
+          fail("INVALID_ARGUMENT", "isolated must be a boolean");
+        }
+        const isolated = params.isolated === true;
         const clientId = params.chat === undefined ? request.id : field(params, "chat");
-        const group = params.project === undefined || params.project === "" ? undefined : await requireGroup(field(params, "project"));
-        const defaults = await host.call<DesktopPermissionSettings & Pick<AppSettings, "defaultModelId" | "defaultProviderId">>("settings.get");
-        const id = uuidFromDigest(createHash("sha256").update(JSON.stringify(["pi-iagent-session-v1", deps.ownerId, clientId])).digest("hex"));
+        const group = params.project === undefined || params.project === "" ? undefined
+          : await requireGroup(field(params, "project"), isolated ? "INVALID_ARGUMENT" : "NOT_FOUND");
         const assertProject = () => {
           assertCurrent();
           if (group && isArchived(group)) fail("FORBIDDEN");
         };
         assertProject();
+        if (isolated) {
+          if (!group) fail("INVALID_ARGUMENT", "An isolated session requires a Desktop project");
+          const available = await gitWorktreeAvailable(group);
+          assertProject();
+          if (!available) fail("INVALID_ARGUMENT", "This Desktop project cannot create an isolated Git worktree");
+        }
+        const defaults = await host.call<DesktopPermissionSettings & Pick<AppSettings, "defaultModelId" | "defaultProviderId">>("settings.get");
+        const id = uuidFromDigest(createHash("sha256").update(JSON.stringify(["pi-iagent-session-v1", deps.ownerId, clientId])).digest("hex"));
+        assertProject();
         const { session } = await deps.invoke(IPC.invoke.sessionCreate, [remoteSessionMutation({
           mode: "agent",
           ...(params.name === undefined ? {} : { title: field(params, "name", 120) }),
           ...(group ? { projectPath: group.primaryPath } : {}),
+          ...(isolated ? { isolated: true } : {}),
           providerId: defaults.defaultProviderId, modelId: defaults.defaultModelId,
         }, { idempotentId: id, assertCurrent: assertProject })]) as { session?: SessionSummary };
         assertCurrent();
@@ -956,12 +1129,23 @@ export function createRemoteOperations(deps: {
           const [oldKey, oldest] = watches.entries().next().value!;
           watches.delete(oldKey);
           emit(`peer:${oldest.peer}`, "history.reset", { chat: oldest.chat, subscription: oldest.subscription, digestVersion: 2 });
-          if (!readyTurn(oldest.chat) && !watchingPeers(oldest.chat).size) resetWatches(oldest.chat);
+          if (!activity(oldest.chat).busy && !watchingPeers(oldest.chat).size) resetWatches(oldest.chat);
         }
         subscribe(chat);
         watches.set(key, { chat, peer: peer.peerId, subscription });
         return history(local, 0);
       }
+      case "subagents.snapshot": return subagentSnapshot(await localSession(field(params, "chat")));
+      case "subagents.trace": {
+        const chat = field(params, "chat");
+        const childId = field(params, "childId");
+        const cursor = numberField(params, "cursor", 0);
+        const limit = Math.max(1, Math.min(100, numberField(params, "limit", 50)));
+        const record = findRemoteSubagent(await readSubagents(await localSession(chat)), childId);
+        if (!record) fail("NOT_FOUND");
+        return { chat, childId, ...projectRemoteSubagentTrace(record, cursor, limit) };
+      }
+      case "subagents.stop": return subagentStop(await localSession(field(params, "chat")), params);
       case "choose": return choose(params);
       case "send":
       case "session.queue":
@@ -970,11 +1154,22 @@ export function createRemoteOperations(deps: {
         const chat = field(params, "chat");
         requireWritable(await localSession(chat));
         const active = readyTurn(chat);
-        if (!active || (params.expectedTurnId !== undefined && field(params, "expectedTurnId") !== active)) fail("STALE");
-        if (agent.iagentApprovalAccess(chat, active, principal, true) !== "allowed") fail("FORBIDDEN");
-        const result = await bridge.stopWorkSession({ sessionId: chat, expectedTurnId: active, urgency: "immediate" });
-        if (result.status !== "requested") fail("STALE");
-        return { ok: true, turnId: active };
+        const expected = params.expectedTurnId === undefined ? undefined : field(params, "expectedTurnId");
+        if (active) {
+          if (expected && active !== expected) fail("STALE");
+          const access = agent.iagentApprovalAccess(chat, active, principal, true);
+          if (access === "forbidden") fail("FORBIDDEN");
+          if (access === "allowed") {
+            requireDelegateControl(chat, agent.activeDelegations(chat));
+            const result = await bridge.stopWorkSession({ sessionId: chat, expectedTurnId: active, urgency: "immediate" });
+            if (result.status === "requested") return { ok: true, turnId: active };
+            assertCurrent();
+          }
+        }
+        const targets = agent.activeDelegations(chat).filter((child) => rootMatches(child, expected ?? active));
+        if (!targets.length) fail("STALE");
+        await stopDelegates(chat, targets);
+        return { ok: true, turnId: expected ?? active ?? targets[0].runtimeTurnId ?? targets[0].rootTurnId };
       }
       case "command.decide":
       case "ask_user": return decide(request, params, field(params, "chat"));
@@ -1006,7 +1201,7 @@ export function createRemoteOperations(deps: {
 
   const serialized = new Set([
     "sessions.rename", "sessions.archive", "sessions.restore", "sessions.delete", "choose",
-    "send", "session.queue", "session.steer", "chat.stop", "command.decide", "ask_user",
+    "send", "session.queue", "session.steer", "chat.stop", "subagents.stop", "command.decide", "ask_user",
   ]);
   return {
     async handle(request: BridgeRequest) {
@@ -1030,6 +1225,7 @@ export function createRemoteOperations(deps: {
     },
     catalogChanged,
     approvalsChanged() {
+      for (const chat of subagentChanges.keys()) if (agent.activeDelegations(chat).length) subagentsChanged(chat);
       for (const { chat, peer } of watches.values()) emit(`peer:${peer}`, "history.changed", { chat });
     },
     stopAdmission() {
@@ -1039,6 +1235,9 @@ export function createRemoteOperations(deps: {
       deps.onActiveTurns(false);
       offOrganization();
       offWorkspaceGroups();
+      offDelegations();
+      for (const { timer } of subagentChanges.values()) clearTimeout(timer);
+      subagentChanges.clear();
       if (hostSubscription) agent.unsubscribe(hostSubscription);
       for (const chat of sessions.keys()) resetWatches(chat);
       for (const timer of historyTimers.values()) clearTimeout(timer);

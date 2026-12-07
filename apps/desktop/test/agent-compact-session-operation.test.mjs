@@ -71,6 +71,7 @@ function buildHarness({ hostCall, sidecarCall }) {
       isRpcTimeoutError: () => false,
     },
     "../composer-mcp": { expandMcpInvocation: () => null },
+    "./composer-ipc": { composerSkillIds: () => assert.fail("the compaction fixture sends plain prompts") },
     "../runtime/mode-runs": { modeContinuationOrigin: () => undefined },
     "../runtime/mode-sidecar-definition": load("../electron/main/runtime/mode-sidecar-definition.ts", {}),
     "../runtime/background-continuations": {

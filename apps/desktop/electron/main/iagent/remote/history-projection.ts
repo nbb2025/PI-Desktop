@@ -1,6 +1,10 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { basename } from "node:path";
+import {
+  delegationObject, delegationResult, delegationStatus, delegationString, delegationToolText, type LiveDelegation,
+} from "@pi-desktop/agent-host";
 import { IAGENT_ORIGIN, splitGenUiReferences, type SessionDetail, type UiMessage } from "@pi-desktop/shared";
+import { redactValue } from "../../logger.ts";
 
 const placeholders = new Map([
   ["gen-ui", "[Desktop visualization]"],
@@ -10,7 +14,7 @@ const placeholders = new Map([
   ["script", ""],
   ["style", ""],
 ]);
-const privateSchemes = /\b(?:file:|pi-[\w-]+:|data:|javascript:|blob:|(?:https?|wss?):\/\/(?:localhost(?:\.localdomain)?(?=[/:?#\s]|$)|(?:0|10|127|169\.254|192\.168|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){1,3}(?=[/:?#\s]|$)|\[(?:::1?|f[cd][\da-f]{2}:[\da-f:]*|fe[89ab][\da-f]:[\da-f:]*)\]|[\w.-]+\.local(?=[/:?#\s]|$)))[^\s<>"'`\])}]*/gi;
+const privateSchemes = /\b(?:file:|pi-[\w-]+:|data:|javascript:|blob:|(?:https?|wss?):\/\/(?:[^\s/@"<>]+@)?(?:localhost(?:\.localdomain)?(?=[/:?#\s]|$)|(?:0|10|127|169\.254|192\.168|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){1,3}(?=[/:?#\s]|$)|\[(?:::1?|f[cd][\da-f]{2}:[\da-f:]*|fe[89ab][\da-f]:[\da-f:]*)\]|[\w.-]+\.local(?=[/:?#\s]|$)))[^\s<>"'`\])}]*/gi;
 const VISUALIZE_LINE = /^[ >\t]*(?:::visualize(?:\{|\s|$)|```gen-ui\s*$)/i;
 
 function tagEnd(text: string, start: number) {
@@ -254,4 +258,195 @@ export function createRemoteDeltaProjection() {
     last = text;
     return { text, delta, reset };
   };
+}
+
+type DelegationRow = UiMessage & { delegationId?: string };
+
+export type RemoteSubagentEvidence = {
+  childId: string;
+  nativeId?: string;
+  task?: UiMessage;
+  live?: LiveDelegation;
+  rows: Map<string, UiMessage>;
+};
+
+type SubagentStatus = LiveDelegation["status"] | "approval";
+type SubagentTraceEntry = {
+  kind: "text" | "tool" | "status" | "error";
+  tool?: string;
+  text: string;
+  status?: string;
+  timestamp?: number;
+};
+
+const quotedCredential = /(\b(?:[\w.-]*(?:token|secret|password|api[_-]?key)|authorization|cookie|credentials?|private[_-]?key)["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\\r\n])*"?|'(?:\\.|[^'\\\r\n])*'?)/gi;
+const privateKey = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g;
+const jwt = /\beyJ[\w-]+\.[\w-]+\.[\w-]+\b/g;
+
+export function projectRemoteDelegateText(value: unknown, limit: number, streaming = false): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const projected = projectRemoteText(value, streaming)
+    .replace(quotedCredential, "$1[Redacted]")
+    .replace(privateKey, "[Redacted]")
+    .replace(jwt, "[Redacted]");
+  const redacted = redactValue(projected, { maxStringChars: projected.length });
+  return typeof redacted === "string" ? redacted.trim().slice(0, limit) || undefined : undefined;
+}
+
+function taskDetails(task: UiMessage | undefined) {
+  const result = delegationResult(task?.toolResult ?? task?.content);
+  return delegationObject(result?.details) ?? result;
+}
+
+/** Reconcile the stored transcript with the current sidecar's Task and child rows. */
+export function collectRemoteSubagents(messages: readonly DelegationRow[], live: readonly LiveDelegation[]) {
+  const records = new Map<string, RemoteSubagentEvidence>();
+  const aliases = new Map<string, string>();
+  function ensure(childId: string) {
+    const current = records.get(childId);
+    if (current) return current;
+    const record: RemoteSubagentEvidence = { childId, rows: new Map() };
+    records.set(childId, record);
+    return record;
+  }
+
+  for (const row of messages) {
+    if (row.role !== "tool" || row.toolName !== "Task" || row.parentToolCallId || row.modelSystem) continue;
+    const details = taskDetails(row);
+    const nativeId = delegationString(details?.delegationId) ?? delegationString(row.delegationId);
+    const childId = row.toolCallId ?? delegationString(details?.parentToolCallId) ?? nativeId ?? row.id;
+    const record = ensure(childId);
+    record.task = row;
+    record.nativeId = nativeId ?? record.nativeId;
+    if (record.nativeId) aliases.set(record.nativeId, childId);
+  }
+  for (const entry of live) {
+    const record = ensure(entry.childId);
+    record.live = entry;
+    record.nativeId ??= entry.nativeId;
+    const priorId = record.nativeId && aliases.get(record.nativeId);
+    if (priorId && priorId !== entry.childId) {
+      record.task ??= records.get(priorId)?.task;
+      records.delete(priorId);
+    }
+    if (record.nativeId) aliases.set(record.nativeId, entry.childId);
+  }
+  for (const row of messages) {
+    const owner = row.parentToolCallId ?? row.delegationId;
+    if (!owner || row.modelSystem || !["assistant", "tool", "user"].includes(row.role)) continue;
+    ensure(aliases.get(owner) ?? owner).rows.set(row.toolCallId ?? row.id, row);
+  }
+  for (const record of records.values()) {
+    for (const [id, row] of record.live?.rows ?? []) {
+      const saved = record.rows.get(id);
+      if (!saved || saved.status === "streaming" || saved.toolStatus === "running") record.rows.set(id, row);
+    }
+    if (!record.nativeId && !record.live && !record.rows.size) records.delete(record.childId);
+  }
+  return [...records.values()];
+}
+
+export function findRemoteSubagent(records: readonly RemoteSubagentEvidence[], childId: string) {
+  return records.find((record) => record.childId === childId) ?? records.find((record) => record.nativeId === childId);
+}
+
+function epoch(value: unknown): number | undefined {
+  const time = typeof value === "string" ? Date.parse(value) : value;
+  return typeof time === "number" && Number.isFinite(time) ? time : undefined;
+}
+
+function metadata(record: RemoteSubagentEvidence) {
+  const task = record.task ?? record.live?.task;
+  const details = taskDetails(record.live?.task) ?? taskDetails(task);
+  const args = delegationObject(record.live?.task?.toolArgs ?? task?.toolArgs);
+  const modelDetails = delegationObject(details?.delegationModel);
+  const childRows = [...record.rows.values()];
+  const lastAssistant = childRows.findLast((row) => row.role === "assistant");
+  const role = projectRemoteDelegateText(details?.agent ?? record.live?.role ?? args?.agent ??
+    childRows.find((row) => row.agentName)?.agentName, 200) ?? "subagent";
+  const title = projectRemoteDelegateText(args?.description, 200) ?? projectRemoteDelegateText(args?.task, 200) ??
+    projectRemoteDelegateText(details?.title ?? details?.description, 200);
+  const model = projectRemoteDelegateText(lastAssistant?.responseModelId ?? details?.modelId ??
+    modelDetails?.modelId ?? details?.model ?? lastAssistant?.modelId, 256);
+  const providerId = projectRemoteDelegateText(modelDetails?.providerId ?? details?.providerId ?? lastAssistant?.providerId, 256);
+  const groupName = projectRemoteDelegateText(details?.groupName ?? modelDetails?.groupName, 256);
+  return { task, details, childRows, role, title, model, providerId, groupName };
+}
+
+export function remoteSubagentAttribution(
+  records: readonly RemoteSubagentEvidence[],
+  request: { parentToolCallId?: string; delegationId?: string; agentName?: string; role?: string; title?: string; model?: string },
+) {
+  const id = request.parentToolCallId ?? request.delegationId;
+  if (!id) return undefined;
+  const record = findRemoteSubagent(records, id);
+  const known = record ? metadata(record) : undefined;
+  const role = projectRemoteDelegateText(request.agentName ?? request.role, 200) ?? known?.role ?? "subagent";
+  const title = projectRemoteDelegateText(request.title, 200) ?? known?.title;
+  const model = projectRemoteDelegateText(request.model, 256) ?? known?.model;
+  return { childId: record?.childId ?? id, role, ...(title ? { title } : {}), ...(model ? { model } : {}) };
+}
+
+export function projectRemoteSubagent(record: RemoteSubagentEvidence, approvalIds: string[] = [], awaitingApproval = approvalIds.length > 0) {
+  const { task, details, childRows, role, title, model, providerId, groupName } = metadata(record);
+  const childSummary = childRows.findLast(({ role, content }) => role === "assistant" && content?.trim());
+  const savedStatus = delegationStatus(details?.status ?? task?.toolStatus ?? childSummary?.status);
+  const status: SubagentStatus = record.live?.status === "running" && awaitingApproval ? "approval"
+    : record.live?.status ?? (savedStatus === "running" ? "stopped" : savedStatus ?? "done");
+  const startedAt = epoch(details?.startedAt) ?? epoch(task?.createdAt) ?? record.live?.startedAt ?? epoch(childRows[0]?.createdAt);
+  const finishedAt = status === "running" || status === "approval" ? undefined
+    : epoch(details?.completedAt ?? details?.finishedAt) ?? record.live?.finishedAt ??
+      (savedStatus !== "running" ? epoch(task?.toolCompletedAt) : undefined);
+  const resultText = delegationToolText(task?.toolResult ?? task?.content);
+  const report = status !== "running" && status !== "approval" && !/^Delegation \S+[: ]/.test(resultText) ? resultText : undefined;
+  const summary = projectRemoteDelegateText(details?.summary ?? details?.report ?? childSummary?.content ?? report,
+    1500, childSummary?.status === "streaming");
+  const error = status === "failed" ? projectRemoteDelegateText(delegationObject(details?.error)?.message ??
+    details?.error ?? record.live?.error ?? childSummary?.error?.message ?? report, 1500) : undefined;
+  const rootTurnId = task?.turnId ?? record.live?.runtimeTurnId ?? record.live?.rootTurnId ?? childRows[0]?.turnId;
+  const worktreeBranch = projectRemoteDelegateText(details?.worktreeBranch, 256);
+  return {
+    childId: record.childId,
+    ...(rootTurnId ? { rootTurnId } : {}),
+    ...(record.task ? { anchorMessageId: record.task.id } : {}),
+    role, title: title ?? role, status,
+    ...(model ? { model } : {}),
+    ...(providerId ? { providerId } : {}),
+    ...(groupName ? { groupName } : {}),
+    ...(summary ? { summary } : {}),
+    ...(error ? { error } : {}),
+    ...(startedAt === undefined ? {} : { startedAt }),
+    ...(finishedAt === undefined ? {} : { finishedAt }),
+    ...(approvalIds.length ? { approvalIds } : {}),
+    ...(worktreeBranch ? { worktreeBranch } : {}),
+  };
+}
+
+export function projectRemoteSubagentTrace(record: RemoteSubagentEvidence, cursor: number, limit: number) {
+  const item = projectRemoteSubagent(record);
+  const entries: SubagentTraceEntry[] = [
+    { kind: "status", text: "Started", status: "running", timestamp: item.startedAt },
+  ];
+  const rows = [...record.rows.values()].sort((a, b) =>
+    (epoch(a.createdAt) ?? 0) - (epoch(b.createdAt) ?? 0) || a.id.localeCompare(b.id));
+  for (const row of rows) {
+    const tool = row.role === "tool" ? projectRemoteDelegateText(row.toolName, 128) : undefined;
+    const raw = row.role === "tool" ? delegationToolText(row.toolResult ?? row.content) : row.content;
+    const text = projectRemoteDelegateText(raw, 4000, row.status === "streaming" || row.toolStatus === "running");
+    const timestamp = epoch(row.createdAt);
+    if (row.role === "tool") {
+      entries.push({ kind: "tool", tool, text: text ?? tool ?? "Tool", status: row.toolStatus, timestamp });
+    } else if (text) {
+      entries.push({ kind: "text", text, timestamp });
+    }
+    const error = projectRemoteDelegateText(row.error?.message, 4000);
+    if (error && error !== item.error) entries.push({ kind: "error", text: error, timestamp });
+  }
+  if (item.status !== "running" && item.status !== "approval") {
+    entries.push(item.error ? { kind: "error", text: item.error, status: item.status, timestamp: item.finishedAt }
+      : { kind: "status", text: { done: "Completed", stopped: "Stopped", failed: "Failed" }[item.status], status: item.status, timestamp: item.finishedAt });
+  }
+  const page = entries.slice(cursor, cursor + limit).map((entry, index) => ({ seq: cursor + index + 1, ...entry }));
+  const hasMore = cursor + limit < entries.length;
+  return { entries: page, ...(hasMore ? { nextCursor: page.at(-1)!.seq } : {}), hasMore };
 }

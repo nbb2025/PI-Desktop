@@ -1,7 +1,7 @@
 import { userMcpToolName } from "@pi-desktop/plugin-sdk";
 import type { UserMcpRuntime } from "../user-mcp";
 import { IPC, isActiveInProject, trustedExtensionCommandId, type ComposerCommand } from "@pi-desktop/shared";
-import { builtinSkills } from "../builtin-skills";
+import { builtinSkills, orchestrationSkillSlashName } from "../builtin-skills";
 import { builtinComposerCommands } from "../builtin-commands";
 import type { AgentExtensionBridge } from "../agent-extensions";
 import type { PluginRuntime } from "../plugin-runtime";
@@ -57,6 +57,19 @@ export type ComposerCommandService = {
     options?: ComposerCommandOptions,
   ) => Promise<ComposerCommand[]>;
 };
+
+/** Match typed skills against the same active entries the menu offers. */
+export function composerSkillIds(commands: readonly ComposerCommand[]): Map<string, string> {
+  const names = new Set(commands.map(({ name }) => name));
+  const ids = new Map<string, string>();
+  for (const command of commands) {
+    if (command.kind !== "skill" || !command.skillId) continue;
+    ids.set(command.name, command.skillId);
+    const alias = orchestrationSkillSlashName(command.skillId);
+    if (alias && !names.has(alias)) ids.set(alias, command.skillId);
+  }
+  return ids;
+}
 
 export function createComposerCommandService({
   plugins,

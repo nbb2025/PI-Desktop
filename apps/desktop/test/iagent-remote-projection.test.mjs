@@ -165,6 +165,9 @@ async function operationsFixture(t, { supportsImageModels = true } = {}) {
   const group = {
     id: "group-1", name: "Project", primaryPath: project, roots: [{ path: project, name: "Project", position: 0 }], pinned: false,
   };
+  const projectGroups = [group];
+  const worktreeProbes = new Map();
+  const sessionCreates = [];
   const record = {
     id: "chat-1", mode: "agent", projectPath: project, title: "Example", providerId: "custom-provider", modelId: "custom-model",
     thinkingLevel: "off", permissionMode: "inherit", messageCount: 2, updatedAt: "2026-12-06T00:00:00Z",
@@ -194,6 +197,7 @@ async function operationsFixture(t, { supportsImageModels = true } = {}) {
   let allowDesktop = true;
   let current = true;
   let increment = 0;
+  let sessionCreateError;
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jH7kAAAAASUVORK5CYII=", "base64");
   const imagePath = join(scratch, "generated-test.png");
   await writeFile(imagePath, png);
@@ -227,7 +231,13 @@ async function operationsFixture(t, { supportsImageModels = true } = {}) {
     dataDir, ownerId: 42, deviceId, generation: "current", bridgeVersion: "1.2.3", mediaSeed: Buffer.alloc(32, 7),
     host: {
       async call(method, params) {
-        if (method === "project.groups.list") return { groups: [group] };
+        if (method === "project.groups.list") return { groups: projectGroups };
+        if (method === "worktree.probe") {
+          assert.ok(projectGroups.some(({ primaryPath }) => primaryPath === params.projectPath));
+          const result = worktreeProbes.get(params.projectPath);
+          if (result instanceof Error) throw result;
+          return result ?? { available: false, errorCode: "WORKTREE_NOT_GIT", message: `Not a repository: ${params.projectPath}` };
+        }
         if (method === "session.list") return { sessions: [...records.values(), { id: "outside", projectPath: "/private/outside" }] };
         if (method === "settings.get") return settings;
         if (method === "settings.set") {
@@ -252,7 +262,7 @@ async function operationsFixture(t, { supportsImageModels = true } = {}) {
     },
     bridge: {
       agentHost,
-      pendingInteractiveRequests: async () => ({ asks: [], permissions: [...pendingPermissions] }),
+      pendingToolPermissions: async (sessionId) => pendingPermissions.map((entry) => ({ sessionId, ...entry })),
       async stopWorkSession({ sessionId, expectedTurnId }) {
         agentHost.endTurn(sessionId, expectedTurnId, "interrupted");
         return { status: "requested" };
@@ -280,7 +290,18 @@ async function operationsFixture(t, { supportsImageModels = true } = {}) {
         const [input] = entries;
         const authority = remoteSessionMutationFor(input);
         authority.assertCurrent();
-        const session = { ...record, ...input, id: authority.idempotentId, messageCount: 0 };
+        const id = authority.idempotentId;
+        sessionCreates.push({ id, input });
+        if (sessionCreateError) throw sessionCreateError;
+        const prior = records.get(id);
+        if (prior) return { session: prior };
+        const session = {
+          ...record, ...input, id, messageCount: 0,
+          ...(input.isolated ? {
+            worktree: { branch: `pi-desktop/session-${id}`, status: "active" },
+            worktreePath: join(dataDir, "worktrees", id),
+          } : {}),
+        };
         records.set(session.id, session);
         return { session };
       }
@@ -315,8 +336,8 @@ async function operationsFixture(t, { supportsImageModels = true } = {}) {
     notifyDesktop: (id) => notifications.push(id), warn: (message) => warnings.push(message),
   });
   t.after(async () => { current = false; ops.stopAdmission(); await ops.dispose(); });
-  const request = (op, params = {}, peerId = "browser-1") => ops.handle({
-    type: "request", id: `${op}-42`, generation: "current", peer: { peerId, ownerId: 42 }, op, params,
+  const request = (op, params = {}, peerId = "browser-1", id = `${op}-42`) => ops.handle({
+    type: "request", id, generation: "current", peer: { peerId, ownerId: 42 }, op, params,
   });
   const ingest = (type, fields, turnId) => agentHost.ingest({ sessionId: "chat-1", turnId, ts: Date.now(), event: { type, ...fields } });
   return {
@@ -324,6 +345,8 @@ async function operationsFixture(t, { supportsImageModels = true } = {}) {
     providers, settings, modeCatalog, iagentStatus, cachedModels, modelReads, focusedReads,
     configurationWrites, imageWrites, settingsWrites, notifications, warnings,
     ingest, png, project, dataDir, scratch, messages, getOrganization: () => getLanOrganization(dataDir),
+    projectGroups, worktreeProbes, sessionCreates,
+    rejectSessionCreation: (error) => { sessionCreateError = error; },
     closeBinding: () => { current = false; ops.stopAdmission(); },
     setApprovals: (enabled) => { allowDesktop = enabled; ops.approvalsChanged(); },
   };
@@ -334,7 +357,7 @@ test("allowlisted RPCs scope roots, preserve active model, and reuse sidebar pat
   const { request } = fx;
   const project = "/pi-desktop/group-1";
   const { projects } = await request("projects");
-  assert.deepEqual(projects, [{ id: project, path: project, name: "Project", archived: false, pinned: false }]);
+  assert.deepEqual(projects, [{ id: project, path: project, name: "Project", archived: false, pinned: false, gitWorktree: false }]);
   const { roots, primaryRootId } = await request("workspace-roots", { project });
   assert.equal(roots[0].id, primaryRootId);
   assert.equal(roots[0].writable, true);
@@ -362,6 +385,72 @@ test("allowlisted RPCs scope roots, preserve active model, and reuse sidebar pat
   });
   delete fx.records.get("chat-1").modelId;
   await assert.rejects(request("send", { chat: "chat-1", turn: "unconfigured", text: "Hi" }), { code: "MODEL_NOT_CONFIGURED" });
+});
+
+test("remote isolated creation replays one worktree and projects only its branch and opaque project ID", async (t) => {
+  const { request, project, dataDir, projectGroups, worktreeProbes, sessionCreates, records } = await operationsFixture(t);
+  const nonGit = join(dataDir, "non-git");
+  projectGroups.push({ id: "non-git", name: "Non-Git", primaryPath: nonGit, roots: [], pinned: false });
+  worktreeProbes.set(project, { available: true, uncommittedChanges: true });
+  const selected = "/pi-desktop/group-1";
+  const projects = await request("projects");
+  assert.deepEqual(projects.projects.map(({ id, gitWorktree }) => [id, gitWorktree]), [
+    [selected, true],
+    ["/pi-desktop/non-git", false],
+  ]);
+
+  const input = { chat: "worktree-nonce", project: selected, isolated: true, name: "Isolated task" };
+  const [created, retried] = await Promise.all([
+    request("sessions.create", input, "browser-1", "create-1"),
+    request("sessions.create", input, "browser-2", "create-retry"),
+  ]);
+  assert.deepEqual(retried, created);
+  assert.equal(records.size, 2);
+  assert.deepEqual(sessionCreates.map(({ id, input }) => [id, input.projectPath, input.isolated]), [
+    [created.id, project, true],
+    [created.id, project, true],
+  ]);
+  assert.equal(created.project, selected);
+  assert.equal(created.isolated, true);
+  assert.equal(created.worktreeBranch, records.get(created.id).worktree.branch);
+  const { sessions } = await request("sessions.list", { project: selected });
+  const { chats } = await request("state");
+  assert.deepEqual(sessions.find(({ id }) => id === created.id), created);
+  assert.deepEqual(chats.find(({ id }) => id === created.id), created);
+  assert.equal(sessions.find(({ id }) => id === "chat-1").isolated, undefined);
+  const wire = JSON.stringify({ projects, created, sessions, chats });
+  assert.ok(!wire.includes(JSON.stringify(dataDir).slice(1, -1)));
+  assert.doesNotMatch(wire, /"projectPath"|"primaryPath"|"worktreePath"|"rootPath"/);
+});
+
+test("remote isolation validates the project and sanitizes host worktree errors", async (t) => {
+  const { request, dataDir, project, worktreeProbes, sessionCreates, rejectSessionCreation } = await operationsFixture(t);
+  const selected = "/pi-desktop/group-1";
+  for (const input of [
+    { isolated: true },
+    { project: "", isolated: true },
+    { project: "/pi-desktop/unknown", isolated: true },
+    { project: selected, isolated: true },
+    { project: selected, isolated: "true" },
+  ]) {
+    await assert.rejects(request("sessions.create", input), { code: "INVALID_ARGUMENT" });
+  }
+  assert.deepEqual(sessionCreates, []);
+
+  const detail = `Git failed in ${dataDir}`;
+  worktreeProbes.set(project, new Error(detail));
+  const unavailable = (await request("projects")).projects[0];
+  assert.equal(unavailable.gitWorktree, false);
+  assert.ok(!JSON.stringify(unavailable).includes(dataDir));
+
+  worktreeProbes.set(project, { available: true, uncommittedChanges: false });
+  rejectSessionCreation(Object.assign(new Error(detail), {
+    data: { errorCode: "WORKTREE_NOT_GIT", files: [project] },
+  }));
+  await assert.rejects(request("sessions.create", { project: selected, isolated: true }), {
+    code: "INVALID_ARGUMENT",
+    message: "The Desktop project could not provide an isolated Git worktree",
+  });
 });
 
 test("the first remote send on a new session skips the focused transcript read", { timeout: 5_000 }, async (t) => {
@@ -416,6 +505,7 @@ test("state lists only saved selectable Desktop models and safe display fields",
     "sessions.list", "sessions.organize", "history.v2", "turn.send", "turn.queue", "turn.steer",
     "turn.stop", "approval.tool", "approval.ask", "workspace.roots", "files.read", "files.write",
     "git.review", "git.write", "media.generated", "media.upload", "model.desktop-config",
+    "terminal.pty", "subagents.v1",
   ]);
   assert.equal(state.chats[0].providerId, "custom-provider");
   assert.equal(state.chats[0].model, "custom-model");
