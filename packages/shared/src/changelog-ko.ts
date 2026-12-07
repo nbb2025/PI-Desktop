@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const koEntries: ChangelogEntry[] = [
   {
+    version: "0.26.0",
+    date: "2026-12-08",
+    highlights: [
+      "설정에서 iAgent 계정 보안을 관리하고 사용량과 결제 내역을 확인할 수 있습니다.",
+      "설정의 전용 섹션에서 모델, 도구, 모양, 시스템 옵션을 찾을 수 있습니다.",
+      "작업을 시작한 턴이 끝난 뒤에도 해당 턴에서 원격 하위 에이전트의 승인 요청에 응답할 수 있습니다.",
+    ],
+  },
+  {
     version: "0.25.0",
     date: "2026-12-03",
     highlights: [

@@ -18,10 +18,11 @@ import {
 } from "../../../scripts/prepare-iagent-bridge.mjs";
 
 const version = "1.2.3";
-const desktopVersion = "0.25.0";
+const { version: desktopVersion, build } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 const tag = `v${desktopVersion}`;
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
-const upstreamUrl = "https://cnb.cool/ai.iagent.dev/iagent-install/-/releases/download/v0.2.5/";
+const upstreamTag = "v0.2.8";
+const upstreamUrl = `https://cnb.cool/ai.iagent.dev/iagent-install/-/releases/download/${upstreamTag}/`;
 
 function executable(platform, arch) {
   const bytes = Buffer.alloc(128);
@@ -61,7 +62,7 @@ function pinnedManifestBytes() {
     const [platform, arch] = name.split("-");
     return { platform, arch, filename: bridgeFilename({ platform, arch }), ...pin };
   });
-  return Buffer.from(JSON.stringify({ version: "0.2.5", tag: "v0.2.5", assets }, null, 2) + "\n");
+  return Buffer.from(JSON.stringify({ version: upstreamTag.slice(1), tag: upstreamTag, assets }, null, 2) + "\n");
 }
 
 test("pinned bridge selection matches each macOS and Windows package lane", () => {
@@ -271,11 +272,12 @@ test("macOS helper is staged from the upstream tag and published with its post-s
   const target = { platform: "darwin", arch: "arm64" };
   const binaryName = bridgeFilename(target);
   const appOutDir = join(outDir, "mac-arm64");
-  const separateResources = join(appOutDir, "PI-Desktop.app", "Contents", "Resources", "iagent-bridge");
+  const productFilename = build.mac.executableName;
+  const separateResources = join(appOutDir, `${productFilename}.app`, "Contents", "Resources", "iagent-bridge");
   const baseBinary = executable("darwin", "arm64");
   await mkdir(source);
   await writeFile(join(source, binaryName), baseBinary);
-  const sourceTag = "v0.2.5";
+  const sourceTag = upstreamTag;
   const release = { ...releaseFor(target, baseBinary), tag: sourceTag };
   await writeFile(join(source, RELEASE_MANIFEST), JSON.stringify(release));
   const inputs = { source, tag, platform: "darwin", arch: "arm64", staging, companion };
@@ -293,7 +295,7 @@ test("macOS helper is staged from the upstream tag and published with its post-s
   const signedBinary = Buffer.concat([baseBinary, Buffer.from("test signature bytes")]);
   const signingCalls = [];
   const context = {
-    appOutDir, outDir, arch: 3, electronPlatformName: "darwin", packager: { appInfo: { productFilename: "PI-Desktop", version: desktopVersion } },
+    appOutDir, outDir, arch: 3, electronPlatformName: "darwin", packager: { appInfo: { productFilename, version: desktopVersion } },
   };
   const { writeFileSync } = await import("node:fs");
   await packIagentBridge(context, {

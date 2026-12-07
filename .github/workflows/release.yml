@@ -195,7 +195,7 @@ jobs:
           set -euo pipefail
           bridge_artifacts="$RUNNER_TEMP/iagent-bridge-artifacts"
           node scripts/prepare-iagent-bridge.mjs --fetch-pinned "$bridge_artifacts" --arch "${MACOS_ARCH:-}"
-          printf 'PI_DESKTOP_IAGENT_BRIDGE_ARTIFACTS=%s\nPI_DESKTOP_IAGENT_BRIDGE_SOURCE_TAG=v0.2.5\n' "$bridge_artifacts" >> "$GITHUB_ENV"
+          printf 'PI_DESKTOP_IAGENT_BRIDGE_ARTIFACTS=%s\nPI_DESKTOP_IAGENT_BRIDGE_SOURCE_TAG=v0.2.8\n' "$bridge_artifacts" >> "$GITHUB_ENV"
 
       - name: Package universal Windows installer
         if: matrix.platform == 'windows'
@@ -223,7 +223,7 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          # electron-builder prints one "signing PI-Desktop.app" line and then
+          # electron-builder prints one app signing line and then
           # goes quiet: @electron/osx-sign walks Contents and codesigns every
           # Mach-O serially, builder-util silently retries a failing pass up to
           # three times, and @electron/notarize zips, uploads, and waits for
@@ -326,7 +326,7 @@ jobs:
           shopt -s nullglob
           release=apps/desktop/release
           version="$(node -p "require('./apps/desktop/package.json').version")"
-          apps=("$release"/mac*/PI-Desktop.app)
+          apps=("$release"/mac*/*.app)
           installers=("$release"/*.dmg)
           test "${#apps[@]}" -eq 1
           test "${#installers[@]}" -eq 1
@@ -338,6 +338,10 @@ jobs:
             bridge_arch=amd64
           fi
           app="${apps[0]}"
+          plist="$app/Contents/Info.plist"
+          product="$(node -p "require('./apps/desktop/package.json').build.productName")"
+          test "$(plutil -extract CFBundleDisplayName raw -o - "$plist")" = "$product"
+          test "$(plutil -extract CFBundleExecutable raw -o - "$plist")" = "PI-Desktop"
           bridge="Resources/iagent-bridge/darwin-$bridge_arch"
           test -f "$app/Contents/$bridge/iagent-bridge-manifest.json"
           for binary in "MacOS/PI-Desktop" "Resources/bin/pi-desktop-host-core" "Frameworks/Electron Framework.framework/Electron Framework" "$bridge/iagent-bridge-darwin-$bridge_arch"; do
@@ -367,10 +371,15 @@ jobs:
           compression-level: 0
           path: apps/desktop/release/companion/*
 
+  linux:
+    name: Validate Linux packages
+    needs: verify
+    uses: ./.github/workflows/linux-package.yml
+
   publish:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [configuration, build]
+    needs: [configuration, build, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

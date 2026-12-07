@@ -128,7 +128,10 @@ test("scenic background is a host root layer, not an app-shell pseudo-element", 
 
 test("core Settings navigation dismisses an active plugin destination", () => {
   const source = readFileSync(join(desktopRoot, "src/features/settings/SettingsPage.tsx"), "utf8");
-  assert.match(source, /setActiveExtension\(null\);\s*setSettingsTab\(item\.id\);/s);
+  const navigation = readFileSync(join(desktopRoot, "src/stores/slices/interaction-slice.ts"), "utf8");
+  assert.match(source, /selectedExtension\?\.nonce === settingsTabNonce && !settingsAnchor/);
+  assert.match(source, /onClick=\{\(\) => setSettingsTab\(entry\.id,/);
+  assert.match(navigation, /settingsTabNonce: state\.settingsTabNonce \+ 1/);
 });
 
 test("host window-control band inherits the active theme palette without plugin geometry", () => {

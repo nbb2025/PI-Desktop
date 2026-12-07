@@ -19,16 +19,16 @@ const UPSTREAM_RELEASES = "https://cnb.cool/ai.iagent.dev/iagent-install/-/relea
 const MAX_MANIFEST_BYTES = 64 * 1024;
 
 export const PINNED_IAGENT_BRIDGE = {
-  tag: "v0.2.5",
-  manifestSha256: "d5a493c4fca77dea17606619d6ea6550fefd43ea1bb8163d2f129f5619ec0686",
+  tag: "v0.2.8",
+  manifestSha256: "9ef90b19fc91afdfe4bc1402a0ffa93e4f4247b8667447511d059f4b2fc09cec",
   assets: {
-    "darwin-arm64": { size: 10_738_770, sha256: "65cb2d2ae4a03bac9e5b460a35da18dc05571f69187d8c346dd7d9e7a9893a72" },
-    "darwin-amd64": { size: 11_425_680, sha256: "8192616a6e8853b4c1fe01b1f81d9e56c649fe58066eec9e3e2346fb3a6e7cfb" },
-    "windows-amd64": { size: 11_443_712, sha256: "797a4616dd9ebb9e8cdc807e0c1563cfb1df1cb9a8dda7af345f31edd3c81781" },
-    "windows-arm64": { size: 10_521_600, sha256: "fbea3e17f9e7aca2a40fb9df7daa6c59080b34ebd805527d9beac51b060d0202" },
-    "windows-386": { size: 10_887_168, sha256: "230f24c442ab85160df23828af0025c50ab618b1e72349b91822abdb700ffa30" },
-    "linux-amd64": { size: 11_186_360, sha256: "1e2643ba39de82c9f16de78570976c6101d12d487586d2810ed1995778b5d887" },
-    "linux-arm64": { size: 10_551_480, sha256: "8083aa9b1aed47936dda2967695b80358fb003a68bd6f10540c9906f37392fd4" },
+    "darwin-arm64": { size: 10_839_602, sha256: "efc52a5d07fadd5cfc34e56ca872ae6629ca236884417bda4b7b938a5619b6a8" },
+    "darwin-amd64": { size: 11_529_856, sha256: "186106b1f587e29e594729effa7f7e70f0789dd74ad4d77a7b4c2e6f997c0bea" },
+    "windows-amd64": { size: 11_537_408, sha256: "8629a3268223ae8cb778e78754106298cc7e3195455617ff435aada70d9ba974" },
+    "windows-arm64": { size: 10_607_104, sha256: "ace5a1b6265067db0f2bf19dec81224d5b966c2af3f79e7976f8437683a16370" },
+    "windows-386": { size: 10_973_184, sha256: "a1ee93038353ea5c597fea2f3772fa16a100f6d5811a7c6e1fe7616e33674485" },
+    "linux-amd64": { size: 11_288_760, sha256: "c76a87df87dda9b21e8653a69181cc90aecbe56133798058b8a4c6215bf923c3" },
+    "linux-arm64": { size: 10_617_016, sha256: "94aa40824be3efd5516144c5390bb950f1cdd6552e99da0db107f211a89b5641" },
   },
 };
 

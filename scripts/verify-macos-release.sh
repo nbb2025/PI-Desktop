@@ -6,7 +6,6 @@ set -euo pipefail
 
 RELEASE_DIR="${1:-apps/desktop/release}"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-PRODUCT_NAME="PI-Desktop"
 if [[ ! "${APPLE_TEAM_ID:-}" =~ ^[A-Z0-9]{10}$ ]]; then
   echo "error: configure APPLE_TEAM_ID for the release signing identity." >&2
   exit 1
@@ -28,11 +27,11 @@ if [[ ! -d "$RELEASE_DIR" ]]; then
 fi
 
 shopt -s nullglob
-APPS=("$RELEASE_DIR"/mac*/"$PRODUCT_NAME".app)
+APPS=("$RELEASE_DIR"/mac*/*.app)
 DMGS=("$RELEASE_DIR"/*.dmg)
 
 if [[ "${#APPS[@]}" -ne 1 ]]; then
-  echo "error: expected exactly one $PRODUCT_NAME.app under $RELEASE_DIR/mac*/." >&2
+  echo "error: expected exactly one .app bundle under $RELEASE_DIR/mac*/." >&2
   exit 1
 fi
 

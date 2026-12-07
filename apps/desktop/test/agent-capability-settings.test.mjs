@@ -1,5 +1,4 @@
 import {
-  readSettingsSourceSync,
   readPluginsSourceSync,
   readMainSourceSync,
   readMainModuleSync,
@@ -13,10 +12,9 @@ import { fileURLToPath } from "node:url";
 import { loadStyles } from "./helpers/styles.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const srcDir = join(here, "../src");
-const settingsDir = join(srcDir, "components/settings");
 const read = (path) => readFileSync(join(here, path), "utf8");
-const settingsPage = readSettingsSourceSync();
+const agentHub = read("../src/features/settings/pages/AgentHubSettings.tsx");
+const toolsHub = read("../src/features/settings/pages/ToolsHubSettings.tsx");
 const pluginsPage = readPluginsSourceSync();
 const layout = read("../src/components/settings/AgentCapabilityLayout.tsx");
 const skills = read("../src/components/settings/AgentSkillsPage.tsx");
@@ -31,10 +29,10 @@ const styles = await loadStyles();
 
 // Keep this suite source-oriented like the neighboring desktop contracts: it
 // catches IA regressions without requiring an Electron window or a native picker.
-test("agent settings have three independent destinations and extensions have two tabs", () => {
-  assert.match(settingsPage, /tab === "skills" && <AgentSkillsPage \/>/);
-  assert.match(settingsPage, /tab === "mcp" && <AgentMcpPage \/>/);
-  assert.match(settingsPage, /tab === "subagents" && <AgentSubagentsPage \/>/);
+test("Tools and Models host the capability tabs and extensions keep two browse tabs", () => {
+  assert.match(toolsHub, /subtab === "skills"[\s\S]*?<AgentSkillsPage \/>/);
+  assert.match(toolsHub, /subtab === "mcp"[\s\S]*?<AgentMcpPage \/>/);
+  assert.match(agentHub, /subtab === "subagents"[\s\S]*?<AgentSubagentsPage \/>/);
   assert.match(pluginsPage, /type TabId = "installed" \| "market"/);
   assert.doesNotMatch(pluginsPage, /plugins-(?:tab|panel)-(?:mcp|skills|subagents)/);
 });

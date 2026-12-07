@@ -271,8 +271,11 @@ test("Plan approval labels and remembered modes are locale-backed", () => {
   assert.match(chineseSource, /approvalRegion: "目标审批"/);
   assert.match(englishSource, /approveAuto: "Approve \(Auto\)"/);
   assert.match(chineseSource, /approveAuto: "批准（全自动）"/);
-  assert.doesNotMatch(englishSource, /expiresAt:/);
-  assert.doesNotMatch(chineseSource, /expiresAt:/);
+  for (const source of [englishSource, chineseSource]) {
+    const approvals = source.match(/^  (?:plan|goal): \{\n[\s\S]*?^  \},$/gm) ?? [];
+    assert.equal(approvals.length, 2);
+    for (const approval of approvals) assert.doesNotMatch(approval, /expiresAt:/);
+  }
   assert.match(englishSource, /autoWarning: "Auto runs Bash without asking and may change files\."/);
   assert.match(chineseSource, /autoWarning: "自动模式会直接运行 Bash，且可能修改文件。"/);
   assert.doesNotMatch(englishSource, new RegExp(legacyModeKey));

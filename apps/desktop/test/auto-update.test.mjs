@@ -21,6 +21,7 @@ const [
   bannerSource,
   releaseNotesDialogSource,
   settingsSource,
+  systemHubSource,
   appSource,
   stylesSource,
   pkgSource,
@@ -41,6 +42,7 @@ const [
   read("../src/components/UpdateBanner.tsx"),
   read("../src/components/ReleaseNotesDialog.tsx"),
   readSettingsSource(),
+  read("../src/features/settings/pages/SystemHubSettings.tsx"),
   readAppSource(),
   loadStyles(),
   read("../package.json"),
@@ -188,9 +190,9 @@ test("renderer exposes the updates API, banner and settings row", () => {
   assert.match(bannerSource, /className="update-notice"/);
   assert.match(bannerSource, /manualReminder === true/);
   assert.match(bannerSource, /role="progressbar"/);
-  assert.match(settingsSource, /<UpdatesRow[\s\S]*currentVersion=\{version\?\.version\}/);
-  assert.match(settingsSource, /settings=\{settings\}/);
-  assert.match(settingsSource, /saveSettings=\{saveSettings\}/);
+  assert.match(settingsSource, /tab === "system" && \(\s*<SystemHubSettings/);
+  assert.match(systemHubSource, /useAppStore\(\(state\) => state\.version\?\.version\)/);
+  assert.match(systemHubSource, /<UpdatesRow currentVersion=\{version\} settings=\{settings \?\? null\} saveSettings=\{saveSettings\}/);
   assert.match(settingsSource, /update-settings-notes/);
   assert.match(settingsSource, /updates\.whatsNew/);
   assert.match(settingsSource, /updates\.releaseNotes/);

@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const esEntries: ChangelogEntry[] = [
   {
+    version: "0.26.0",
+    date: "2026-12-08",
+    highlights: [
+      "Gestiona la seguridad de tu cuenta de iAgent y consulta el uso y la facturación en Ajustes.",
+      "Encuentra los controles de modelos, herramientas, apariencia y sistema en secciones específicas de Ajustes.",
+      "Responde a las solicitudes de aprobación de subagentes remotos desde el turno que inició el trabajo, incluso cuando ese turno haya terminado.",
+    ],
+  },
+  {
     version: "0.25.0",
     date: "2026-12-03",
     highlights: [

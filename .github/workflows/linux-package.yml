@@ -2,6 +2,7 @@ name: Linux package validation
 
 on:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -44,16 +45,38 @@ jobs:
           wait "$host_build_pid"
           trap - EXIT
 
+      - name: Install RPM packaging and inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y cpio rpm
+
+      - name: Fetch and verify pinned iAgent bridge companion
+        run: |
+          set -euo pipefail
+          bridge_artifacts="$RUNNER_TEMP/iagent-bridge-artifacts"
+          node scripts/prepare-iagent-bridge.mjs --fetch-pinned "$bridge_artifacts" --arch x64
+          source_tag="$(node -p 'require(process.argv[1]).tag' "$bridge_artifacts/iagent-bridge-manifest.json")"
+          printf 'PI_DESKTOP_IAGENT_BRIDGE_ARTIFACTS=%s\nPI_DESKTOP_IAGENT_BRIDGE_SOURCE_TAG=%s\n' "$bridge_artifacts" "$source_tag" >> "$GITHUB_ENV"
+
       - name: Build Linux packages
-        run: pnpm --filter @pi-desktop/desktop run dist:linux -- --x64
+        run: pnpm --filter @pi-desktop/desktop run dist:linux --x64
 
       - name: Verify Linux host glibc floor
         run: node scripts/check-linux-host-glibc.mjs target/release/pi-desktop-host-core
 
-      - name: Install RPM inspection tools
+      - name: Verify Debian package
         run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y cpio rpm
+          set -euo pipefail
+          mapfile -t packages < <(find apps/desktop/release -maxdepth 1 -type f -name '*.deb' -print)
+          test "${#packages[@]}" -eq 1
+          test "$(dpkg-deb -f "${packages[0]}" Architecture)" = amd64
+          product="$(node -p "require('./apps/desktop/package.json').build.productName")"
+          deb_file_list=$(mktemp)
+          dpkg-deb --fsys-tarfile "${packages[0]}" | tar -tf - > "$deb_file_list"
+          grep -Fx "./opt/$product/resources/app.asar" "$deb_file_list"
+          grep -Fx "./opt/$product/resources/bin/pi-desktop-host-core" "$deb_file_list"
+          grep -Fx "./opt/$product/resources/iagent-bridge/linux-amd64/iagent-bridge-linux-amd64" "$deb_file_list"
+          grep -Fx './usr/share/applications/pi-desktop.desktop' "$deb_file_list"
 
       - name: Verify RPM package
         run: |
@@ -68,8 +91,10 @@ jobs:
             echo 'RPM must not ship global build-id links for bundled Electron binaries'
             exit 1
           fi
-          grep -Fx '/opt/PI-Desktop/resources/app.asar' "$rpm_file_list" >/dev/null
-          grep -Fx '/opt/PI-Desktop/resources/bin/pi-desktop-host-core' "$rpm_file_list" >/dev/null
+          product="$(node -p "require('./apps/desktop/package.json').build.productName")"
+          grep -Fx "/opt/$product/resources/app.asar" "$rpm_file_list"
+          grep -Fx "/opt/$product/resources/bin/pi-desktop-host-core" "$rpm_file_list"
+          grep -Fx "/opt/$product/resources/iagent-bridge/linux-amd64/iagent-bridge-linux-amd64" "$rpm_file_list"
           grep -Fx '/usr/share/applications/pi-desktop.desktop' "$rpm_file_list" >/dev/null
           grep -Fx '/usr/share/icons/hicolor/512x512/apps/pi-desktop.png' "$rpm_file_list" >/dev/null
 

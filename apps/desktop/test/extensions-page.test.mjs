@@ -146,10 +146,9 @@ test("the client hides development-only demo plugins from marketplace results", 
   assert.match(pageSrc, /answer\.plugins\.filter\(isClientVisibleMarketPlugin\)/);
 });
 
-test("Settings exposes three independent Agent capability destinations", () => {
-  assert.match(settingsPageSrc, /tab === "skills" && <AgentSkillsPage \/>/);
-  assert.match(settingsPageSrc, /tab === "mcp" && <AgentMcpPage \/>/);
-  assert.match(settingsPageSrc, /tab === "subagents" && <AgentSubagentsPage \/>/);
+test("Settings routes capability controls through Tools and Models", () => {
+  assert.match(settingsPageSrc, /tab === "tools" && \(\s*<ToolsHubSettings/);
+  assert.match(settingsPageSrc, /tab === "agent" && \(\s*<AgentHubSettings/);
   assert.match(settingsComponents.get("AgentCapabilityLayout.tsx"), /AgentCapabilityPage/);
   assert.match(settingsComponents.get("AgentCapabilityLayout.tsx"), /agent-capability-list/);
   for (const name of ["AgentSkillsPage.tsx", "AgentMcpPage.tsx"]) {

@@ -105,16 +105,18 @@ test("release artifacts bypass redundant Actions compression", () => {
   );
 });
 
-test("manual Linux package validation covers the RPM desktop identity", () => {
+test("tagged releases reuse Linux package validation before publishing", () => {
   assert.match(linuxPackageWorkflowSource, /^on:\s*\n\s+workflow_dispatch:/m);
+  assert.match(linuxPackageWorkflowSource, /^  workflow_call:/m);
+  assert.match(releaseWorkflowSource, /^  linux:\n[\s\S]*?uses: \.\/\.github\/workflows\/linux-package\.yml/m);
   assert.match(linuxPackageWorkflowSource, /runs-on: ubuntu-22\.04/);
   assert.match(
     linuxPackageWorkflowSource,
-    /run: pnpm --filter @pi-desktop\/desktop run dist:linux -- --x64/,
+    /run: pnpm --filter @pi-desktop\/desktop run dist:linux --x64/,
   );
   assert.match(
     linuxPackageWorkflowSource,
-    /name: Install RPM inspection tools[\s\S]*apt-get install[\s\S]*cpio rpm/,
+    /name: Install RPM packaging and inspection tools[\s\S]*apt-get install[\s\S]*cpio rpm/,
   );
   assert.match(
     linuxPackageWorkflowSource,
@@ -221,7 +223,7 @@ test("macOS Developer ID signing retains the notarization and watchdog requireme
 
   const publishJob = releaseWorkflowSource.match(/^  publish:\n[\s\S]*$/m)?.[0];
   assert.ok(publishJob, "release publish job is missing");
-  assert.match(publishJob, /needs: \[configuration, build\]/);
+  assert.match(publishJob, /needs: \[configuration, build, linux\]/);
   assert.match(
     publishJob,
     /name: Prepare release notes and installer checksums\s+env:\s+MACOS_SIGN_RELEASE: \$\{\{ needs\.configuration\.outputs\.macos_signed \}\}\s+run: node scripts\/write-desktop-release-notes\.mjs/,

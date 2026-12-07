@@ -37,7 +37,7 @@ Local-first · Model-agnostic · Plugin-powered · macOS / Windows / Linux
 
 </div>
 
-> **Current release line: 0.25.x.**
+> **Current release line: 0.26.x.**
 
 ---
 

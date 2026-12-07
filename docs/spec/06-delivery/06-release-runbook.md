@@ -210,7 +210,9 @@ GitHub Releases API and download the complete NSIS executable. Native voice libr
 macOS publishes `PI-Desktop-<version>-arm64.dmg` for Apple Silicon and
 `PI-Desktop-<version>-x64.dmg` for Intel. Each native job builds its matching
 Rust target and verifies that the Electron framework, app executable and
-Rust host each have only the advertised architecture. The workflow selects
+Rust host each have only the advertised architecture. The bundle displays
+`iAgent` and keeps the `PI-Desktop.app` path and `PI-Desktop` executable for
+in-place upgrades. The workflow selects
 Developer ID signing when all five repository secrets are available and
 rejects incomplete configurations. A tag with all five absent produces two
 ad-hoc-signed DMGs for manual installation. The generated Release Notes for
@@ -251,9 +253,11 @@ versioned names and writes a SHA-512 entry per installer into a hidden comment
 in the GitHub Release description. Windows checks the checksum during download.
 Windows users on v0.24.0 upgrade by downloading the installer once.
 
-Linux packages are available through local or manually dispatched validation
-builds. Automated SSH bootstrap requires a separately supplied matching release
-archive. Configured remote hosts can still be connected directly.
+The Release workflow also runs the Ubuntu 22.04 Linux x64 package validation
+before publishing the installers. The RPM is available as an Actions artifact,
+and the validation workflow can also be dispatched manually. Automated SSH
+bootstrap requires a separately supplied matching release archive. Configured
+remote hosts can still be connected directly.
 
 ### 4.4 Release and feedback URLs
 

@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const enEntries: ChangelogEntry[] = [
   {
+    version: "0.26.0",
+    date: "2026-12-08",
+    highlights: [
+      "Manage iAgent account security, view usage, and check billing in Settings.",
+      "Find model, tool, appearance, and system controls in dedicated sections in Settings.",
+      "Respond to remote subagent approvals from the turn that started the work, even after that turn ends.",
+    ],
+  },
+  {
     version: "0.25.0",
     date: "2026-12-03",
     highlights: [

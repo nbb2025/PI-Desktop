@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const zhCNEntries: ChangelogEntry[] = [
   {
+    version: "0.26.0",
+    date: "2026-12-08",
+    highlights: [
+      "在设置中管理 iAgent 账户安全，查看用量和账单。",
+      "模型、工具、外观和系统选项现在各有独立的设置页面。",
+      "即使发起任务的轮次已结束，也可以在该轮次中处理远程子代理的审批请求。",
+    ],
+  },
+  {
     version: "0.25.0",
     date: "2026-12-03",
     highlights: [

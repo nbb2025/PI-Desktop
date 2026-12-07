@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const trEntries: ChangelogEntry[] = [
   {
+    version: "0.26.0",
+    date: "2026-12-08",
+    highlights: [
+      "Ayarlar'dan iAgent hesap güvenliğini yönetin, kullanımı ve faturaları görüntüleyin.",
+      "Model, araç, görünüm ve sistem seçeneklerini Ayarlar'daki ayrı bölümlerde bulun.",
+      "Uzak alt ajanların onay isteklerine, işin başlatıldığı sohbet turu bittikten sonra da o turdan yanıt verin.",
+    ],
+  },
+  {
     version: "0.25.0",
     date: "2026-12-03",
     highlights: [
