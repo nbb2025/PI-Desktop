@@ -16,6 +16,8 @@ import { AboutSettings } from "./pages/AboutSettings";
 import { AgentBehaviorSettings } from "./pages/AgentBehaviorSettings";
 import { AppearanceSettings } from "./pages/AppearanceSettings";
 import { ConversationSettings } from "./pages/ConversationSettings";
+import { IagentAccountSettings } from "./pages/IagentAccountSettings";
+import { IagentBillingSettings } from "./pages/IagentBillingSettings";
 import { SystemSettings } from "./pages/SystemSettings";
 import { ModesSettingsPage } from "../modes/ModesSettingsPage";
 import { useSettingsPersistence } from "./useSettingsPersistence";
@@ -71,6 +73,10 @@ export function SettingsDestinationContent({
           ) : null}
         </div>
       ) : null}
+
+      {tab === "account" && <IagentAccountSettings />}
+
+      {tab === "billing" && <IagentBillingSettings />}
 
       {tab === "appearance" && settings && (
         <AppearanceSettings

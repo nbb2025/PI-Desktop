@@ -25,6 +25,7 @@ destination, chat as the home surface, tools and permissions inline.
 |   Recent rows ↕  |                                | ◫ | App.tsx  ⌄ × |
 |  Projects      + |                                | > |              |
 |   Project A      |                                | ◎ | Active       |
+| Account  $12.50  |                                |                  |
 | ⚙ Settings  v0.x |  Floating composer (chat)      |   | resource     |
 +------------------+--------------------------------+------------------+
 ```
@@ -35,10 +36,11 @@ destination, chat as the home surface, tools and permissions inline.
   action. Above the lists, three labelled primary rows: **New task**,
   **Scheduled** (hidden while scheduled tasks are disabled) and **Plugin
   market** (opens the Extensions page on its Market tab; activating it again
-  while Extensions is active performs one Back step). The footer holds only a
-  labelled **Settings** entry (opens the Settings dialog) on the left and the
-  version/update chip on the right. The sidebar has no notification entry
-  (issue #2431). Every module except Settings can be hidden from Settings →
+  while Extensions is active performs one Back step). The footer shows the
+  iAgent account and live balance above the **Settings** and version/update
+  controls. The account or sign-in action opens **Account & Security** and the
+  balance opens **Usage & Billing**. The sidebar has no notification entry
+  (issue #2431). Optional modules can be hidden from Settings →
   Appearance → Sidebar modules (`AppSettings.sidebarModules`; all shown by
   default). Hiding Pinned sessions returns pins to their own lists; hiding
   Projects lets the Sessions list take the freed height. Each retained

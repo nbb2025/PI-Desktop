@@ -158,7 +158,8 @@ test("a destination id retired by the D684 split still opens a page", () => {
   assert.equal(resolveSettingsTab("general"), "appearance");
   assert.equal(resolveSettingsTab("ai"), "behavior");
   assert.equal(resolveSettingsTab("nonsense"), DEFAULT_SETTINGS_TAB);
-  assert.equal(DEFAULT_SETTINGS_TAB, SETTINGS_NAV[0].id);
+  assert.equal(DEFAULT_SETTINGS_TAB, "appearance");
+  assert.ok(SETTINGS_NAV.some(({ id }) => id === DEFAULT_SETTINGS_TAB));
   // An id the index still owns is returned unchanged, including a
   // developer-gated one: visibility is decided separately.
   for (const entry of SETTINGS_NAV) {

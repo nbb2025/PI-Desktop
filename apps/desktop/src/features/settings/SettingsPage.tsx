@@ -15,6 +15,7 @@ import {
 } from "../../lib/settings-search";
 import { pluginViewIcon } from "../../lib/plugin-view-icons";
 import {
+  IconActivity,
   IconArchive,
   IconBookOpen,
   IconBot,
@@ -26,6 +27,7 @@ import {
   IconMonitor,
   IconPalette,
   IconSearch,
+  IconShield,
   IconServer,
   IconSliders,
   IconSparkles,
@@ -141,9 +143,9 @@ export function SettingsPage() {
       const titles = document.querySelectorAll<HTMLElement>(
         ".settings-content .settings-row-title, .settings-content .settings-card-heading, .settings-content .about-update-title",
       );
-      const match = [...titles].find(
-        (node) => node.textContent?.trim() === target,
-      );
+      const named = [...(contentRef.current?.querySelectorAll<HTMLElement>("[data-settings-anchor]") ?? [])]
+        .find((node) => node.dataset.settingsAnchor === settingsAnchor);
+      const match = named ?? [...titles].find((node) => node.textContent?.trim() === target);
       if (match) {
         const row =
           match.closest<HTMLElement>(".settings-row") ??
@@ -178,6 +180,8 @@ export function SettingsPage() {
   const navItems: NavItem[] = useMemo(() => {
     const iconFor: Record<SettingsTab, ReactNode> = {
       // Semantic Lucide glyphs for the settings destinations.
+      account: <IconShield size={14} />,
+      billing: <IconActivity size={14} />,
       appearance: <IconPalette size={14} />,
       chat: <IconChat size={14} />,
       shortcuts: <IconKeyboard size={14} />,

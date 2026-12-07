@@ -2639,3 +2639,23 @@ Image-model marking explains chat/default-menu exclusion and distinguishes gener
 - **Acceptance:** Offline runtime/contract and isolated process validation.
 - **Milestone:** Maintenance.
 - **Status:** Candidate validation recorded in `docs/project/pi-180-adoption.md`.
+
+## E2E-1176 — iAgent account, billing and provider setup
+
+- Open Account & Security from the sidebar with a signed-out IPC fixture.
+  Sign in through the authenticator prompt, recover from an expired
+  challenge, and verify the sidebar balance.
+- Create and cancel fixture recharge orders, confirm one through polling,
+  and redeem a code. Verify the sidebar balance and that payment polling
+  stops when the account destination closes.
+- Enable TOTP through email verification, check the QR and manual key, then
+  disable TOTP with password re-verification.
+- Open Usage & Billing from the sidebar balance, switch the trend to hourly
+  data, inspect the chart by keyboard, and page through usage and orders.
+  Verify that unsafe payment links never open in the browser.
+- Verify Models starts with advanced providers collapsed while signed in,
+  expanded while signed out, and expanded while provider setup is open.
+- Automated with `apps/desktop/test/iagent-settings-user-path.test.mjs` in an
+  isolated Electron window with mocked account IPC, no network or live payment.
+  Covers A, B and Security in the M6+ desktop increment.
+  [Settings information architecture](../../04-ux/06-settings-ia.md)

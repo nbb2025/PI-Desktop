@@ -55,21 +55,24 @@ the page underneath keeps its state.
   destination is never the landing place for whatever did not fit elsewhere,
   and a subject that belongs to none of them is a missing destination rather
   than an extra card on an unrelated page:
-  1. **Appearance / 外观** — Lucide `Palette` (theme, language, type, chrome)
-  2. **Conversation / 对话** — Lucide `MessageSquare` (transcript presentation and composer input)
-  3. **Shortcuts / 快捷键** — Lucide `Keyboard` (keyboard shortcuts)
-  4. **Voice / 语音** — Lucide `Mic` (Live Voice enablement and provider bindings)
-  5. **Behavior / 行为** — Lucide `SlidersHorizontal` (session defaults, execution, computer use)
-  6. **Models / 模型** — Lucide `Bot` (providers and default model)
-  7. **Instructions / 指令** — Lucide `FileText` (global and project instruction files)
-  8. **Skills / 技能** — Lucide `BookOpen` (reusable agent instructions)
-  9. **MCP** — Lucide `Server` (agent connections)
-  10. **Subagents / 子智能体** — Lucide `Sparkles` (built-in and personal parallel agents)
-  11. **Projects / 项目** — Lucide `Archive` (durable project index)
-  12. **System / 系统** — Lucide `Monitor` (network, storage, power, window close behavior)
-  13. **Cloud sync / 云同步** — Lucide `CloudDownload` (encrypted portable configuration backup and bidirectional sync; Experimental, all builds)
-  14. **Remote Hosts / 远程主机** — Lucide `Globe` (experimental SSH hosts, sessions, and explicit model copy)
-  15. **Info / 信息** — Lucide `Info` (versions, logs, updates, developer)
+  1. **Account & Security / 账户与安全** — Lucide `Shield` (iAgent sign-in, security and account controls)
+  2. **Usage & Billing / 用量与账单** — Lucide `Activity` (iAgent usage and recharge history)
+  3. **Appearance / 外观** — Lucide `Palette` (theme, language, type, chrome)
+  4. **Conversation / 对话** — Lucide `MessageSquare` (transcript presentation and composer input)
+  5. **Shortcuts / 快捷键** — Lucide `Keyboard` (keyboard shortcuts)
+  6. **Voice / 语音** — Lucide `Mic` (Live Voice enablement and provider bindings)
+  7. **Behavior / 行为** — Lucide `SlidersHorizontal` (session defaults, execution, computer use)
+  8. **Models / 模型** — Lucide `Bot` (providers and default model)
+  9. **Instructions / 指令** — Lucide `FileText` (global and project instruction files)
+  10. **Skills / 技能** — Lucide `BookOpen` (reusable agent instructions)
+  11. **MCP** — Lucide `Server` (agent connections)
+  12. **Subagents / 子智能体** — Lucide `Sparkles` (built-in and personal parallel agents)
+  13. **Modes** — Lucide `Workflow` (conversation modes)
+  14. **Projects / 项目** — Lucide `Archive` (durable project index)
+  15. **System / 系统** — Lucide `Monitor` (network, storage, power, window close behavior)
+  16. **Cloud sync / 云同步** — Lucide `CloudDownload` (encrypted portable configuration backup and bidirectional sync; Experimental, all builds)
+  17. **Remote Hosts / 远程主机** — Lucide `Globe` (experimental SSH hosts, sessions, and explicit model copy)
+  18. **Info / 信息** — Lucide `Info` (versions, logs, updates, developer)
   Rail icons are decorative (`aria-hidden` via the SVG default) and stay
   monochrome with the rail label, except on the selected row, where the glyph
   takes the accent alongside the row's accent-tinted pill; do not reuse
@@ -81,9 +84,10 @@ the page underneath keeps its state.
   instead of an empty content pane. Neither id appears in the directory or in
   search results.
 - The directory remains a flat searchable list in the same exact order. For
-  scanability, the destinations are shown in four titled visual clusters:
+  scanability, the rail begins with the `iAgent` group (Account & Security,
+  Usage & Billing). The remaining groups are
   `Preferences` / `偏好` (Appearance, Conversation, Shortcuts, Voice),
-  `Agent` / `智能体` (Behavior, Models, Instructions, Skills, MCP, Subagents),
+  `Agent` / `智能体` (Behavior, Models, Instructions, Skills, MCP, Subagents, Modes),
   `Workspace` / `工作区` (Projects), and `System` / `系统` (System, Cloud sync,
   Remote Hosts, Info; Cloud sync and Remote Hosts are Experimental destinations
   available in all builds). Headings are muted, non-interactive labels at the
@@ -133,6 +137,40 @@ the page underneath keeps its state.
   fixed rail and pane gutters, and resizes continuously with the window.
 
 ## 2. Section contents
+
+### Account & Security (`account` tab)
+
+- Sign in with email and password. Accounts with two-factor authentication
+  complete sign-in with a six-digit authenticator code. An expired challenge
+  returns to credential entry. Registration opens the iAgent website.
+- The signed-in page shows the available and frozen balance, catalog sync
+  status, and shortcuts to Recharge and Usage. The footer and both iAgent
+  destinations subscribe to the same account status, including balance
+  changes from payments and redemption.
+- Recharge offers eligible preset amounts and custom entry with the
+  available payment methods and their fees and promotions. A pending order
+  shows its QR code when supplied, a browser action for a validated HTTPS
+  payment URL, and cancellation. Desktop checks the pending order every
+  three seconds while the panel is open. Redeem applies a code to the account
+  and shows the credited balance when returned.
+- Two-factor settings appear when the account supports the feature. Enabling
+  or disabling requires email or password verification. Email code sending
+  has a 60-second cooldown. Enabling then presents a local setup QR, a
+  copyable manual key and a six-digit authenticator code entry.
+- Remote access, device status and iAgent image model selection live here.
+
+### Usage & Billing (`billing` tab)
+
+- The signed-out view links to Account & Security. Signed-in users see their
+  balance, today’s and lifetime spend and request counts, today’s and total
+  tokens, and average latency.
+- The usage trend shows the most recent 24 hours or 7 or 30 calendar days.
+  Each plotted bucket exposes its date and cost through pointer and keyboard
+  interaction. Model costs are sorted by actual cost and show the share of
+  cost, request count and token count. With the hourly trend, the model
+  totals carry the calendar dates covered by the server snapshot.
+- Usage logs and recharge orders each paginate 15 rows. Pending orders offer
+  cancellation and can open validated HTTPS payment links.
 
 ### Appearance
 
@@ -568,10 +606,13 @@ a usage tab.
     override is folded into it when the map is read (D438, D439)
 
 ### Model configuration (`agent` tab)
-- The model configuration page groups its sections in this order: **AI
-  services** (including model-catalog status and refresh), **Jev**, then the
-  image-generation model selector. The sections use one consistent vertical
-  spacing rhythm.
+- The model configuration page starts with the iAgent account and catalog
+  summary and links to Account & Security. The advanced disclosure contains
+  AI services, provider setup, imports, OAuth accounts, model-catalog status
+  and Jev. It starts collapsed for connected iAgent accounts and starts
+  expanded for signed-out or expired accounts. Opening provider setup or
+  navigating to an indexed provider row expands the disclosure. The custom
+  image-generation selector follows it.
 - **Defaults** card: a compact settings row shows the provider name and exact
   model ID beneath the Default model label. A quiet Change action opens the
   picker without duplicating the current value. The picker groups model-level
@@ -1109,15 +1150,14 @@ system while preserving their different data ownership:
 1. Opening Settings shows a modal dialog over the current page; the app
    sidebar and page stay mounted underneath and keep their state
 2. Rail shows the search pill at the top, no footer action, and exactly
-   Appearance / 外观,
-   Conversation / 对话, Shortcuts / 快捷键, Voice / 语音, Behavior / 行为,
-   Models / 模型, Instructions / 指令, Skills / 技能, MCP, Subagents / 子智能体,
-   Projects / 项目, System / 系统, Cloud sync / 云同步 and Remote Hosts /
-   远程主机 (both Experimental, all builds), and Info / 信息 in that order. The
-   rows are grouped under Preferences / 偏好, Agent / 智能体,
-   Workspace / 工作区, and System / 系统. There is no Usage / 用量 destination,
-   and no General or AI destination: those ids resolve to Appearance and
-   Behavior without appearing in the rail or in search results.
+   Account & Security / 账户与安全, Usage & Billing / 用量与账单,
+   Appearance / 外观, Conversation / 对话, Shortcuts / 快捷键, Voice / 语音,
+   Behavior / 行为, Models / 模型, Instructions / 指令, Skills / 技能, MCP,
+   Subagents / 子智能体, Modes, Projects / 项目, System / 系统, Cloud sync /
+   云同步 and Remote Hosts / 远程主机 (both Experimental, all builds), and
+   Info / 信息 in that order. The rail groups are iAgent, Preferences / 偏好,
+   Agent / 智能体, Workspace / 工作区, and System / 系统. Legacy General
+   and AI ids resolve to Appearance and Behavior.
 3. Appearance is its own destination; the network, storage, power and
    close-behavior cards it used to share a page with are on System
 4. Providers is part of Models and has no standalone rail destination
@@ -1131,8 +1171,8 @@ system while preserving their different data ownership:
    every core group under Extensions. Each destination is a renderer-composited
    sandboxed surface: it preserves the existing Settings rail, titlebar,
    Windows/Linux minimize/maximize controls, native drag/resize regions, and
-   content geometry. Token
-   usage lives in plugin `pi.token-insights`, not Settings.
+   content geometry. The `pi.token-insights` plugin shows local token usage.
+   Usage & Billing shows hosted iAgent usage.
 7. Provider secrets never display raw key values
 8. Model configuration shows compact Defaults, separate vendor accounts, the
    account edit/add dialogs, and AI service cards rather than a dense always-on

@@ -148,14 +148,14 @@ function mapUsageLog(value: unknown): IagentUsageLog {
   };
 }
 
-function mapMethod(id: string, value: unknown): IagentPaymentMethodLimit {
+function mapMethod(id: string, value: unknown, globalFeeRate?: number): IagentPaymentMethodLimit {
   const data = object(value);
   return {
     id,
     currency: optional(data.currency, string) || "CNY",
     singleMin: number(data.single_min),
     singleMax: number(data.single_max),
-    feeRate: number(data.fee_rate),
+    feeRate: globalFeeRate ?? optional(data.fee_rate, number) ?? 0,
     available: optional(data.available, boolean) ?? true,
     dailyLimit: optional(data.daily_limit, number),
     dailyRemaining: optional(data.daily_remaining, number),
@@ -165,11 +165,12 @@ function mapMethod(id: string, value: unknown): IagentPaymentMethodLimit {
 function mapCheckout(data: JsonObject): IagentBillingCheckout {
   const globalMin = number(data.global_min ?? data.min_amount);
   const globalMax = number(data.global_max ?? data.max_amount);
+  const globalFeeRate = optional(data.recharge_fee_rate, number);
   const methods = isObject(data.methods)
-    ? Object.entries(data.methods).map(([id, method]) => mapMethod(id, method))
+    ? Object.entries(data.methods).map(([id, method]) => mapMethod(id, method, globalFeeRate))
     : Array.from(new Set(list(data.enabled_payment_types ?? [], string)), (id) => ({
       id, currency: "CNY", singleMin: globalMin, singleMax: globalMax,
-      feeRate: optional(data.recharge_fee_rate, number) ?? 0, available: true,
+      feeRate: globalFeeRate ?? 0, available: true,
     }));
   return {
     enabled: optional(data.enabled, boolean) !== false && optional(data.payment_enabled, boolean) !== false,
@@ -335,6 +336,11 @@ export function createIagentAccountServices(account: IagentAccount, options: {
     }
   }
 
+  async function refreshIfPaid(session: IagentSession, order: IagentPaymentOrder) {
+    if (["paid", "completed", "success"].includes(order.status.trim().toLowerCase())) await refreshProfile(session);
+    return order;
+  }
+
   async function setTotp(session: IagentSession, enabled: boolean, input: JsonObject) {
     const state = stateFor(session);
     const mutation = state.totpMutation.then(async () => {
@@ -420,15 +426,15 @@ export function createIagentAccountServices(account: IagentAccount, options: {
       const { amount, paymentMethod } = inputObject(input);
       if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) invalidInput("payment amount");
       const method = trimmedInput(paymentMethod, 128, "payment method");
-      return mapOrder(await request(session, "/api/v1/payment/orders", {
+      const order = mapOrder(await request(session, "/api/v1/payment/orders", {
         amount, payment_type: method, order_type: "balance", payment_source: "hosted_redirect", is_mobile: false,
         return_url: `${IAGENT_ORIGIN}/payment/result`,
       }, randomUUID()));
+      return refreshIfPaid(session, order);
     }),
     billingOrderStatus: (id: unknown) => withSession(async (session) => {
       const order = mapOrder(await request(session, orderPath(id)));
-      if (["paid", "completed"].includes(order.status.toLowerCase())) await refreshProfile(session);
-      return order;
+      return refreshIfPaid(session, order);
     }),
     billingCancelOrder: (id: unknown) => withSession(async (session) => {
       const { message } = await request(session, `${orderPath(id)}/cancel`, {});

@@ -7,7 +7,7 @@
  * vendor-account editor and `deleteOauthAccount`, never the provider CRUD.
  *
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   isImageOnlyChatModel,
@@ -19,10 +19,15 @@ import {
 } from "@pi-desktop/shared";
 import { useAppStore } from "../../stores/app-store";
 import { api } from "../../lib/api";
+import { BYOK_SETTINGS_KEYWORDS } from "../../lib/settings-search";
+import { connectedIagentAccount } from "../../features/iagent/iagent-format";
+import { useIagentStatus } from "../../features/iagent/useIagentStatus";
 import { useRowBusy } from "../../hooks/use-row-busy";
 import { Button } from "../ui";
 import {
+  IconChevronDown,
   IconConfig,
+  IconKey,
   IconPlus,
   IconServer,
 } from "../icons";
@@ -130,6 +135,12 @@ export function ModelConfigPage() {
   const [refreshingCatalog, setRefreshingCatalog] = useState(false);
   const [catalogStatus, setCatalogStatus] = useState<CatalogStatus | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const { status: iagentStatus, loading: iagentLoading } = useIagentStatus();
+  const iagentAccount = connectedIagentAccount(iagentStatus);
+  const byokId = useId();
+  const [byokPreference, setByokPreference] = useState<boolean>();
+  const settingsAnchor = useAppStore((state) => state.settingsAnchor);
+  const byokAnchor = Boolean(settingsAnchor && BYOK_SETTINGS_KEYWORDS.includes(settingsAnchor));
   const {
     vendors,
     accountFor,
@@ -143,6 +154,12 @@ export function ModelConfigPage() {
     saveAccount,
   } = useVendorAccounts();
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
+  const editingByok = setupFor !== null || editingAccountId !== null || login !== null;
+  const byokOpen = editingByok || byokAnchor || (byokPreference ?? (!iagentLoading && !iagentAccount));
+
+  useEffect(() => {
+    if (byokAnchor) setByokPreference(true);
+  }, [byokAnchor]);
 
   useEffect(() => {
     void (async () => {
@@ -455,136 +472,146 @@ export function ModelConfigPage() {
   return (
     <div className="settings-stack model-config-page">
       <IagentAccountCard />
-      <section className="settings-card-block">
-        <div className="model-config-section-head">
-          <div className="settings-card-heading-line">
-            <h3 className="settings-card-heading">{t("settings.providers")}</h3>
-            {editableProviders.length > 0 ? (
-              <span className="provider-section-count">{editableProviders.length}</span>
-            ) : null}
-          </div>
-          <div className="provider-section-head-actions">
-            <ImportToggleButton
-              open={importOpen}
-              controls="model-config-import-panel"
-              label={t("settings.importTitle")}
-              onClick={() => setImportOpen((current) => !current)}
-            />
+      <section className="iagent-byok settings-panel">
+        <Button type="button" variant="ghost" className="iagent-byok-toggle"
+          aria-expanded={byokOpen} aria-controls={byokId} onClick={() => setByokPreference(!byokOpen)}>
+          <IconKey size={15} />
+          <span className="settings-card-heading">{t("settings.iagent.byok")}</span>
+          <IconChevronDown size={15} className="iagent-byok-chevron" />
+        </Button>
+        <div id={byokId} className="iagent-byok-body settings-stack" hidden={!byokOpen}>
+          <section className="settings-card-block">
+            <div className="model-config-section-head">
+              <div className="settings-card-heading-line">
+                <h3 className="settings-card-heading">{t("settings.providers")}</h3>
+                {editableProviders.length > 0 ? (
+                  <span className="provider-section-count">{editableProviders.length}</span>
+                ) : null}
+              </div>
+              <div className="provider-section-head-actions">
+                <ImportToggleButton
+                  open={importOpen}
+                  controls="model-config-import-panel"
+                  label={t("settings.importTitle")}
+                  onClick={() => setImportOpen((current) => !current)}
+                />
+                <Button
+                  variant="primary"
+                  className="model-provider-add"
+                  onClick={() => setSetupFor("")}
+                >
+                  <span className="model-config-btn-inner">
+                    <IconPlus size={14} />
+                    <span>{t("settings.addProvider")}</span>
+                  </span>
+                </Button>
+              </div>
+            </div>
+
+            <div
+              id="model-config-import-panel"
+              className="import-inline-workbench"
+              hidden={!importOpen}
+            >
+              <ModelConfigImportPanel />
+            </div>
+
+            <div className="settings-panel model-provider-panel">
+              {editableProviders.length === 0 ? (
+                <div className="model-provider-empty">
+                  <div className="model-provider-empty-icon" aria-hidden>
+                    <IconServer size={18} />
+                  </div>
+                  <div className="model-provider-empty-title">{t("settings.noProviders")}</div>
+                  <div className="model-provider-empty-desc">{t("settings.noProvidersDesc")}</div>
+                  <Button variant="primary" onClick={() => setSetupFor("")}>
+                    <span className="model-config-btn-inner">
+                      <IconPlus size={14} />
+                      <span>{t("settings.addProvider")}</span>
+                    </span>
+                  </Button>
+                </div>
+              ) : (
+                <ServiceList
+                  providers={editableProviders}
+                  accountFor={accountFor}
+                  busy={
+                    setupFor !== null ||
+                    editingAccountId !== null ||
+                    busyAccountId !== null ||
+                    savingAccount ||
+                    login !== null
+                  }
+                  isRowBusy={(id) => rowBusy.isBusy(id) || busyAccountId === id}
+                  isTesting={testingRows.isBusy}
+                  onEdit={(provider) =>
+                    serviceRowKind(provider) === "account"
+                      ? setEditingAccountId(provider.id)
+                      : setSetupFor(provider.id)
+                  }
+                  onTest={(provider) => void testProvider(provider)}
+                  onCopy={(provider) => {
+                    setCopyDraft(
+                      copyProviderConfiguration(
+                        provider,
+                        t("settings.copyProviderName", { name: provider.name }),
+                      ),
+                    );
+                    setSetupFor("");
+                  }}
+                  onToggleEnabled={(provider) => void toggleEnabled(provider)}
+                  onRemove={(provider) =>
+                    void (serviceRowKind(provider) === "account"
+                      ? removeAccount(provider)
+                      : removeProvider(provider))
+                  }
+                  onSaveKey={saveProviderKey}
+                />
+              )}
+            </div>
+          </section>
+
+          <div className="model-catalog-status">
+            <span className="model-catalog-status-text">
+              {catalogStatus
+                ? t("settings.catalogStatusLine", {
+                    source: catalogSourceLabel,
+                    models: catalogStatus.modelCount,
+                    fetchedAt: catalogStatus.fetchedAt
+                      ? new Date(catalogStatus.fetchedAt).toLocaleString(
+                          i18n.resolvedLanguage ?? i18n.language,
+                        )
+                      : t("settings.catalogNeverFetched"),
+                  })
+                : t("settings.catalogStatusUnknown")}
+            </span>
             <Button
-              variant="primary"
-              className="model-provider-add"
-              onClick={() => setSetupFor("")}
+              variant="ghost"
+              size="sm"
+              disabled={refreshingCatalog}
+              onClick={() => void refreshCatalog()}
             >
               <span className="model-config-btn-inner">
-                <IconPlus size={14} />
-                <span>{t("settings.addProvider")}</span>
+                <IconConfig size={13} />
+                <span>
+                  {refreshingCatalog
+                    ? t("settings.refreshingModelCatalog")
+                    : t("settings.refreshModelCatalog")}
+                </span>
               </span>
             </Button>
           </div>
-        </div>
 
-        <div
-          id="model-config-import-panel"
-          className="import-inline-workbench"
-          hidden={!importOpen}
-        >
-          <ModelConfigImportPanel />
-        </div>
-
-        <div className="settings-panel model-provider-panel">
-          {editableProviders.length === 0 ? (
-            <div className="model-provider-empty">
-              <div className="model-provider-empty-icon" aria-hidden>
-                <IconServer size={18} />
-              </div>
-              <div className="model-provider-empty-title">{t("settings.noProviders")}</div>
-              <div className="model-provider-empty-desc">{t("settings.noProvidersDesc")}</div>
-              <Button variant="primary" onClick={() => setSetupFor("")}>
-                <span className="model-config-btn-inner">
-                  <IconPlus size={14} />
-                  <span>{t("settings.addProvider")}</span>
-                </span>
-              </Button>
-            </div>
-          ) : (
-            <ServiceList
-              providers={editableProviders}
-              accountFor={accountFor}
-              busy={
-                setupFor !== null ||
-                editingAccountId !== null ||
-                busyAccountId !== null ||
-                savingAccount ||
-                login !== null
-              }
-              isRowBusy={(id) => rowBusy.isBusy(id) || busyAccountId === id}
-              isTesting={testingRows.isBusy}
-              onEdit={(provider) =>
-                serviceRowKind(provider) === "account"
-                  ? setEditingAccountId(provider.id)
-                  : setSetupFor(provider.id)
-              }
-              onTest={(provider) => void testProvider(provider)}
-              onCopy={(provider) => {
-                setCopyDraft(
-                  copyProviderConfiguration(
-                    provider,
-                    t("settings.copyProviderName", { name: provider.name }),
-                  ),
-                );
-                setSetupFor("");
-              }}
-              onToggleEnabled={(provider) => void toggleEnabled(provider)}
-              onRemove={(provider) =>
-                void (serviceRowKind(provider) === "account"
-                  ? removeAccount(provider)
-                  : removeProvider(provider))
-              }
-              onSaveKey={saveProviderKey}
-            />
-          )}
+          <JevSettingsCard
+            settings={settings}
+            onConfigure={() => {
+              setJevSetup(true);
+              setSetupFor("");
+            }}
+            statusRevision={jevStatusRevision}
+          />
         </div>
       </section>
-
-      <div className="model-catalog-status">
-        <span className="model-catalog-status-text">
-          {catalogStatus
-            ? t("settings.catalogStatusLine", {
-                source: catalogSourceLabel,
-                models: catalogStatus.modelCount,
-                fetchedAt: catalogStatus.fetchedAt
-                  ? new Date(catalogStatus.fetchedAt).toLocaleString(
-                      i18n.resolvedLanguage ?? i18n.language,
-                    )
-                  : t("settings.catalogNeverFetched"),
-              })
-            : t("settings.catalogStatusUnknown")}
-        </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={refreshingCatalog}
-          onClick={() => void refreshCatalog()}
-        >
-          <span className="model-config-btn-inner">
-            <IconConfig size={13} />
-            <span>
-              {refreshingCatalog
-                ? t("settings.refreshingModelCatalog")
-                : t("settings.refreshModelCatalog")}
-            </span>
-          </span>
-        </Button>
-      </div>
-
-      <JevSettingsCard
-        settings={settings}
-        onConfigure={() => {
-          setJevSetup(true);
-          setSetupFor("");
-        }}
-        statusRevision={jevStatusRevision}
-      />
 
       {/* Rendered unconditionally: an empty candidate list must still show
           the image model row so the GenerateImages error pointer (#2563)

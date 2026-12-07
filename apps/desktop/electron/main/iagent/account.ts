@@ -128,8 +128,10 @@ export class IagentAccount {
   confirm(challengeId: unknown, code: unknown) {
     return this.exclusive(async () => {
       const challenge = this.challenge;
-      if (!challenge || challenge.id !== challengeId || challenge.expiresAt <= this.now() ||
-        typeof code !== "string" || !/^\d{6}$/.test(code.trim())) throw new Error("Invalid iAgent verification request");
+      if (!challenge || challenge.id !== challengeId || challenge.expiresAt <= this.now()) {
+        throw new IagentHttpError(400, { reason: "TOTP_CHALLENGE_EXPIRED", message: "Invalid iAgent verification request" });
+      }
+      if (typeof code !== "string" || !/^\d{6}$/.test(code.trim())) throw new Error("Invalid iAgent verification request");
       const result = await this.request<AuthResponse>("/api/v1/auth/login/2fa", {
         body: { temp_token: challenge.token, totp_code: code.trim() },
       });

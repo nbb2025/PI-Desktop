@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { IPC, IPC_WHITELIST } from "@pi-desktop/shared";
 import { applyInstallationUserData } from "../electron/main/data-paths.ts";
 import { createIagentIntegration } from "../electron/main/iagent/integration.ts";
+import { IagentAccount } from "../electron/main/iagent/account.ts";
 import { registerIagentIpc } from "../electron/main/iagent/ipc.ts";
 import { createIagentApi } from "../src/lib/iagent-api.ts";
 
@@ -141,6 +142,27 @@ test("TOTP status, verification, setup, enable, and disable update the account",
   assert.equal(changes.at(-1).status.totpEnabled, false);
 });
 
+test("expired login challenges return a localizable error before a network request", async () => {
+  let now = 1_800_000_000_000;
+  let requests = 0;
+  const account = new IagentAccount({
+    now: () => now,
+    language: () => "en",
+    call: async () => ({}),
+    fetchImpl: async () => {
+      requests++;
+      return Response.json({ code: 0, data: { requires_2fa: true, temp_token: "fixture-challenge" } });
+    },
+  });
+  const login = await account.login("fixture@example.test", "fixture-password");
+  assert.equal(login.requiresTwoFactor, true);
+  now += 5 * 60_000;
+  await assert.rejects(account.confirm(login.challengeId, "123456"), {
+    data: { status: 400, errorCode: "TOTP_CHALLENGE_EXPIRED", apiCode: "TOTP_CHALLENGE_EXPIRED" },
+  });
+  assert.equal(requests, 1);
+});
+
 test("TOTP preserves structured API errors and redacts credentials", async () => {
   const { integration, services, respond } = await signIn();
   const input = { code: "123456", setupToken: "expired-fixture-token" };
@@ -273,6 +295,12 @@ test("billing checkout and order history preserve method limits and pagination",
   assert.equal(order.payAmount, 20.2);
   assert.equal(order.paymentType, "alipay");
   assert.equal(order.paidAt, null);
+
+  respond("GET /api/v1/payment/checkout-info", {
+    global_min: 1, global_max: 1000, recharge_fee_rate: 1.5,
+    methods: { alipay: { currency: "CNY", single_min: 1, single_max: 1000, fee_rate: 0 } },
+  });
+  assert.equal((await services.billingCheckout()).methods[0].feeRate, 1.5);
 });
 
 test("order creation admits only HTTPS payment URLs without credentials", async () => {
@@ -317,6 +345,16 @@ test("checking a paid order refreshes the balance and a pending order can be can
   assert.deepEqual(requests.slice(-2).map(({ endpoint }) => endpoint), [endpoint, profileEndpoint]);
   assert.equal((await integration.status()).balance, 32.5);
   assert.equal(changes.at(-1).status.balance, 32.5);
+
+  respond(endpoint, { ...pendingOrder, status: "SUCCESS" });
+  respond(profileEndpoint, { ...profile, balance: 52.5 });
+  assert.equal((await services.billingOrderStatus(76)).status, "SUCCESS");
+  assert.equal(changes.at(-1).status.balance, 52.5);
+
+  respond("POST /api/v1/payment/orders", { ...pendingOrder, status: "COMPLETED" });
+  respond(profileEndpoint, { ...profile, balance: 72.5 });
+  assert.equal((await services.billingCreateOrder({ amount: 20, paymentMethod: "alipay" })).status, "COMPLETED");
+  assert.equal(changes.at(-1).status.balance, 72.5);
 });
 
 test("redeeming a code refreshes and broadcasts the authoritative profile balance", async () => {

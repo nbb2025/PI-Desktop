@@ -34,6 +34,7 @@ const inspectSidebar = async () => {
     recentCount: recent.querySelectorAll("[data-sidebar-session-row]").length,
     projectHeight: projects.clientHeight,
     project: pointFor('.sidebar-session-groups [data-sidebar-session-row="session-1"] .thread-item-main'),
+    account: pointFor(".sidebar-iagent-account"),
     settings: pointFor('[data-nav="settings"]'),
     outerOverflow: body.scrollHeight - body.clientHeight,
     outerScroll: getComputedStyle(body).overflowY,
@@ -105,7 +106,7 @@ app.whenReady().then(async () => {
   assert.equal(compact.recentCount, loaded.recentCount);
   assert.ok(compact.project, "Project row clipped: " + JSON.stringify(compact));
   assert.ok(compact.recent < loaded.recent, JSON.stringify(compact));
-  assert.ok(compact.settings, JSON.stringify(compact));
+  assert.ok(compact.settings && compact.account, JSON.stringify(compact));
   const point = {
     x: Math.round(compact.project.x * wc.getZoomFactor()),
     y: Math.round(compact.project.y * wc.getZoomFactor()),

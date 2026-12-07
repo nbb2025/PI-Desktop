@@ -1,4 +1,4 @@
-import qrcode from "qrcode-generator";
+import { qrSvgPath } from "../../lib/qr-svg.ts";
 
 export function pairingQr(origin: string, code: string) {
   const url = new URL(origin);
@@ -6,16 +6,5 @@ export function pairingQr(origin: string, code: string) {
   if (url.hostname === "127.0.0.1") return null;
   // Fragments stay in the browser; the HTTP request does not contain the code.
   url.hash = `pair=${code}`;
-  const qr = qrcode(0, "M");
-  qr.addData(url.toString());
-  qr.make();
-  const count = qr.getModuleCount();
-  const quietZone = 4;
-  const path: string[] = [];
-  for (let row = 0; row < count; row++) {
-    for (let col = 0; col < count; col++) {
-      if (qr.isDark(row, col)) path.push(`M${col + quietZone} ${row + quietZone}h1v1h-1z`);
-    }
-  }
-  return { size: count + quietZone * 2, path: path.join("") };
+  return qrSvgPath(url.toString());
 }

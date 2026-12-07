@@ -12,6 +12,8 @@
  */
 
 export type SettingsTabId =
+  | "account"
+  | "billing"
   | "appearance"
   | "chat"
   | "shortcuts"
@@ -30,12 +32,14 @@ export type SettingsTabId =
   | "about";
 
 export type SettingsNavGroupId =
+  | "account"
   | "preferences"
   | "agent"
   | "workspace"
   | "system";
 
 export const SETTINGS_NAV_GROUP_LABELS: Record<SettingsNavGroupId, string> = {
+  account: "settings.groupAccount",
   preferences: "settings.groupPreferences",
   agent: "settings.groupAgent",
   workspace: "settings.groupWorkspace",
@@ -78,7 +82,56 @@ export type SettingsNavEntry = {
   experimentalBadgeKey?: string;
 };
 
+export const BYOK_SETTINGS_KEYWORDS = [
+  "settings.iagent.byok",
+  "settings.providers",
+  "settings.models",
+  "settings.apiKey",
+  "settings.baseUrl",
+  "settings.apiStyle",
+  // Subscription accounts share the service list (D625).
+  "settings.vendorAccounts",
+  "settings.vendorSubscription",
+  "settings.importTitle",
+  "settings.importModelsScanDesc",
+  "settings.importModelsTitle",
+  "settings.importSourceClaudeCode",
+  "settings.importSourceOpenCode",
+  "settings.importSourceCodex",
+  "settings.importSourcePi",
+  "settings.importSourceCcSwitch",
+];
+
 export const SETTINGS_NAV: SettingsNavEntry[] = [
+  {
+    id: "account",
+    labelKey: "settings.iagent.accountTitle",
+    titleKey: "settings.iagent.accountTitle",
+    group: "account",
+    keywordKeys: [
+      "settings.iagent.signIn",
+      "settings.iagent.balance",
+      "settings.iagent.payment.title",
+      "settings.iagent.payment.redeemTitle",
+      "settings.iagent.security.title",
+      "settings.iagent.accountControls",
+      "settings.iagent.remote.title",
+      "settings.iagent.image",
+    ],
+  },
+  {
+    id: "billing",
+    labelKey: "settings.iagent.billingTitle",
+    titleKey: "settings.iagent.billingTitle",
+    group: "account",
+    keywordKeys: [
+      "settings.iagent.usage.trend",
+      "settings.iagent.usage.models",
+      "settings.iagent.usage.history",
+      "settings.iagent.usage.logs",
+      "settings.iagent.usage.orders",
+    ],
+  },
   {
     id: "appearance",
     labelKey: "settings.nav.appearance",
@@ -223,23 +276,9 @@ export const SETTINGS_NAV: SettingsNavEntry[] = [
     titleKey: "settings.configuration",
     group: "agent",
     keywordKeys: [
-      "settings.providers",
-      "settings.models",
-      "settings.apiKey",
-      "settings.baseUrl",
-      "settings.apiStyle",
+      "settings.iagent.title",
+      ...BYOK_SETTINGS_KEYWORDS,
       "settings.imageModel",
-      // Subscription accounts share the service list (D625).
-      "settings.vendorAccounts",
-      "settings.vendorSubscription",
-      "settings.importTitle",
-      "settings.importModelsScanDesc",
-      "settings.importModelsTitle",
-      "settings.importSourceClaudeCode",
-      "settings.importSourceOpenCode",
-      "settings.importSourceCodex",
-      "settings.importSourcePi",
-      "settings.importSourceCcSwitch",
     ],
   },
   {

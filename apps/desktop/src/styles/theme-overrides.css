@@ -108,11 +108,12 @@
 }
 
 .sidebar-footer {
-  /* Positioning context for the notification popover. */
   position: relative;
   display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  column-gap: 8px;
   min-height: 40px;
   margin-top: auto;
   /* No side padding: .sidebar-body's 8px already sets the content grid, so the

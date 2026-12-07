@@ -17,8 +17,9 @@ const enLocale = await readFile(
   "utf8",
 );
 
-test("the sidebar footer is an action bar, not a fabricated identity", () => {
-  // The app has no accounts; an avatar with a name implied one that never existed.
+test("the sidebar uses the iAgent identity from the shared account status", () => {
+  assert.match(sidebarSource, /connectedIagentAccount\(status\)/);
+  assert.match(sidebarSource, /owner\.email/);
   assert.doesNotMatch(sidebarSource, /footer-profile/);
   assert.doesNotMatch(sidebarSource, /profile-menu/);
   assert.doesNotMatch(sidebarSource, /sidebar-profile-menu/);
@@ -31,7 +32,9 @@ test("the sidebar footer is an action bar, not a fabricated identity", () => {
   }
 });
 
-test("footer keeps only Settings and the version chip", () => {
+test("footer keeps the settings and build navigation markers beside account and billing actions", () => {
+  assert.match(sidebarSource, /openSettings\("account"\)/);
+  assert.match(sidebarSource, /openSettings\("billing"\)/);
   assert.deepEqual(
     [...footerSource.matchAll(/data-nav="([^"]+)"/g)].map((match) => match[1]),
     ["settings", "build"],

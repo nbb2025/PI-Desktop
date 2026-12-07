@@ -1,6 +1,8 @@
 import { sidebarModuleVisible } from "@pi-desktop/shared";
 import { useTranslation } from "react-i18next";
 import { useUpdateState } from "../hooks/use-update-state";
+import { connectedIagentAccount, formatIagentMoney, iagentAccountInitial } from "../features/iagent/iagent-format";
+import { useIagentStatus } from "../features/iagent/useIagentStatus";
 import { api } from "../lib/api";
 import { usePluginBrowseState } from "../features/plugins/browse-state";
 import {
@@ -8,8 +10,8 @@ import {
   useHasSidebarPluginEntries,
 } from "../features/plugin-pages/SidebarPluginEntries";
 import { useAppStore } from "../stores/app-store";
-import { IconClock, IconNewSession, IconPlug, IconSettings } from "./icons";
-import { cx, TooltipButton } from "./ui";
+import { IconArrowUpRight, IconClock, IconNewSession, IconPlug, IconSettings } from "./icons";
+import { Button, cx, TooltipButton } from "./ui";
 
 /**
  * The sidebar's primary destinations, above the session lists: start a new
@@ -104,7 +106,43 @@ export function SidebarPrimaryNav({
   );
 }
 
-/** Footer: Settings on the left, the build/version chip on the right. */
+function SidebarIagentAccount() {
+  const { t, i18n } = useTranslation();
+  const openSettings = useAppStore((s) => s.openSettings);
+  const { status, loading } = useIagentStatus();
+  const owner = connectedIagentAccount(status);
+  const locale = i18n.resolvedLanguage ?? i18n.language;
+  const balance = formatIagentMoney(status?.balance, locale);
+  if (loading) return null;
+
+  return (
+    <div className="sidebar-iagent">
+      {owner ? (
+        <>
+          <Button type="button" variant="ghost" className="sidebar-iagent-account"
+            title={owner.email} aria-label={t("settings.iagent.sidebarAccount", { email: owner.email })}
+            aria-haspopup="dialog" onClick={() => openSettings("account")}>
+            <span className="iagent-avatar" aria-hidden>{iagentAccountInitial(owner.email, locale)}</span>
+            <span className="sidebar-iagent-label">{owner.email}</span>
+          </Button>
+          <Button type="button" variant="secondary" className="sidebar-iagent-balance"
+            aria-label={t("settings.iagent.sidebarBalance", { amount: balance })}
+            aria-haspopup="dialog" onClick={() => openSettings("billing")}>
+            {balance}
+          </Button>
+        </>
+      ) : (
+        <Button type="button" variant="ghost" className="sidebar-iagent-account sidebar-iagent-sign-in"
+          aria-haspopup="dialog" onClick={() => openSettings("account")}>
+          <span className="sidebar-iagent-label">{t("settings.iagent.signIn")}</span>
+          <IconArrowUpRight size={13} />
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** Account actions above the Settings and build controls. */
 export function SidebarFooter() {
   const { t } = useTranslation();
   const settingsOpen = useAppStore((s) => s.settingsOpen);
@@ -135,6 +173,7 @@ export function SidebarFooter() {
 
   return (
     <div className="sidebar-footer no-drag">
+      <SidebarIagentAccount />
       <button
         type="button"
         className={cx("footer-settings", settingsOpen && "active")}

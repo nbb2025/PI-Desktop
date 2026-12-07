@@ -1,0 +1,378 @@
+import React from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
+import i18n from "i18next";
+import { initReactI18next } from "react-i18next";
+import { catalogs, flattenCatalog } from "@pi-desktop/i18n";
+import { IPC } from "@pi-desktop/shared";
+import { SidebarFooter } from "../../src/components/SidebarNavigation";
+import { SettingsPage } from "../../src/features/settings/SettingsPage";
+import { useAppStore } from "../../src/stores/app-store";
+
+const owner = { id: 41, email: "desktop@example.test" };
+const connected = {
+  account: owner, username: "Desktop Fixture", balance: 12.5, frozenBalance: 1.25, sync: "ready",
+  totpEnabled: false, groups: [{ id: "fixture", name: "Fixture models", models: 4 }],
+};
+const signedOut = { sync: "idle", groups: [] };
+let status = signedOut;
+const subscriptions = new Set();
+const calls = [];
+const paymentUrl = "https://pay.example.test/order/42";
+const order = {
+  id: 42, outTradeNo: "order-42", amount: 20, payAmount: 20.3, currency: "CNY",
+  status: "PENDING", paymentType: "alipay", createdAt: "2026-12-01T10:00:00Z",
+};
+let paid = false;
+let canceled = false;
+const secret = "JBSWY3DPEHPK3PXP";
+let copied;
+let completeInitialStatus;
+const initialRead = new Promise((resolve) => { completeInitialStatus = resolve; });
+const ok = (data) => ({ ok: true, data });
+const failure = (code, status = 400) => ({
+  ok: false, error: { code, details: { apiCode: code, status }, message: "Fixture error" },
+});
+
+function publish(value) {
+  status = value;
+  for (const listener of subscriptions) listener({ status, catalogChanged: false });
+}
+
+Object.defineProperty(navigator, "clipboard", {
+  value: { writeText: async (value) => { copied = value; } },
+});
+
+window.piDesktop = {
+  platform: "darwin",
+  on(channel, listener) {
+    if (channel !== IPC.event.iagentChanged) return () => {};
+    subscriptions.add(listener);
+    return () => subscriptions.delete(listener);
+  },
+  async invoke(channel, input) {
+    calls.push({ channel, input });
+    switch (channel) {
+      case IPC.invoke.iagentStatus:
+        return calls.filter((call) => call.channel === IPC.invoke.iagentStatus).length === 1
+          ? initialRead : ok(status);
+      case IPC.invoke.iagentLogin:
+        assert(input.email === owner.email && input.password === "fixture-password", "Sign-in forwarded credentials");
+        return ok({ requiresTwoFactor: true, challengeId: "challenge" });
+      case IPC.invoke.iagentConfirm:
+        if (input.code === "999999") return failure("TOTP_CHALLENGE_EXPIRED");
+        if (input.code !== "123456") return failure("TOTP_INVALID_CODE");
+        publish(connected);
+        return ok(status);
+      case IPC.invoke.iagentLogout:
+        publish(signedOut);
+        return ok(status);
+      case IPC.invoke.iagentRefresh:
+        return ok(status);
+      case IPC.invoke.iagentProfile:
+        return ok({ ...owner, balance: status.balance, username: status.username });
+      case IPC.invoke.iagentRemoteStatus:
+        return ok({ ownerId: owner.id, status: {
+          enabled: false, allowRemoteDesktopApprovals: true, state: "disabled", deviceName: "Fixture",
+        } });
+      case IPC.invoke.iagentTotpStatus:
+        return ok({ enabled: status.totpEnabled, featureEnabled: true });
+      case IPC.invoke.iagentTotpMethod:
+        return ok(status.totpEnabled ? "password" : "email");
+      case IPC.invoke.iagentTotpSendCode:
+        return ok({ success: true });
+      case IPC.invoke.iagentTotpSetup:
+        if (input.emailCode !== "234567") return failure("INVALID_EMAIL_CODE");
+        return ok({ secret, qrCodeUrl: "otpauth://totp/fixture?secret=" + secret, setupToken: "setup", countdown: 300 });
+      case IPC.invoke.iagentTotpEnable:
+        assert(input.code === "345678" && input.setupToken === "setup", "Setup token and authenticator code sent");
+        publish({ ...status, totpEnabled: true });
+        return ok({ success: true });
+      case IPC.invoke.iagentTotpDisable:
+        if (input.password !== "fixture-password") return failure("INVALID_PASSWORD");
+        publish({ ...status, totpEnabled: false });
+        return ok({ success: true });
+      case IPC.invoke.iagentBillingCheckout:
+        return ok({
+          enabled: true, globalMin: 15, globalMax: 120, rechargeBonusNotice: "Fixture promotion",
+          methods: [
+            { id: "alipay", available: true, currency: "CNY", feeRate: 1.5 },
+            { id: "wxpay", available: false, currency: "CNY", feeRate: 1.5 },
+          ],
+        });
+      case IPC.invoke.iagentBillingCreateOrder:
+        assert(input.amount === 20 && input.paymentMethod === "alipay", "Selected amount and method used");
+        paid = false;
+        return ok({ ...order, payUrl: paymentUrl, qrCode: "https://pay.example.test/scan" });
+      case IPC.invoke.iagentBillingOrderStatus:
+        assert(input === order.id, "Pending order checked");
+        if (paid) publish({ ...status, balance: 32.5 });
+        return ok({ ...order, status: paid ? "SUCCESS" : "PENDING" });
+      case IPC.invoke.iagentBillingCancelOrder:
+        if (input === 81) canceled = true;
+        return ok({ message: "Canceled" });
+      case IPC.invoke.iagentRedeem:
+        assert(input === "fixture-redeem", "Redemption code is trimmed");
+        publish({ ...status, balance: 37.5 });
+        return ok({ balance: 37.5, value: 5, type: "balance" });
+      case IPC.invoke.iagentUsageStats:
+        return ok({
+          totalRequests: 10, todayRequests: 2, totalTokens: 2500, todayTokens: 800,
+          averageDurationMs: 900, todayActualCost: 0.1, totalActualCost: 0.9,
+        });
+      case IPC.invoke.iagentUsageSnapshot: {
+        const date = input.granularity === "hour"
+          ? new Date(Date.now() - 3_600_000).toISOString() : input.startDate;
+        return ok({
+          ...input, generatedAt: new Date().toISOString(),
+          trend: [{ date, requests: 2, totalTokens: 800, actualCost: 0.1 }],
+          models: [
+            { model: "fixture-light", requests: 1, totalTokens: 200, actualCost: 0.01 },
+            { model: "fixture-pro", requests: 1, totalTokens: 600, actualCost: 0.09 },
+          ],
+        });
+      }
+      case IPC.invoke.iagentUsageLogs:
+        return ok({ ...input, pages: 2, total: 16, items: [{
+          id: input.page, model: "model-on-page-" + input.page, inputTokens: 1600,
+          outputTokens: 300, cacheReadTokens: 120, durationMs: 900, actualCost: 0.1, createdAt: order.createdAt,
+        }] });
+      case IPC.invoke.iagentBillingOrders:
+        return ok({ ...input, pages: 1, total: 1, items: [{
+          ...order, id: 81, outTradeNo: "order-81", status: canceled ? "CANCELED" : "PENDING",
+          payUrl: "http://pay.example.test/insecure",
+        }] });
+      case IPC.invoke.browserOpenExternal:
+        return ok(null);
+      case IPC.invoke.pluginScenicThemesDestinations:
+      case IPC.invoke.pluginProviderCatalog:
+      case IPC.invoke.oauthVendors:
+        return ok([]);
+      default:
+        return failure("UNSUPPORTED", 404);
+    }
+  },
+};
+
+await i18n.use(initReactI18next).init({
+  lng: "en", fallbackLng: "en", keySeparator: false,
+  resources: { en: { translation: flattenCatalog(catalogs.en) } },
+  interpolation: { escapeValue: false },
+});
+
+useAppStore.setState({
+  settings: { defaultMode: "agent", theme: "light", language: "en", developerMode: false },
+  settingsOpen: false,
+});
+document.documentElement.dataset.theme = "light";
+function Fixture() {
+  const settingsOpen = useAppStore((state) => state.settingsOpen);
+  return <><SidebarFooter />{settingsOpen ? <SettingsPage /> : null}</>;
+}
+const root = createRoot(document.getElementById("root"));
+flushSync(() => root.render(<Fixture />));
+
+// Run just the payment timeouts under a controlled clock.
+const schedule = window.setTimeout.bind(window);
+const clear = window.clearTimeout.bind(window);
+const polls = new Map();
+let pollId = 1_000_000;
+window.setTimeout = (callback, delay, ...args) => {
+  if (delay !== 3000) return schedule(callback, delay, ...args);
+  const id = pollId++;
+  polls.set(id, callback);
+  return id;
+};
+window.clearTimeout = (id) => {
+  if (!polls.delete(id)) clear(id);
+};
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+function button(label, scope = document) {
+  return [...scope.querySelectorAll("button")]
+    .find((entry) => entry.textContent.trim() === label && !entry.closest("[hidden]"));
+}
+function click(label, scope) {
+  const target = button(label, scope);
+  assert(target && !target.disabled, "Missing enabled action: " + label);
+  flushSync(() => target.click());
+}
+function enter(selector, value) {
+  const element = document.querySelector(selector);
+  assert(element instanceof HTMLInputElement, "Missing input: " + selector);
+  flushSync(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(element, value);
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+const frame = () => new Promise(requestAnimationFrame);
+async function waitFor(predicate, message) {
+  for (let attempt = 0; attempt < 90; attempt++) {
+    const value = predicate();
+    if (value) return value;
+    await frame();
+  }
+  throw new Error(message);
+}
+const heading = (name) => document.querySelector(".settings-section-title")?.textContent === name;
+const text = (selector, value) =>
+  [...document.querySelectorAll(selector)].some((entry) => entry.textContent.includes(value));
+const balanceIs = (value) => text(".sidebar-iagent-balance", value);
+const checkout = () => document.querySelector(".iagent-scroll-target");
+const security = () => [...document.querySelectorAll(".settings-card-block")]
+  .find((card) => card.querySelector("h3")?.textContent === "Two-factor authentication");
+const content = () => document.querySelector(".settings-content");
+const nav = () => document.querySelector(".settings-nav");
+const byok = () => document.querySelector(".iagent-byok-toggle");
+const advancePoll = async () => {
+  await waitFor(() => polls.size === 1, "Payment must schedule one three-second poll");
+  const [id, callback] = polls.entries().next().value;
+  polls.delete(id);
+  await callback();
+};
+
+window.runIagentFixture = async () => {
+  publish(signedOut);
+  await waitFor(() => button("Sign in to iAgent"), "Signed-out sidebar action appears");
+  completeInitialStatus(ok(connected));
+  await frame();
+  assert(button("Sign in to iAgent"), "A late initial read cannot overwrite the newer status event");
+  click("Sign in to iAgent");
+  await waitFor(() => heading("Account & Security"), "Sidebar opened account settings");
+  assert(subscriptions.size === 1, "Mounted account and sidebar share an event subscription");
+
+  const signIn = () => {
+    enter(".iagent-sign-in input[type=email]", owner.email);
+    enter(".iagent-sign-in input[type=password]", "fixture-password");
+    click("Sign in to iAgent", content());
+  };
+  signIn();
+  await waitFor(() => button("Verify"), "Sign-in reached the authenticator step");
+  enter(".iagent-sign-in input[autocomplete=one-time-code]", "000000");
+  click("Verify");
+  await waitFor(() => text("[role=alert]", "That code is incorrect"), "Invalid sign-in code message appears");
+  enter(".iagent-sign-in input[autocomplete=one-time-code]", "999999");
+  click("Verify");
+  await waitFor(() => text("[role=alert]", "Verification expired"), "Expired sign-in challenge returns to credentials");
+  signIn();
+  await waitFor(() => button("Verify"), "Sign-in offers a fresh challenge");
+  enter(".iagent-sign-in input[autocomplete=one-time-code]", "123456");
+  click("Verify");
+  await waitFor(() => balanceIs("$12.50") && text(".iagent-account-hero", "$1.25 on hold"), "Account balance and hold appear");
+
+  click("Refresh", content());
+  await waitFor(() => calls.some(({ channel }) => channel === IPC.invoke.iagentProfile), "Refresh requests the account profile");
+
+  await waitFor(() => button("¥20.00", checkout()), "Checkout has eligible quick amounts");
+  assert(!button("¥10.00", checkout()) && !button("¥200.00", checkout()), "Quick amounts stay within checkout bounds");
+  assert(text(".iagent-checkout-note", "1.5%") && text(".iagent-checkout-note", "Fixture promotion"), "Fee and promotion visible");
+  async function createOrder() {
+    click("¥20.00", checkout());
+    click("Create recharge order", checkout());
+    await waitFor(() => document.querySelector('svg[aria-label="Payment QR code"]'), "Pending payment QR is visible");
+  }
+  await createOrder();
+  click("Open payment in browser", checkout());
+  assert(calls.some(({ channel, input }) => channel === IPC.invoke.browserOpenExternal && input.url === paymentUrl), "Confirmed external payment URL sent to Main");
+  await advancePoll();
+  await waitFor(() => button("Open payment in browser", checkout()), "Polling retains pending payment actions");
+  paid = true;
+  await advancePoll();
+  await waitFor(() => balanceIs("$32.50") && text("[role=status]", "Payment confirmed."), "Paid order updates both surfaces");
+  assert(polls.size === 0, "Paid order stops polling");
+  await createOrder();
+  click("Cancel order", checkout());
+  await waitFor(() => text("[role=status]", "Canceled"), "Canceled order displays cancellation");
+  assert(polls.size === 0, "Canceling an order stops polling");
+
+  enter("input[autocomplete=off][maxlength='256']", " fixture-redeem ");
+  click("Redeem", checkout());
+  await waitFor(() => balanceIs("$37.50") && text("[role=status]", "$5.00 added"), "Redemption credits the account and sidebar");
+
+  click("Enable", security());
+  await waitFor(() => button("Send code", security()), "TOTP setup selects email verification");
+  click("Send code", security());
+  await waitFor(() => button("Resend in 60s", security())?.disabled, "Sending email starts the resend cooldown");
+  enter(".iagent-security-form input[autocomplete=one-time-code]", "000000");
+  click("Verify", security());
+  await waitFor(() => text("[role=alert]", "The email code is invalid"), "TOTP setup displays an email code error");
+  enter(".iagent-security-form input[autocomplete=one-time-code]", "234567");
+  click("Verify", security());
+  await waitFor(() => document.querySelector('svg[aria-label="Authenticator setup QR code"]'), "Authenticator setup shows a local QR");
+  click("Copy key", security());
+  await waitFor(() => copied === secret && text("[role=status]", "Setup key copied."), "Manual key can be copied");
+  enter(".iagent-security-form input[autocomplete=one-time-code]", "345678");
+  click("Verify", security());
+  await waitFor(() => text("[role=status]", "Two-factor authentication is on."), "TOTP becomes enabled");
+  click("Disable", security());
+  await waitFor(() => document.querySelector(".iagent-security-form input[type=password]"), "Disable uses password re-verification");
+  enter(".iagent-security-form input[type=password]", "wrong-fixture-password");
+  click("Disable", security());
+  await waitFor(() => text("[role=alert]", "Your current password is incorrect"), "TOTP disable displays a password error");
+  enter(".iagent-security-form input[type=password]", "fixture-password");
+  click("Disable", security());
+  await waitFor(() => text("[role=status]", "Two-factor authentication is off."), "TOTP becomes disabled");
+
+  await createOrder();
+  await waitFor(() => polls.size === 1, "Pending order starts polling");
+  click("$37.50", document.querySelector(".sidebar-iagent"));
+  await waitFor(() => heading("Usage & Billing"), "Sidebar balance opens billing");
+  assert(polls.size === 0, "Leaving account settings stops payment polling");
+  await waitFor(() => text(".iagent-kpis", "$37.50") && text(".iagent-kpis", "900 ms"), "Billing shows balance and usage KPIs");
+  await waitFor(() => document.querySelector(".iagent-trend-svg"), "Usage chart is rendered");
+  assert(document.querySelector(".iagent-model-cost-head strong").textContent === "fixture-pro", "Model breakdown is sorted by cost");
+  click("24 hours");
+  await waitFor(() => calls.some(({ channel, input }) => channel === IPC.invoke.iagentUsageSnapshot && input.granularity === "hour"), "The 24-hour filter requests hourly buckets");
+  const chart = await waitFor(() => document.querySelector(".iagent-chart-plot"), "Hourly chart is rendered");
+  flushSync(() => {
+    chart.focus();
+    chart.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+  });
+  await waitFor(() => text(".iagent-chart-tooltip", "$0.10"), "Chart data is available by keyboard");
+  await waitFor(() => text(".iagent-table", "model-on-page-1"), "Usage history opens its first page");
+  click("Next");
+  await waitFor(() => text(".iagent-table", "model-on-page-2") && text(".iagent-pagination", "Page 2 of 2"), "Usage table advances pages");
+  assert(calls.some(({ channel, input }) => channel === IPC.invoke.iagentUsageLogs &&
+    input.page === 2 && input.pageSize === 15), "History requests a 15-row page");
+  flushSync(() => {
+    useAppStore.getState().setSettingsAnchor("settings.iagent.usage.orders");
+    useAppStore.getState().openSettings("billing");
+  });
+  await waitFor(() => text(".iagent-table", "order-81"), "Recharge order search opens the order history");
+  assert(!button("Open payment in browser", content()), "Orders with an insecure URL expose no browser action");
+  click("Cancel order", content());
+  await waitFor(() => text(".iagent-table", "Canceled"), "Order history reloads after cancellation");
+
+  click("Models", nav());
+  await waitFor(() => byok()?.getAttribute("aria-expanded") === "false", "Connected users see BYOK collapsed");
+  assert(text(".iagent-model-summary", "1 groups · 4 models"), "Models leads with the iAgent catalog");
+  flushSync(() => {
+    useAppStore.getState().setSettingsAnchor("settings.providers");
+    useAppStore.getState().openSettings("agent");
+  });
+  await waitFor(() => !useAppStore.getState().settingsAnchor && byok().getAttribute("aria-expanded") === "true",
+    "Provider search opens BYOK and keeps it expanded after consuming the anchor");
+  flushSync(() => byok().click());
+  assert(byok().getAttribute("aria-expanded") === "false", "Connected users can collapse BYOK again");
+  flushSync(() => byok().click());
+  assert(byok().getAttribute("aria-expanded") === "true" && button("Add provider", content()), "Expanded BYOK exposes provider setup");
+  click("Account & Security", nav());
+  click("Sign out", content());
+  await waitFor(() => button("Sign in to iAgent"), "Sign-out updates the sidebar immediately");
+  click("Usage & Billing", nav());
+  assert(text(".iagent-billing-empty", "Sign in to view your balance"), "Billing offers a sign-in empty state");
+  click("Sign in to iAgent", content());
+  assert(heading("Account & Security"), "Billing sign-in action opens Account");
+  click("Models", nav());
+  await waitFor(() => byok()?.getAttribute("aria-expanded") === "true", "Signed-out users see BYOK expanded");
+  click("Add provider", content());
+  await waitFor(() => document.querySelector('[role="dialog"]'), "Add service dialog opened");
+  flushSync(() => publish(connected));
+  assert(byok().getAttribute("aria-expanded") === "true", "An in-progress provider setup keeps BYOK expanded");
+
+  flushSync(() => root.unmount());
+  assert(subscriptions.size === 0, "Unmount removes the shared iAgent subscription");
+  return "ok";
+};
