@@ -1,6 +1,6 @@
 import { app } from "electron";
 import { APP_ID, APP_NAME } from "@pi-desktop/shared";
-import { applyDevelopmentUserData, desktopDataDir } from "./data-paths";
+import { applyInstallationUserData, desktopDataDir, INSTALLATION_NAME } from "./data-paths";
 import { ignoreBrokenStdio } from "./logger";
 import { hasGpuFallbackMarker } from "./renderer-crash-loop";
 import { installMainProcessErrorHandlers } from "./main-process-errors";
@@ -9,8 +9,10 @@ import { installMainProcessErrorHandlers } from "./main-process-errors";
 ignoreBrokenStdio();
 installMainProcessErrorHandlers();
 export const isDevelopmentBuild = process.env.PI_DESKTOP_DEV === "1" || !app.isPackaged;
-app.setName(APP_NAME);
-applyDevelopmentUserData(app, isDevelopmentBuild);
+// Electron captures its macOS/Linux encryption identity before emitting ready.
+app.setName(INSTALLATION_NAME);
+applyInstallationUserData(app, isDevelopmentBuild);
+app.once("ready", () => app.setName(APP_NAME));
 if (process.platform === "win32") app.setAppUserModelId(APP_ID);
 
 // A managed restart inherits the root published for children, not an explicit profile override.

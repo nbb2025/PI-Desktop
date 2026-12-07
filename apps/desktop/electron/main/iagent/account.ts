@@ -21,11 +21,39 @@ type AuthResponse = {
   temp_token?: string;
 };
 
+type RequestMethod = "GET" | "POST" | "PUT" | "DELETE";
+type ErrorEnvelope = { code?: unknown; reason?: unknown; message?: unknown };
+
+const sensitiveFields = ["password", "refresh_token", "temp_token", "totp_code", "email_code", "setup_token", "code"];
+
+function cleanErrorText(value: unknown, secrets: readonly string[]): string | undefined {
+  if (typeof value !== "string") return undefined;
+  let cleaned = value;
+  for (const secret of secrets) cleaned = cleaned.replaceAll(secret, "[redacted]");
+  return cleaned
+    .replace(/\bBearer\s+[^\s,;"']+/gi, "Bearer [redacted]")
+    .replace(/<\/?[a-z][^>]*>/gi, "")
+    .replace(/[\p{Cc}\p{Cf}]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 280) || undefined;
+}
+
 export class IagentHttpError extends Error {
   readonly status: number;
-  constructor(status: number) {
-    super(`iAgent request failed (HTTP ${status})`);
+  readonly apiCode?: string;
+  readonly data: { status: number; errorCode?: string; apiCode?: string };
+
+  constructor(status: number, payload?: ErrorEnvelope | null, secrets: readonly string[] = []) {
+    const apiCode = [payload?.reason, payload?.code]
+      .map((value) => cleanErrorText(value, secrets))
+      .find((value) => value && /^[a-z\d][a-z\d_.-]{0,79}$/i.test(value));
+    super(cleanErrorText(payload?.message, secrets) ?? (
+      status >= 200 && status < 300 ? "iAgent request was rejected" : `iAgent request failed (HTTP ${status})`
+    ));
     this.status = status;
+    this.apiCode = apiCode;
+    this.data = { status, ...(apiCode && { errorCode: apiCode, apiCode }) };
   }
 }
 
@@ -143,17 +171,20 @@ export class IagentAccount {
     return this.request<unknown>(`/site-api/channels${force ? "?refresh=1" : ""}`, { envelope: false });
   }
 
-  async authenticated<T>(session: IagentSession, path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
+  async authenticated<T>(
+    session: IagentSession, path: string, body?: unknown, idempotencyKey?: string, method?: RequestMethod,
+  ): Promise<T> {
     const access = await this.access(session);
     this.assertSession(session);
+    const options = { body, idempotencyKey, method, refreshToken: session.refresh };
     let result: T;
     try {
-      result = await this.request<T>(path, { token: access, body, idempotencyKey });
+      result = await this.request<T>(path, { ...options, token: access });
     } catch (error) {
       if (!(error instanceof IagentHttpError) || error.status !== 401) throw error;
       const renewed = await this.access(session, access);
       this.assertSession(session);
-      result = await this.request<T>(path, { token: renewed, body, idempotencyKey });
+      result = await this.request<T>(path, { ...options, token: renewed, refreshToken: session.refresh });
     }
     this.assertSession(session);
     return result;
@@ -224,7 +255,7 @@ export class IagentAccount {
   }
 
   private async request<T>(path: string, options: {
-    envelope?: boolean; token?: string; body?: unknown; idempotencyKey?: string;
+    envelope?: boolean; token?: string; refreshToken?: string; body?: unknown; idempotencyKey?: string; method?: RequestMethod;
   } = {}): Promise<T> {
     const headers: Record<string, string> = { Accept: "application/json", "Accept-Language": this.language() };
     if (options.token) headers.Authorization = `Bearer ${options.token}`;
@@ -232,17 +263,24 @@ export class IagentAccount {
     if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
     const response = await this.fetchImpl(`${IAGENT_ORIGIN}${path}`, {
       headers, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20_000),
-      method: options.body === undefined ? "GET" : "POST",
+      method: options.method ?? (options.body === undefined ? "GET" : "POST"),
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
-    if (!response.ok) {
-      await response.body?.cancel();
-      throw new IagentHttpError(response.status);
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      if (!response.ok) throw new IagentHttpError(response.status);
+      throw new Error("Invalid iAgent JSON response");
     }
-    const payload: unknown = await response.json();
-    if (options.envelope === false) return payload as T;
-    const envelope = payload as { code?: number; data?: T } | null;
-    if (envelope?.code !== 0) throw new Error("iAgent request was rejected");
+    if (response.ok && options.envelope === false) return payload as T;
+    const envelope = payload as (ErrorEnvelope & { data?: T }) | null;
+    if (!response.ok || envelope?.code !== 0) {
+      const body = options.body as Record<string, unknown> | undefined;
+      const secrets = [options.token, options.refreshToken, ...sensitiveFields.map((field) => body?.[field])]
+        .filter((value): value is string => typeof value === "string" && value.length > 0);
+      throw new IagentHttpError(response.status, envelope, secrets);
+    }
     return envelope.data as T;
   }
 }

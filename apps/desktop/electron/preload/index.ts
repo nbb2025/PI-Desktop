@@ -21,8 +21,8 @@ function assertChannel(channel: string) {
 const api = {
   invoke: async <T = unknown>(channel: string, ...args: unknown[]): Promise<T> => {
     assertChannel(channel);
-    if (!process.isMainFrame && (channel === IPC.invoke.iagentRemoteAction || channel === IPC.invoke.iagentRemoteStatus)) {
-      throw new Error("iAgent remote settings require the Main frame");
+    if (!process.isMainFrame && channel.startsWith("pi-desktop/iagent/")) {
+      throw new Error("iAgent requires the Main frame");
     }
     return ipcRenderer.invoke(channel, ...args) as Promise<T>;
   },

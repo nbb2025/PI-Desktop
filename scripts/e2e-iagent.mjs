@@ -66,8 +66,8 @@ let imageTasksCompleted = false;
 let releaseMetadata;
 const metadataReady = new Promise((resolve) => { releaseMetadata = resolve; });
 const reasoningAnswer = "Thinking level received.";
-const reply = (res, data) => {
-  res.writeHead(200, { "content-type": "application/json" });
+const reply = (res, data, status = 200) => {
+  res.writeHead(status, { "content-type": "application/json" });
   res.end(JSON.stringify(data));
 };
 const server = createServer(async (req, res) => {
@@ -163,6 +163,14 @@ const server = createServer(async (req, res) => {
     }
     if (pathname === "/api/v1/auth/logout") return reply(res, { code: 0, data: {} });
     assert.equal(req.headers.authorization, "Bearer access-fixture");
+    if (pathname === "/api/v1/auth/me") return reply(res, { code: 0, data: {
+      id: 71, email: "desktop@example.test", username: "desktop", role: "user",
+      balance: 12.5, status: "active", created_at: "2026-11-19T10:00:00Z",
+    } });
+    if (pathname === "/api/v1/user/totp/send-code") {
+      assert.equal(req.method, "POST");
+      return reply(res, { code: 429, reason: "VERIFY_CODE_TOO_FREQUENT", message: "Try again later" }, 429);
+    }
     if (pathname === "/api/v1/groups/available") return reply(res, { code: 0, data: groups });
     if (pathname === "/api/v1/groups/rates") return reply(res, { code: 0, data: { 50: 0.5 } });
     if (pathname === "/api/v1/model-plaza") {
@@ -301,9 +309,25 @@ try {
   await waitFor(() => evaluate('!!window.__PI_DESKTOP__ && !!document.querySelector(\'[data-nav="settings"]\') && !document.querySelector(".app-shell.is-booting")'),
     30_000, "desktop usable as guest");
   assert.equal((await invoke("iagentStatus")).account, undefined);
-  await evaluate('window.__PI_DESKTOP__.skipStartupOverlays(); window.__PI_DESKTOP__.setSettingsTab("agent");');
-  await waitFor(() => evaluate(`!!document.querySelector('input[autocomplete="username"]')`), 10_000, "iAgent sign-in form");
   assert.match(output, /External URL fixture installed/);
+  await evaluate('window.__PI_DESKTOP__.skipStartupOverlays(); window.__PI_DESKTOP__.setSettingsTab("about");');
+  await waitFor(() => evaluate('document.querySelector(".settings-about-hero-name")?.textContent === "iAgent"'),
+    10_000, "iAgent About page");
+  const attribution = await evaluate('document.querySelector(".settings-about-hero + .settings-card-block .settings-card-caption")?.textContent');
+  assert.match(attribution, /vastsa.*PI-Desktop.*GNU LGPL-3\.0/);
+  const aboutLinks = [
+    ["在 GitHub 查看", "https://github.com/nbb2025/PI-Desktop"],
+    ["阅读协议", "https://www.gnu.org/licenses/lgpl-3.0.html"],
+  ];
+  for (const [label, url] of aboutLinks) {
+    await evaluate(`[...document.querySelectorAll(".settings-card-block button")]
+      .find((button) => button.textContent.trim() === ${JSON.stringify(label)}).click()`);
+    await waitFor(() => externalUrls.includes(url), 5_000, label);
+  }
+  assert.deepEqual(externalUrls.splice(0), aboutLinks.map(([, url]) => url));
+
+  await evaluate('window.__PI_DESKTOP__.setSettingsTab("agent");');
+  await waitFor(() => evaluate(`!!document.querySelector('input[autocomplete="username"]')`), 10_000, "iAgent sign-in form");
   const registrationButton = `[...document.querySelectorAll("button")].find(
     (button) => button.type === "button" && button.textContent.trim() === "注册账号"
   )`;
@@ -313,18 +337,25 @@ try {
   assert.deepEqual(externalUrls, ["https://ai.iagent.dev/"]);
   const login = await invoke("iagentLogin", { email: "desktop@example.test", password: "fixture-password" });
   assert.equal(login.status.sync, "ready");
+  assert.equal(login.status.balance, 12.5);
+  assert.equal((await invoke("iagentProfile")).balance, 12.5);
+  const totpError = await evaluate("window.piDesktop.invoke(window.piDesktop.channels.invoke.iagentTotpSendCode)");
+  assert.equal(totpError.ok, false);
+  assert.equal(totpError.error.code, "VERIFY_CODE_TOO_FREQUENT");
+  assert.equal(totpError.error.details.status, 429);
   const providerList = await invoke("providersList");
   assert.deepEqual(providerList.providers.map((provider) => provider.name), [chatGroup.name, reasoningGroup.name]);
   assert.deepEqual(providerList.providers[0].models.map((model) => model.id), [chatModel]);
   assert.deepEqual(posts, []);
-  const imageTrigger = 'button[aria-label="iAgent 生图模型"]';
+  const imageTrigger = 'button[aria-label^="iAgent 生图模型 · "]';
+  const imageOptions = '.settings-iagent-image-menu button.settings-menu-select-option';
   await waitFor(() => evaluate(`document.querySelector(${JSON.stringify(imageTrigger)})?.textContent.includes("自动选择")`),
     10_000, "the signed-in account defaults to automatic image selection");
   await evaluate(`document.querySelector(${JSON.stringify(imageTrigger)}).click()`);
-  await waitFor(() => evaluate(`[...document.querySelectorAll('[role="option"]')].some(
+  await waitFor(() => evaluate(`[...document.querySelectorAll(${JSON.stringify(imageOptions)})].some(
     (item) => item.textContent.includes(${JSON.stringify(selectedImageModel)})
   )`), 5_000, "the iAgent image model menu displays authorized models");
-  await evaluate(`[...document.querySelectorAll('[role="option"]')].find(
+  await evaluate(`[...document.querySelectorAll(${JSON.stringify(imageOptions)})].find(
     (item) => item.textContent.includes(${JSON.stringify(selectedImageModel)})
   ).click()`);
   await waitFor(() => evaluate(`document.querySelector(${JSON.stringify(imageTrigger)})?.textContent.includes(${JSON.stringify(selectedImageModel)})`),
@@ -448,7 +479,7 @@ try {
   await invoke("iagentLogout");
   assert.deepEqual((await invoke("providersList")).providers, []);
   assert.deepEqual(faults, []);
-  console.log("PASS: iAgent registration link, image model selection, task receipt and preview, prices, responsive picker, reasoning, deleted key replacement and reuse, disconnect");
+  console.log("PASS: iAgent About attribution and links, registration, profile and TOTP IPC, image model selection, task receipt and preview, prices, responsive picker, reasoning, deleted key replacement and reuse, disconnect");
 } catch (error) {
   console.error("Fixture requests", requests, faults, chat.failures);
   if (ws?.readyState === WebSocket.OPEN) console.error(await screen().catch(() => ""));

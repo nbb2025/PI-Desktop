@@ -3,11 +3,12 @@
  * a problem (logs, bug report). The Developer card stays here because the
  * things it unlocks are diagnostics, not preferences.
  */
-import type { AppSettings } from "@pi-desktop/shared";
+import { APP_NAME, type AppSettings } from "@pi-desktop/shared";
 import { useTranslation } from "react-i18next";
 import { api } from "../../../lib/api";
 import { useAppStore } from "../../../stores/app-store";
 import { Button } from "../../../components/ui";
+import { IconExternal } from "../../../components/icons";
 import { UpdatesRow } from "../agent-sections";
 import { DeveloperSection } from "../developer-sections";
 import { SettingsCard, SettingsRow } from "../primitives";
@@ -25,7 +26,7 @@ export function AboutSettings({
   return (
     <div className="settings-stack">
       <div className="settings-about-hero">
-        <div className="settings-about-hero-name">{version?.name || "PI-Desktop"}</div>
+        <div className="settings-about-hero-name">{version?.name || APP_NAME}</div>
         <div className="settings-about-hero-version">
           {t("settings.aboutVersion", { version: version?.version ?? "" })}
         </div>
@@ -33,6 +34,23 @@ export function AboutSettings({
           protocol {version?.protocolVersion} · host {version?.hostVersion}
         </div>
       </div>
+      <SettingsCard
+        title={t("settings.aboutOpenSourceTitle")}
+        caption={t("settings.aboutOpenSourceAttribution")}
+      >
+        <SettingsRow title={t("settings.aboutSourceRepository")}>
+          <Button variant="secondary" onClick={() => void api.browserOpenExternal("https://github.com/nbb2025/PI-Desktop")}>
+            {t("settings.aboutOpenRepository")}
+            <IconExternal size={13} aria-hidden="true" />
+          </Button>
+        </SettingsRow>
+        <SettingsRow title={t("settings.aboutLicenseText")}>
+          <Button variant="secondary" onClick={() => void api.browserOpenExternal("https://www.gnu.org/licenses/lgpl-3.0.html")}>
+            {t("settings.aboutReadLicense")}
+            <IconExternal size={13} aria-hidden="true" />
+          </Button>
+        </SettingsRow>
+      </SettingsCard>
       <UpdatesRow
         currentVersion={version?.version}
         settings={settings}

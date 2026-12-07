@@ -6,6 +6,7 @@ import ts from "typescript";
 import { register } from "node:module";
 import { ErrorCodes } from "../../../packages/shared/src/errors.ts";
 import { IPC, IPC_WHITELIST } from "../../../packages/shared/src/protocol.ts";
+import * as iagentApi from "../src/lib/iagent-api.ts";
 register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));
 const transcript = await import("../src/lib/session-transcript.ts");
 const safety = await import("../src/lib/remote-session-safety.ts");
@@ -181,6 +182,7 @@ test("the real store/API/preload/IPC path uploads bounded ids with more than 64 
   const { api } = load("../src/lib/api.ts", {
     "@pi-desktop/shared": shared, "./plan-history": {}, "./remote-session-safety": safety,
     "./remote-ipc-safety": { guardRemoteInvocation() {} },
+    "./iagent-api": iagentApi,
   }, { window: { piDesktop: bridge } });
   const h = harness({ state: { messages: huge }, runtime: { loadFullSessionMessages: async () => huge }, api });
   await h.actions.deleteMessage("u2");

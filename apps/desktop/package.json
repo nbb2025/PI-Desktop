@@ -3,8 +3,9 @@
   "version": "0.25.0",
   "desktopName": "pi-desktop.desktop",
   "private": true,
-  "description": "PI-Desktop Electron application",
+  "description": "iAgent Electron application",
   "homepage": "https://ai.iagent.dev",
+  "license": "LGPL-3.0-only",
   "repository": {
     "type": "git",
     "url": "https://github.com/nbb2025/PI-Desktop.git"
@@ -88,7 +89,7 @@
   },
   "build": {
     "appId": "net.aiuo.pi-desktop",
-    "productName": "PI-Desktop",
+    "productName": "iAgent",
     "directories": {
       "output": "release"
     },
@@ -136,6 +137,14 @@
     ],
     "extraResources": [
       {
+        "from": "../../LICENSE",
+        "to": "LICENSE.LGPL-3.0.txt"
+      },
+      {
+        "from": "../../COPYING.GPL-3.0",
+        "to": "LICENSE.GPL-3.0.txt"
+      },
+      {
         "from": "../../target/iagent-bridge",
         "to": "iagent-bridge"
       },
@@ -165,6 +174,7 @@
       }
     ],
     "mac": {
+      "executableName": "PI-Desktop",
       "artifactName": "PI-Desktop-${version}-${arch}-mac.${ext}",
       "target": [
         {
@@ -179,8 +189,8 @@
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "extendInfo": {
-        "NSLocalNetworkUsageDescription": "PI-Desktop needs local network access so agents can reach OpenAI-compatible providers, Ollama, and other AI endpoints running on your LAN. / PI-Desktop 需要本地网络访问权限，以便助手请求同一局域网中的 OpenAI 兼容服务、Ollama 等本地 AI 端点。",
-        "NSMicrophoneUsageDescription": "PI-Desktop uses the microphone for Live voice calls and authorized plugin audio access. / PI-Desktop 使用麦克风进行实时语音通话，以及你已授权的插件音频访问。",
+        "NSLocalNetworkUsageDescription": "iAgent needs local network access so agents can reach OpenAI-compatible providers, Ollama, and other AI endpoints running on your LAN. / iAgent 需要本地网络访问权限，以便助手请求同一局域网中的 OpenAI 兼容服务、Ollama 等本地 AI 端点。",
+        "NSMicrophoneUsageDescription": "iAgent uses the microphone for Live voice calls and authorized plugin audio access. / iAgent 使用麦克风进行实时语音通话，以及你已授权的插件音频访问。",
         "NSBonjourServices": [
           "_http._tcp",
           "_https._tcp"
@@ -252,7 +262,7 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "shortcutName": "PI-Desktop",
+      "shortcutName": "iAgent",
       "artifactName": "PI-Desktop-Setup-${version}.${ext}",
       "buildUniversalInstaller": true,
       "differentialPackage": false

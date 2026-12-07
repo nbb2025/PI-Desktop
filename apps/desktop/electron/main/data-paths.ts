@@ -1,6 +1,5 @@
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { APP_NAME } from "@pi-desktop/shared";
 
 /**
  * The two directories that define an installation, and the development split
@@ -22,8 +21,11 @@ import { APP_NAME } from "@pi-desktop/shared";
  * `PI_DESKTOP_DATA_DIR` still overrides either profile outright.
  */
 
+/** The shipped profile and Electron Safe Storage service predate the iAgent brand. */
+export const INSTALLATION_NAME = "PI-Desktop";
+
 /** `userData` directory of a development installation, beside the shipped one. */
-export const DEVELOPMENT_INSTALLATION_NAME = `${APP_NAME} Dev`;
+export const DEVELOPMENT_INSTALLATION_NAME = `${INSTALLATION_NAME} Dev`;
 
 /** Data directory of a shipped installation, below the user's home. */
 export const INSTALLATION_DATA_DIR_NAME = ".pi-desktop";
@@ -92,23 +94,21 @@ export function desktopDataDir(
 export type UserDataApp = {
   commandLine: { hasSwitch(name: string): boolean };
   getPath(name: "appData"): string;
-  setPath(name: "userData", path: string): void;
+  setPath(name: "userData" | "sessionData", path: string): void;
 };
 
 /**
- * Give a development build its own `userData` so the single-instance lock
- * does not collide with a shipped app that is already running (D236, ADR 0094).
- * An explicit `--user-data-dir` wins, because that is how the E2E harnesses
- * point a build at a throwaway profile.
+ * Preserve both legacy Electron profiles and scope the single-instance lock
+ * to the selected one (D236, ADR 0094). A command-line profile takes precedence.
  */
-export function applyDevelopmentUserData(
+export function applyInstallationUserData(
   app: UserDataApp,
   development: boolean,
+  override = process.env.PI_DESKTOP_USER_DATA,
 ): void {
-  if (development && !app.commandLine.hasSwitch("user-data-dir")) {
-    app.setPath(
-      "userData",
-      join(app.getPath("appData"), DEVELOPMENT_INSTALLATION_NAME),
-    );
-  }
+  if (app.commandLine.hasSwitch("user-data-dir")) return;
+  const directory = resolve(override?.trim() ||
+    join(app.getPath("appData"), development ? DEVELOPMENT_INSTALLATION_NAME : INSTALLATION_NAME));
+  app.setPath("userData", directory);
+  app.setPath("sessionData", directory);
 }

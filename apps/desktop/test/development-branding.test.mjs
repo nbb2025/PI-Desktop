@@ -42,18 +42,26 @@ const windowsIcon = await readFile(
 
 test("Windows runtime registers the canonical native application identity", () => {
   const appId = protocolSource.match(/APP_ID = "([^"]+)"/)?.[1];
+  assert.equal(appId, "net.aiuo.pi-desktop");
   assert.equal(appId, packageJson.build.appId);
   assert.ok(startupSource.includes("app.whenReady()"), "main process readiness hook");
-  assert.match(installationSource, /app\.setName\(APP_NAME\)/);
   assert.match(
     installationSource,
     /process\.platform === "win32"[\s\S]*app\.setAppUserModelId\(APP_ID\)/,
   );
 });
 
-test("Windows packages pin PI-Desktop executable and shortcut names", () => {
+test("Windows packages keep the executable identity and display iAgent on shortcuts", () => {
   assert.equal(packageJson.build.win.executableName, "PI-Desktop");
-  assert.equal(packageJson.build.nsis.shortcutName, "PI-Desktop");
+  assert.equal(packageJson.build.nsis.shortcutName, "iAgent");
+});
+
+test("the packaged app and native window use the iAgent display name", () => {
+  assert.match(protocolSource, /APP_NAME = "iAgent"/);
+  assert.equal(packageJson.build.productName, "iAgent");
+  assert.equal(packageJson.build.mac.executableName, "PI-Desktop", "macOS upgrades keep the installed bundle path");
+  assert.match(windowSource, /title: APP_NAME/);
+  assert.match(startupSource, /applicationName: APP_NAME/);
 });
 
 test("Windows packages and windows use the canonical PI-Desktop icon", () => {
@@ -122,7 +130,7 @@ test("macOS development launches from a branded host bundle", () => {
   assert.match(devScriptSource, /ELECTRON_EXEC_PATH/);
   assert.match(devScriptSource, /CFBundleDisplayName", APP_NAME/);
   assert.match(devScriptSource, /CFBundleName", APP_NAME/);
-  assert.match(devScriptSource, /CFBundleExecutable", APP_NAME/);
+  assert.match(devScriptSource, /CFBundleExecutable", EXECUTABLE_NAME/);
   assert.match(devScriptSource, /CFBundleIconFile", "icon\.icns"/);
   assert.match(devScriptSource, /BRANDING_SCHEMA = "v4"/);
   assert.match(
@@ -224,7 +232,9 @@ test(
         ),
         "macOS-tray-icon",
       );
-      assert.match(plist, /<string>PI-Desktop<\/string>/);
+      assert.match(plist, /<key>CFBundleDisplayName<\/key>\s*<string>iAgent<\/string>/);
+      assert.match(plist, /<key>CFBundleName<\/key>\s*<string>iAgent<\/string>/);
+      assert.match(plist, /<key>CFBundleExecutable<\/key>\s*<string>PI-Desktop<\/string>/);
       assert.match(plist, /<string>net\.aiuo\.pi-desktop\.dev<\/string>/);
       assert.equal(prepareMacDevelopmentBundle(options), brandedExecutable);
 

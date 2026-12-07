@@ -47,6 +47,7 @@ Principles:
 | `session collaboration` | Read-only bounded collaboration status for sidebar projections; mutation stays in the reviewed plugin gateway |
 | `settings` | Config read/write |
 | `secrets` | Secret write/delete/exists (never return plaintext to UI logs) |
+| `iagent` | iAgent account profile, TOTP, usage, and billing |
 | `project` | Workspace selection, logical project groups, and query |
 | `tool` | Permission confirmation callback |
 | `shell` | Host shell catalog and persisted default shell |
@@ -1485,6 +1486,22 @@ must disappear on its own.
 
 Forbidden here as well: no event carries a token, a refresh token, or an
 authorization code. `accountLabel` is a display string.
+
+### iAgent account services
+
+Electron main makes authenticated iAgent requests for the main window's top
+frame. The invoke channels use the `pi-desktop/iagent/` prefix.
+
+| Channels | Behavior |
+|---|---|
+| `profile` | Fetches `/api/v1/auth/me` and caches balance, frozen balance, and username for the signed-in session. |
+| `totp/status`, `totp/method`, `totp/send-code`, `totp/setup`, `totp/enable`, `totp/disable` | Read and manage TOTP. Setup and disable take one verification credential. Enable takes the setup token and a six-digit code. |
+| `usage/stats`, `usage/snapshot`, `usage/logs` | Return usage totals, a snapshot, and paginated logs. Snapshots accept hourly or daily granularity and optional calendar dates. Pages start at 1 and have at most 100 records. |
+| `billing/checkout`, `billing/orders`, `billing/create-order`, `billing/order-status`, `billing/cancel-order`, `billing/redeem` | Read checkout limits and orders, manage payment orders, and redeem codes. Payment URLs require HTTPS and must be free of embedded credentials. Paid or completed orders and redemptions refresh the cached balance. |
+
+`status` reads the current account summary. Changes are sent on
+`pi-desktop/iagent/event/changed`. Structured API failures expose a code, a
+sanitized message, and the upstream HTTP status in error details.
 
 ## 9. Project API
 

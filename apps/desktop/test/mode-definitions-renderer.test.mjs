@@ -10,6 +10,7 @@ import test from "node:test";
 import ts from "typescript";
 import { register } from "node:module";
 import * as shared from "@pi-desktop/shared";
+import * as iagentApi from "../src/lib/iagent-api.ts";
 
 register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));
 
@@ -308,6 +309,7 @@ function loadApi(bridge) {
   });
   const imports = {
     "@pi-desktop/shared": shared,
+    "./iagent-api": iagentApi,
     "./plan-history": { projectPlanHistory: (messages) => messages },
     "./remote-session-safety": safety,
     "./remote-ipc-safety": { guardRemoteInvocation() {} },

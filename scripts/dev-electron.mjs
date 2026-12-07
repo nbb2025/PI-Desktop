@@ -16,11 +16,13 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const APP_NAME = "PI-Desktop";
 const DEV_BUNDLE_ID = "net.aiuo.pi-desktop.dev";
 const BRANDING_SCHEMA = "v4";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DESKTOP_ROOT = join(ROOT, "apps", "desktop");
+const { build } = JSON.parse(readFileSync(join(DESKTOP_ROOT, "package.json"), "utf8"));
+const APP_NAME = build.productName;
+const EXECUTABLE_NAME = build.mac.executableName;
 
 function resolvePackagePath(packageName) {
   const require = createRequire(join(DESKTOP_ROOT, "package.json"));
@@ -53,6 +55,7 @@ export function prepareMacDevelopmentBundle({
 }) {
   const sourceBundle = dirname(dirname(dirname(electronExecutable)));
   const brandingHash = createHash("sha256");
+  brandingHash.update(APP_NAME).update("\0").update(EXECUTABLE_NAME);
   for (const [name, path] of [
     ["application icon", iconPath],
     ["tray icon", trayIconPath],
@@ -66,12 +69,12 @@ export function prepareMacDevelopmentBundle({
   const brandingHashPrefix = brandingHash.digest("hex").slice(0, 12);
   const cacheKey = `${electronVersion}-${brandingHashPrefix}-${BRANDING_SCHEMA}`;
   const targetRoot = join(cacheRoot, cacheKey);
-  const targetBundle = join(targetRoot, `${APP_NAME}.app`);
+  const targetBundle = join(targetRoot, `${EXECUTABLE_NAME}.app`);
   const targetExecutable = join(
     targetBundle,
     "Contents",
     "MacOS",
-    APP_NAME,
+    EXECUTABLE_NAME,
   );
   const markerPath = join(targetRoot, "ready.json");
   const targetResources = join(targetBundle, "Contents", "Resources");
@@ -90,7 +93,7 @@ export function prepareMacDevelopmentBundle({
 
   mkdirSync(cacheRoot, { recursive: true });
   const stagingRoot = join(cacheRoot, `${cacheKey}.staging-${process.pid}`);
-  const stagingBundle = join(stagingRoot, `${APP_NAME}.app`);
+  const stagingBundle = join(stagingRoot, `${EXECUTABLE_NAME}.app`);
   rmSync(stagingRoot, { recursive: true, force: true });
 
   try {
@@ -103,7 +106,7 @@ export function prepareMacDevelopmentBundle({
     const macos = join(contents, "MacOS");
     const resources = join(contents, "Resources");
     const sourceExecutable = join(macos, "Electron");
-    const brandedExecutable = join(macos, APP_NAME);
+    const brandedExecutable = join(macos, EXECUTABLE_NAME);
     renameSync(sourceExecutable, brandedExecutable);
     copyFileSync(iconPath, join(resources, "icon.icns"));
     copyFileSync(trayIconPath, join(resources, "tray-icon.png"));
@@ -112,7 +115,7 @@ export function prepareMacDevelopmentBundle({
     const plistPath = join(contents, "Info.plist");
     setPlistString(plistPath, "CFBundleDisplayName", APP_NAME);
     setPlistString(plistPath, "CFBundleName", APP_NAME);
-    setPlistString(plistPath, "CFBundleExecutable", APP_NAME);
+    setPlistString(plistPath, "CFBundleExecutable", EXECUTABLE_NAME);
     setPlistString(plistPath, "CFBundleIdentifier", DEV_BUNDLE_ID);
     setPlistString(plistPath, "CFBundleIconFile", "icon.icns");
 

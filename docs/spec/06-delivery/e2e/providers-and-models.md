@@ -14,14 +14,20 @@ Render the normal Composer toolbar for an active remote session that denies Stop
 - **Environment:** Isolated Desktop profile, real Host and Agent Runtime,
   and loopback fixtures for iAgent account, pricing and gateway APIs and
   the public models.dev metadata source.
-- **Sequence:** Open the guest desktop, click the registration entry in Models
-  settings, connect the fixture account and choose a non-default image model,
+- **Sequence:** Open the guest desktop, check the source and license links in
+  About, click the registration entry in Models settings, connect the fixture
+  account, and read the profile and request a verification code through the
+  preload bridge. Choose a non-default image model,
   compare a model's price across groups, select a supported thinking level,
   send a chat message, delete its workspace key in the fixture, and send two
   more messages in the same conversation. Send an image request in Agent mode,
   replace the available chat groups, refresh the catalog and disconnect.
-- **Expected:** Registration passes the iAgent homepage URL to the system
-  browser. The model selector shows complete group labels at normal and
+- **Expected:** About identifies iAgent, credits PI-Desktop and its contributors,
+  and opens the source repository and GNU LGPL-3.0 license. Registration passes
+  the iAgent homepage URL to the system browser. Login status and profile return
+  the fixture balance. TOTP rate limiting returns `VERIFY_CODE_TOO_FREQUENT`
+  with HTTP status 429 in the IPC
+  error details. The model selector shows complete group labels at normal and
   narrow widths and displays group-adjusted prices on an opaque surface in
   both themes. A newly matched model
   exposes its supported levels, and the gateway receives the selected
@@ -35,6 +41,8 @@ Render the normal Composer toolbar for an active remote session that denies Stop
 - **Additional coverage:** `iagent-integration.test.mjs` exercises ordering,
   two-factor login, incomplete key inventory, concurrent dispatch, protected
   existing keys, uncertain creation responses, and account isolation.
+  `iagent-account-services.test.mjs` covers balance broadcasts, the TOTP
+  lifecycle, usage queries, and checkout, order, and redemption behavior.
 
 ## E2E-PROVIDER-foreground-cache-warming
 

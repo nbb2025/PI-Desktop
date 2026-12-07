@@ -60,6 +60,7 @@ const child = spawn(executable, packagedExecutable ? [] : ["."], {
   env: {
     ...env,
     PI_DESKTOP_DATA_DIR: dataDir,
+    PI_DESKTOP_USER_DATA: join(dataDir, "profile"),
     PI_DESKTOP_BOOT_PROBE: "1",
     PI_DESKTOP_START_MAXIMIZED: process.platform === "darwin" ? "0" : "1",
     // never inherit a dev-server URL: probe the packaged renderer path
@@ -131,7 +132,7 @@ child.on("close", (code) => {
   if (
     code === 0 &&
     probe?.ok &&
-    probe.appName === "PI-Desktop" &&
+    probe.appName === "iAgent" &&
     probe.platform === process.platform &&
     (process.platform === "darwin" || probe.maximized === true) &&
     menuContractOk &&

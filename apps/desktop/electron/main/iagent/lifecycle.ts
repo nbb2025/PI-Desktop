@@ -2,7 +2,7 @@ import { hostname } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { net, session, type App, type ClientRequestConstructorOptions } from "electron";
-import type { IagentRemoteUpdate, IagentUpdate } from "@pi-desktop/shared";
+import { APP_NAME, type IagentRemoteUpdate, type IagentUpdate } from "@pi-desktop/shared";
 import type { AgentHostBridge } from "../agent-host-bridge";
 import type { HostProcess } from "../host-process";
 import type { ModelsDevCatalog } from "../models-dev-catalog";
@@ -109,7 +109,7 @@ export function installIagentRuntime(options: {
     createRemote: (account) => new IagentRemoteSupervisor({
       account,
       store: createRemoteSettingsStore(userData),
-      deviceName: (hostname().replace(/[\p{Cc}]/gu, "").trim() || "PI-Desktop").slice(0, 80),
+      deviceName: (hostname().replace(/[\p{Cc}]/gu, "").trim() || APP_NAME).slice(0, 80),
       directory: join(userData, "remote-iagent", "ipc"),
       onStatus: (ownerId, status) => options.onRemoteChange({ ownerId, status }),
       warn: options.onRemoteError,

@@ -1,7 +1,7 @@
 export const PROTOCOL_VERSION = 11 as const;
 export const SCHEMA_VERSION = 36 as const;
 export const APP_ID = "net.aiuo.pi-desktop";
-export const APP_NAME = "PI-Desktop";
+export const APP_NAME = "iAgent";
 export const APP_VERSION = "0.25.0";
 
 export const APP_MENU_COMMANDS = [
@@ -321,6 +321,22 @@ export const IPC = {
     iagentLogout: "pi-desktop/iagent/logout",
     iagentRefresh: "pi-desktop/iagent/refresh",
     iagentSetImageModel: "pi-desktop/iagent/set-image-model",
+    iagentProfile: "pi-desktop/iagent/profile",
+    iagentTotpStatus: "pi-desktop/iagent/totp/status",
+    iagentTotpMethod: "pi-desktop/iagent/totp/method",
+    iagentTotpSendCode: "pi-desktop/iagent/totp/send-code",
+    iagentTotpSetup: "pi-desktop/iagent/totp/setup",
+    iagentTotpEnable: "pi-desktop/iagent/totp/enable",
+    iagentTotpDisable: "pi-desktop/iagent/totp/disable",
+    iagentUsageStats: "pi-desktop/iagent/usage/stats",
+    iagentUsageSnapshot: "pi-desktop/iagent/usage/snapshot",
+    iagentUsageLogs: "pi-desktop/iagent/usage/logs",
+    iagentBillingCheckout: "pi-desktop/iagent/billing/checkout",
+    iagentBillingOrders: "pi-desktop/iagent/billing/orders",
+    iagentBillingCreateOrder: "pi-desktop/iagent/billing/create-order",
+    iagentBillingOrderStatus: "pi-desktop/iagent/billing/order-status",
+    iagentBillingCancelOrder: "pi-desktop/iagent/billing/cancel-order",
+    iagentRedeem: "pi-desktop/iagent/billing/redeem",
     providersReorder: "pi-desktop/providers/reorder",
     providersCreate: "pi-desktop/providers/create",
     providersUpdate: "pi-desktop/providers/update",

@@ -30,16 +30,25 @@ const [
     read("../src/lib/renderer-language.ts"),
   ]);
 
-test("renderer surfaces the PI-Desktop brand instead of the Codex shell brand", () => {
-  assert.match(english, /shellName:\s*"PI-Desktop"/);
-  assert.match(chinese, /shellName:\s*"PI-Desktop"/);
-  assert.match(english, /placeholder:\s*"Ask PI-Desktop to help with anything"/);
-  assert.match(chinese, /placeholder:\s*"让 PI-Desktop 帮你做任何事"/);
-  assert.doesNotMatch(english, /shellName:\s*"Codex"/);
-  assert.doesNotMatch(chinese, /shellName:\s*"Codex"/);
-  // Codex remains a supported external import source, not the app identity.
+test("renderer uses the iAgent display name and keeps Codex as an import source", () => {
+  assert.match(english, /shellName:\s*"iAgent"/);
+  assert.match(chinese, /shellName:\s*"iAgent"/);
+  assert.match(english, /placeholder:\s*"Ask iAgent anything"/);
+  assert.match(chinese, /placeholder:\s*"让 iAgent 帮你做任何事"/);
   assert.match(english, /importSourceCodex:\s*"Codex"/);
   assert.match(chinese, /importSourceCodex:\s*"Codex"/);
+});
+
+test("desktop HTML and About show iAgent and About links to the source and license", async () => {
+  const [html, about] = await Promise.all([
+    read("../index.html"),
+    read("../src/features/settings/pages/AboutSettings.tsx"),
+  ]);
+  assert.match(html, /<title>iAgent<\/title>/);
+  assert.match(about, /version\?\.name \|\| APP_NAME/);
+  assert.match(about, /caption=\{t\("settings\.aboutOpenSourceAttribution"\)\}/);
+  assert.match(about, /browserOpenExternal\("https:\/\/github\.com\/nbb2025\/PI-Desktop"\)/);
+  assert.match(about, /browserOpenExternal\("https:\/\/www\.gnu\.org\/licenses\/lgpl-3\.0\.html"\)/);
 });
 
 test("app chrome uses the shared brand asset without branding the composer input", async () => {

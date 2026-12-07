@@ -7,6 +7,7 @@ import test from "node:test";
 import ts from "typescript";
 import { ErrorCodes } from "../../../packages/shared/src/errors.ts";
 import { IPC, IPC_WHITELIST } from "../../../packages/shared/src/protocol.ts";
+import * as iagentApi from "../src/lib/iagent-api.ts";
 
 function load(relative, imports, globals = {}) {
   const file = new URL(relative, import.meta.url);
@@ -101,6 +102,7 @@ function rendererApi(invoke) {
   });
   const { api } = load("../src/lib/api.ts", {
     "@pi-desktop/shared": shared,
+    "./iagent-api": iagentApi,
     "./plan-history": load("../src/lib/plan-history.ts", {}),
     "./remote-ipc-safety": load("../src/lib/remote-ipc-safety.ts", {
       "@pi-desktop/shared": shared,

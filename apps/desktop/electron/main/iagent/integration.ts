@@ -3,6 +3,7 @@ import {
 } from "@pi-desktop/shared";
 import { modelInfoFromModelsDev, type ModelsDevCatalog } from "../models-dev-catalog.ts";
 import { IagentAccount, type IagentHostCall, type IagentSession } from "./account.ts";
+import { createIagentAccountServices } from "./account-services.ts";
 import {
   type IagentCatalog, type IagentGroup, type IagentImageModel, isIagentProvider, parseIagentCatalog, parseIagentGroups, projectIagentCatalog,
 } from "./catalog.ts";
@@ -71,7 +72,7 @@ export function createIagentIntegration(options: {
   now?: () => number;
   onChange?: (update: IagentUpdate) => void;
   createRemote?: (account: IagentAccount) => IagentRemoteSupervisor;
-  onBackgroundError?: (area: "metadata" | "pricing") => void;
+  onBackgroundError?: (area: "account" | "metadata" | "pricing") => void;
   modelsDevCatalog?: Pick<ModelsDevCatalog, "ensureLoaded" | "findModel" | "refresh">;
 }) {
   const now = options.now ?? nowDefault;
@@ -80,6 +81,10 @@ export function createIagentIntegration(options: {
     onInvalidate: (session): Promise<void> | undefined => remote?.invalidateAccount(session),
   });
   const remote: IagentRemoteSupervisor | undefined = options.createRemote?.(account);
+  const accountServices = createIagentAccountServices(account, {
+    onChange: (session) => publish(session),
+    onProfileError: () => options.onBackgroundError?.("account"),
+  });
   const keys = createIagentWorkspaceKeys(account, options.call, now);
   let snapshot: Snapshot | undefined;
   let pending: { session: IagentSession; promise: Promise<void> } | undefined;
@@ -95,6 +100,7 @@ export function createIagentIntegration(options: {
     const prices = pricing?.session === session ? pricing?.data : undefined;
     return {
       account: session?.user,
+      ...(!session?.expired && session && accountServices.summary(session)),
       sync: session?.expired ? "expired" : current?.stale ? "stale" : current?.syncedAt !== undefined ? "ready" : "idle",
       syncedAt: current?.syncedAt,
       groups: current?.projection.providers.map((provider) => ({ id: provider.id, name: provider.name, models: provider.models.length })) ?? [],
@@ -207,7 +213,7 @@ export function createIagentIntegration(options: {
     if (pending?.session === session) await pending.promise;
     else if (force || !snapshot || snapshot.session !== session ||
       now() - attemptedAt >= refreshInterval || forDispatch && now() - snapshot.accessAt >= accessAge) {
-      const promise = load(session, force);
+      const promise = Promise.all([load(session, force), accountServices.refreshProfile(session)]).then(() => undefined);
       pending = { session, promise };
       try { await promise; } finally { if (pending?.promise === promise) pending = undefined; }
     }
@@ -231,6 +237,7 @@ export function createIagentIntegration(options: {
   }
 
   return {
+    accountServices,
     remote,
     async remoteStatus() {
       const session = await account.session();

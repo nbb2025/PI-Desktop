@@ -1,5 +1,6 @@
 import { readMainSource } from "./helpers/source-contracts.mjs";
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -36,10 +37,11 @@ const bundledEntry = await build({
 async function launchInstallation(t, { override, development = false, managed = false, ownsLock = true } = {}) {
   const root = await mkdtemp(join(tmpdir(), "pi-installation-test-"));
   const originalArgv = process.argv;
-  const originalEnvironment = { data: process.env.PI_DESKTOP_DATA_DIR, development: process.env.PI_DESKTOP_DEV };
+  const environmentKeys = ["PI_DESKTOP_DATA_DIR", "PI_DESKTOP_DEV", "PI_DESKTOP_USER_DATA"];
+  const originalEnvironment = environmentKeys.map((key) => [key, process.env[key]]);
   t.after(async () => {
     process.argv = originalArgv;
-    for (const [key, value] of [["PI_DESKTOP_DATA_DIR", originalEnvironment.data], ["PI_DESKTOP_DEV", originalEnvironment.development]]) {
+    for (const [key, value] of originalEnvironment) {
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
     }
     delete globalThis.__installationHarness;
@@ -48,24 +50,28 @@ async function launchInstallation(t, { override, development = false, managed = 
   if (override === undefined) delete process.env.PI_DESKTOP_DATA_DIR;
   else process.env.PI_DESKTOP_DATA_DIR = override;
   delete process.env.PI_DESKTOP_DEV;
+  delete process.env.PI_DESKTOP_USER_DATA;
   process.argv = [originalArgv[0], "installation-test", ...(managed ? ["--pi-managed-storage"] : [])];
   const calls = []; const storageCalls = [];
+  const paths = new Map([["appData", join(root, "appData")]]);
   let finishStorage;
   const storageReady = new Promise((resolve) => { finishStorage = resolve; });
   const harness = {
     bootCount: 0,
-    app: {
+    app: Object.assign(new EventEmitter(), {
       isPackaged: !development,
       setName: (name) => calls.push(["name", name]),
-      getPath: () => join(root, "appData"),
-      setPath: (...args) => calls.push(["path", ...args]),
+      getPath: (name) => paths.get(name),
+      setPath: (name, path) => {
+        paths.set(name, path);
+        calls.push(["path", name, path]);
+      },
       setAppUserModelId: () => {},
       requestSingleInstanceLock: () => { calls.push(["lock"]); return ownsLock; },
       quit: () => calls.push(["quit"]),
       exit: (code) => calls.push(["exit", code]),
-      on: () => {},
       commandLine: { hasSwitch: () => false, appendSwitch: () => {} },
-    },
+    }),
     prepareStorage: (...args) => { storageCalls.push(args); return storageReady; },
   };
   globalThis.__installationHarness = harness;
@@ -83,7 +89,6 @@ test("the single-instance lock is taken before anything touches the data directo
   // appends. A duplicate launch must be gone before either happens.
   const lock = installationSource.indexOf("app.requestSingleInstanceLock()");
   assert.ok(lock > 0, "main must request the single-instance lock");
-  assert.ok(installationSource.indexOf("app.setName(APP_NAME)") < lock);
   assert.doesNotMatch(installationSource, /new Logger\(|new PersistenceOutbox\(|prepareStorage\(/);
   assert.match(entrySource, /from ["']\.\/installation["']/);
   assert.match(entrySource, /if \(hasSingleInstanceLock\)/);
@@ -167,6 +172,21 @@ test("a duplicate launch never initializes storage or imports the full runtime",
   assert.equal(value.calls.some(([kind]) => kind === "quit"), true);
   assert.deepEqual(value.storageCalls, []);
   assert.equal(value.harness.bootCount, 0);
+});
+
+test("shipped startup keeps the legacy encryption name and paths until Electron is ready", { timeout: 60_000 }, async (t) => {
+  const { calls, harness: { app } } = await launchInstallation(t);
+  const legacy = join(app.getPath("appData"), "PI-Desktop");
+  assert.deepEqual(calls, [
+    ["name", "PI-Desktop"],
+    ["path", "userData", legacy],
+    ["path", "sessionData", legacy],
+    ["lock"],
+  ]);
+  app.emit("ready");
+  assert.deepEqual(calls.at(-1), ["name", "iAgent"]);
+  assert.equal(app.getPath("userData"), legacy);
+  assert.equal(app.getPath("sessionData"), legacy);
 });
 
 test("development installation applies its separate profile before requesting the lock", { timeout: 60_000 }, async (t) => {

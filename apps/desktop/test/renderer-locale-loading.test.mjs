@@ -23,6 +23,18 @@ test("renderer locale resources load English fallback and the selected catalog",
   assert.deepEqual(await loadRendererCatalog("zh-CN"), catalogs["zh-CN"]);
 });
 
+test("all renderer locales show iAgent and credit PI-Desktop and its license", () => {
+  for (const [locale, { app, settings }] of Object.entries(catalogs)) {
+    assert.equal(app.shellName, "iAgent", locale);
+    for (const term of ["PI-Desktop", "vastsa", "GNU LGPL-3.0"]) {
+      assert.ok(settings.aboutOpenSourceAttribution.includes(term), `${locale} attribution: ${term}`);
+    }
+    for (const label of ["aboutOpenSourceTitle", "aboutSourceRepository", "aboutOpenRepository", "aboutLicenseText", "aboutReadLicense"]) {
+      assert.ok(settings[label].trim(), `${locale} label: ${label}`);
+    }
+  }
+});
+
 test("changing the renderer language loads its catalog before switching", async (t) => {
   const previousDocument = globalThis.document;
   globalThis.document = { documentElement: { lang: "en" } };

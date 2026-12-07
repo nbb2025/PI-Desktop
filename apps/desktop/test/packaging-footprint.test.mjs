@@ -197,6 +197,14 @@ test("packaging keeps only shipped locales and excludes non-runtime artifacts", 
   // in agent-runtime-bundle-package.test.mjs.
   assert.deepEqual(packageJson.build.extraResources, [
     {
+      from: "../../LICENSE",
+      to: "LICENSE.LGPL-3.0.txt",
+    },
+    {
+      from: "../../COPYING.GPL-3.0",
+      to: "LICENSE.GPL-3.0.txt",
+    },
+    {
       from: "../../target/iagent-bridge",
       to: "iagent-bridge",
     },
@@ -241,6 +249,16 @@ test("packaging keeps only shipped locales and excludes non-runtime artifacts", 
     "!iagent-bridge-windows-386.exe",
   ]);
   assert.doesNotMatch(JSON.stringify(packageJson.build), /node-pty/);
+});
+
+test("the desktop package includes both license texts", async () => {
+  assert.equal(packageJson.license, "LGPL-3.0-only");
+  const [lgpl, gpl] = await Promise.all([
+    readFile(new URL("../../../LICENSE", import.meta.url), "utf8"),
+    readFile(new URL("../../../COPYING.GPL-3.0", import.meta.url), "utf8"),
+  ]);
+  assert.match(lgpl, /^\s*GNU LESSER GENERAL PUBLIC LICENSE\s+Version 3,/);
+  assert.match(gpl, /^\s*GNU GENERAL PUBLIC LICENSE\s+Version 3,/);
 });
 
 test("macOS packages a DMG and host sidecar for the selected architecture", () => {

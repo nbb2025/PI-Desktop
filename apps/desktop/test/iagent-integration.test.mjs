@@ -85,6 +85,10 @@ function fixture() {
         return Response.json(channels);
       }
       assert.equal(new Headers(init.headers).get("authorization"), "Bearer login-fixture");
+      if (url.pathname === "/api/v1/auth/me") return ok({
+        id: signedInUser, email: auth.user.email, username: "desktop", role: "user",
+        balance: 12.5, status: "active", created_at: "2026-11-19T10:00:00Z",
+      });
       if (url.pathname === "/api/v1/groups/rates") return ok(rates);
       if (url.pathname === "/api/v1/model-plaza")
         return plaza ? ok(plaza) : new Response(null, { status: 404 });
