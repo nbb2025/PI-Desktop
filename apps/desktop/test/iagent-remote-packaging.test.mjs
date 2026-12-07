@@ -205,8 +205,9 @@ test("bridge download follows and caches a release through the request-hop trans
   const target = { platform: "linux", arch: "amd64" };
   const data = executable(target.platform, target.arch);
   const binaryName = bridgeFilename(target);
-  const manifestUrl = `${BRIDGE_RELEASES}${tag}/${RELEASE_MANIFEST}`;
-  const binaryUrl = `${BRIDGE_RELEASES}${tag}/${binaryName}`;
+  const releaseUrl = `https://cnb.cool/ai.iagent.dev/iAgent/-/releases/download/${tag}/`;
+  const manifestUrl = `${releaseUrl}${RELEASE_MANIFEST}`;
+  const binaryUrl = `${releaseUrl}${binaryName}`;
   const assetUrl = "https://asset.cnb.cool/assets/t/release/";
   const requests = [];
   const options = {

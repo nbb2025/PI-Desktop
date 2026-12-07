@@ -161,7 +161,7 @@ test("the Linux package config lets the workflow choose the architecture", () =>
   }
   assert.match(
     build.linux.artifactName,
-    /-linux-\$\{arch\}\.\$\{ext\}$/,
+    /^iAgent-\$\{version\}-linux-\$\{arch\}\.\$\{ext\}$/,
     "the AppImage name carries its architecture",
   );
   assert.equal(build.deb.artifactName, "pi-desktop_${version}_${arch}.${ext}");
@@ -170,7 +170,7 @@ test("the Linux package config lets the workflow choose the architecture", () =>
 
 test("release jobs verify the native macOS packages and both Windows architectures", () => {
   for (const [name, os, arch, target] of [
-    ["Apple Silicon", "macos-15", "arm64", "aarch64-apple-darwin"],
+    ["Apple Silicon", "macos-latest", "arm64", "aarch64-apple-darwin"],
     ["Intel", "macos-15-intel", "x64", "x86_64-apple-darwin"],
   ]) {
     assert.ok(releaseWorkflowSource.includes([
@@ -189,10 +189,10 @@ test("release jobs verify the native macOS packages and both Windows architectur
   assert.match(releaseWorkflowSource, /\['win-unpacked', 0x8664\], \['win-ia32-unpacked', 0x14c\]/);
   assert.match(releaseWorkflowSource, /lipo -archs "\$app\/Contents\/\$binary"/);
   assert.match(releaseWorkflowSource, /"\$actual" != "\$macho_arch"/);
-  assert.match(releaseWorkflowSource, /PI-Desktop-\*-arm64\.dmg/);
-  assert.match(releaseWorkflowSource, /PI-Desktop-\*-x64\.dmg/);
-  assert.doesNotMatch(releaseWorkflowSource, /PI-Desktop-\*-universal\.dmg/);
-  assert.match(releaseWorkflowSource, /PI-Desktop-Setup-\*\.exe/);
+  assert.match(releaseWorkflowSource, /iAgent-\*-arm64\.dmg/);
+  assert.match(releaseWorkflowSource, /iAgent-\*-x64\.dmg/);
+  assert.doesNotMatch(releaseWorkflowSource, /iAgent-\*-universal\.dmg/);
+  assert.match(releaseWorkflowSource, /iAgent-Setup-\*\.exe/);
   assert.doesNotMatch(releaseWorkflowSource, /-c\.(?:dmg|zip)\.artifactName/);
 });
 
@@ -389,4 +389,12 @@ test("macOS signing instrumentation stays out of the Windows and Linux lanes", (
 test("the iAgent release stays in its GitHub repository", async () => {
   await assert.rejects(access(new URL("../../../.github/workflows/mirror-to-cnb.yml", import.meta.url)));
   assert.doesNotMatch(releaseWorkflowSource, /CNB_MIRROR_TOKEN|DUV63RKYTW/);
+});
+
+test("both release and mirror workflows publish to the iAgent CNB repository", async () => {
+  const mirrorWorkflowSource = await read("../../../.github/workflows/cnb-sync.yml");
+  const cnbRepo = "ai.iagent.dev/iAgent";
+  const repos = (workflow) => [...workflow.matchAll(/^\s+CNB_REPO: (\S+)$/gm)].map(([, repo]) => repo);
+  assert.deepEqual(repos(releaseWorkflowSource), [cnbRepo]);
+  assert.deepEqual(repos(mirrorWorkflowSource), [cnbRepo, cnbRepo]);
 });

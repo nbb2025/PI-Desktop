@@ -6,7 +6,7 @@ import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { BridgeTarget } from "./native-architecture.ts";
 
-export const BRIDGE_RELEASES = "https://cnb.cool/ai.iagent.dev/PI-Desktop/-/releases/download/";
+export const BRIDGE_RELEASES = "https://cnb.cool/ai.iagent.dev/iAgent/-/releases/download/";
 export const RELEASE_MANIFEST = "iagent-bridge-manifest.json";
 const MAX_MANIFEST_BYTES = 64 * 1024;
 const MAX_BINARY_BYTES = 128 * 1024 * 1024;

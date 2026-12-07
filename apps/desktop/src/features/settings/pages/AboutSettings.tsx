@@ -1,4 +1,4 @@
-import { APP_NAME } from "@pi-desktop/shared";
+import { APP_NAME, GITHUB_REPO } from "@pi-desktop/shared";
 import { useTranslation } from "react-i18next";
 import { api } from "../../../lib/api";
 import { useAppStore } from "../../../stores/app-store";
@@ -26,7 +26,7 @@ export function AboutSettings() {
         caption={t("settings.aboutOpenSourceAttribution")}
       >
         <SettingsRow title={t("settings.aboutSourceRepository")}>
-          <Button variant="secondary" onClick={() => void api.browserOpenExternal("https://github.com/nbb2025/PI-Desktop")}>
+          <Button variant="secondary" onClick={() => void api.browserOpenExternal(`https://github.com/${GITHUB_REPO}`)}>
             {t("settings.aboutOpenRepository")}
             <IconExternal size={13} aria-hidden="true" />
           </Button>

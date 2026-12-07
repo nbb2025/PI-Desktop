@@ -196,19 +196,21 @@ packages when running the single-artifact signing and verification steps.
 ### 4.3 GitHub tag and manual workflow
 
 Push a version tag such as `v0.24.0` on a validated commit to
-[`nbb2025/PI-Desktop`](https://github.com/nbb2025/PI-Desktop). The tag must
+[`nbb2025/iAgent`](https://github.com/nbb2025/iAgent). The tag must
 match the version in `apps/desktop/package.json`. The Release workflow verifies
 the workspace before packaging. A tag uploads the three installers. A manual
 workflow dispatch keeps the installers as Actions artifacts.
 
-Windows publishes `PI-Desktop-Setup-<version>.exe`. The installer carries
+Windows publishes `iAgent-Setup-<version>.exe`. The installer carries
 both x86 and x64 Electron apps with their matching Rust host cores and
 chooses the compatible one during installation. The workflow verifies both
-PE machine types. Both architectures discover the same installer with the
-GitHub Releases API and download the complete NSIS executable. Native voice libraries that only ship Windows x64 binaries require an x64 app.
+PE machine types. Both architectures discover the same installer from the
+CNB release page and download the complete NSIS executable. Native voice
+libraries that only ship Windows x64 binaries require an x64 app.
 
-macOS publishes `PI-Desktop-<version>-arm64.dmg` for Apple Silicon and
-`PI-Desktop-<version>-x64.dmg` for Intel. Each native job builds its matching
+macOS publishes `iAgent-<version>-arm64.dmg` for Apple Silicon and
+`iAgent-<version>-x64.dmg` for Intel. The Apple Silicon job uses `macos-latest`
+and the Intel job uses `macos-15-intel`. Each native job builds its matching
 Rust target and verifies that the Electron framework, app executable and
 Rust host each have only the advertised architecture. The bundle displays
 `iAgent` and keeps the `PI-Desktop.app` path and `PI-Desktop` executable for
@@ -219,13 +221,11 @@ ad-hoc-signed DMGs for manual installation. The generated Release Notes for
 those DMGs tell users to drag the app to Applications and then run
 `xattr -cr /Applications/PI-Desktop.app` in Terminal before opening it.
 
-macOS update checks select the matching DMG from the GitHub release, including
-arm64 for Apple Silicon users running an Intel build under Rosetta. New
-clients can still recognize a legacy Universal DMG. Users upgrading from a
-Universal build need to download their first architecture-specific DMG
-manually because their installed updater expects the old asset name. Both
-macOS lanes link to the release page for installation. Electron's automatic
-macOS installation requires a signed app and a ZIP update payload.
+macOS update checks select the matching DMG from the CNB release, including
+arm64 for Apple Silicon users running an Intel build under Rosetta. The
+updater recognizes historical PI-Desktop installers, including Universal DMGs.
+Both macOS lanes link to the release page for installation. Electron's
+automatic macOS installation requires a signed app and a ZIP update payload.
 
 For the signed lane, electron-builder signs and notarizes the application.
 The DMG then receives separate notarization and stapling. Before upload,
@@ -251,7 +251,9 @@ The workflow uploads exactly the three installers as temporary Actions
 artifacts with compression level zero. The publishing job verifies their
 versioned names and writes a SHA-512 entry per installer into a hidden comment
 in the GitHub Release description. Windows checks the checksum during download.
-Windows users on v0.24.0 upgrade by downloading the installer once.
+Users upgrading from v0.25.0 or earlier PI-Desktop releases install the
+matching iAgent package manually once. The older updater expects the former
+CNB path and installer names. An in-place install reuses the existing profile.
 
 The Release workflow also runs the Ubuntu 22.04 Linux x64 package validation
 before publishing the installers. The RPM is available as an Actions artifact,
@@ -261,13 +263,15 @@ remote hosts can still be connected directly.
 
 ### 4.4 Release and feedback URLs
 
-Installer metadata, release discovery, and the feedback form use the iAgent
-GitHub repository. The application homepage is
-`https://ai.iagent.dev`.
+Installer metadata and the feedback form use the iAgent GitHub repository.
+The release workflows mirror GitHub releases to
+[`ai.iagent.dev/iAgent`](https://cnb.cool/ai.iagent.dev/iAgent), where the
+desktop updater discovers installers and the bridge can download fixed-tag
+assets. The application homepage is `https://ai.iagent.dev`.
 
 ### 4.5 GitHub Actions secrets for macOS signing
 
-Create these under GitHub → repository `vastsa/PI-Desktop` → Settings →
+Create these under GitHub → repository `nbb2025/iAgent` → Settings →
 Secrets and variables → Actions. Never commit the p12, password, Apple ID, or
 app-specific password. Never `echo` these values in CI.
 
@@ -373,7 +377,7 @@ artifact per submission and electron-builder only covers the app:
 | Artifact | Submitted by | Ticket |
 |---|---|---|
 | `PI-Desktop.app` (inside the DMG) | electron-builder `-c.mac.notarize=true` | stapled and validated by electron-builder through the watchdog's bounded stapler retry shim |
-| `PI-Desktop-<version>-<arch>.dmg` | `scripts/notarize-and-staple-macos-release-dmg.sh` (`notarytool submit --wait`) | stapled and validated by the same script after `status: Accepted` |
+| `iAgent-<version>-<arch>.dmg` | `scripts/notarize-and-staple-macos-release-dmg.sh` (`notarytool submit --wait`) | stapled and validated by the same script after `status: Accepted` |
 
 A DMG that was never submitted has no ticket, so stapling it fails with
 `Could not find base64 encoded ticket ... Error 65`. Stapler retries are only

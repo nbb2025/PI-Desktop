@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="apps/desktop/src/assets/brand/iagent-mark.png" alt="PI-Desktop" width="108" />
+<img src="apps/desktop/src/assets/brand/iagent-mark.png" alt="iAgent" width="108" />
 
-# PI-Desktop
+# iAgent
 
 ### 可拆卸的 AI Agent 桌面工作台
 
@@ -12,16 +12,16 @@
 
 <br />
 
-[![Release](https://img.shields.io/github/v/release/nbb2025/PI-Desktop?label=release)](https://github.com/nbb2025/PI-Desktop/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/nbb2025/PI-Desktop/total?label=downloads)](https://github.com/nbb2025/PI-Desktop/releases)
-[![Stars](https://img.shields.io/github/stars/nbb2025/PI-Desktop?style=flat\&label=stars)](https://github.com/nbb2025/PI-Desktop/stargazers)
-[![CI](https://github.com/nbb2025/PI-Desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/nbb2025/PI-Desktop/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/nbb2025/PI-Desktop)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/nbb2025/iAgent?label=release)](https://github.com/nbb2025/iAgent/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/nbb2025/iAgent/total?label=downloads)](https://github.com/nbb2025/iAgent/releases)
+[![Stars](https://img.shields.io/github/stars/nbb2025/iAgent?style=flat\&label=stars)](https://github.com/nbb2025/iAgent/stargazers)
+[![CI](https://github.com/nbb2025/iAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/nbb2025/iAgent/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/nbb2025/iAgent)](LICENSE)
 QQ 交流群：116098473
 
 <br />
 
-**[立即下载](https://github.com/nbb2025/PI-Desktop/releases/latest)** ·
+**[立即下载](https://github.com/nbb2025/iAgent/releases/latest)** ·
 [iAgent 官网](https://ai.iagent.dev/) ·
 [使用文档](docs/zh-CN/index.md) ·
 [插件开发](docs/plugin-development.md) ·
@@ -30,7 +30,7 @@ QQ 交流群：116098473
 
 <br />
 
-<img src="docs/public/readme/home.webp" alt="PI-Desktop" width="94%" />
+<img src="docs/public/readme/home.webp" alt="iAgent" width="94%" />
 
 <br />
 
@@ -40,11 +40,11 @@ QQ 交流群：116098473
 
 ---
 
-## 为什么是 PI-Desktop？
+## 为什么是 iAgent？
 
 终端 Agent 擅长执行，IDE Agent 擅长嵌入编辑器。
 
-PI-Desktop 想做得更进一步：
+iAgent 想做得更进一步：
 
 > **给 AI Agent 一个独立、长期、可扩展的桌面工作空间。**
 
@@ -108,7 +108,7 @@ Subagent 与 Worker Session 可以承担独立任务并行工作。
 
 ## 插件不是附加功能，而是工作台的一部分
 
-PI-Desktop 的 Core 负责提供稳定底座。
+iAgent 的 Core 负责提供稳定底座。
 
 **真正属于你的工作流，由插件组合出来。**
 
@@ -209,7 +209,7 @@ Session Analytics
 ## 一个底座，组装不同的工作流
 
 ```text
-                         PI-Desktop
+                         iAgent
                              │
           ┌──────────────────┼──────────────────┐
           │                  │                  │
@@ -225,7 +225,7 @@ Session Analytics
                        Your Workflow
 ```
 
-PI-Desktop 可以只是一个 Coding Agent。
+iAgent 可以只是一个 Coding Agent。
 
 也可以被组装成：
 
@@ -279,7 +279,7 @@ PI-Desktop 可以只是一个 Coding Agent。
 </tr>
 </table>
 
-高权限操作始终经过 PI-Desktop 的 Permission Layer。
+高权限操作始终经过 iAgent 的 Permission Layer。
 
 ---
 
@@ -287,7 +287,7 @@ PI-Desktop 可以只是一个 Coding Agent。
 
 复杂任务不应该全部挤在一个 Context 里。
 
-PI-Desktop 提供两层任务拆分能力。
+iAgent 提供两层任务拆分能力。
 
 ### Subagents
 
@@ -317,7 +317,7 @@ Main Session
     └── Review
 ```
 
-Worker 是完整的 PI-Desktop Session：
+Worker 是完整的 iAgent Session：
 
 **独立 Context · 独立运行 · 可直接查看 · 可持续接受任务 · 保留完整 Transcript**
 
@@ -353,7 +353,7 @@ Worker 是完整的 PI-Desktop Session：
 
 ## 为持续工作而设计
 
-PI-Desktop 围绕：
+iAgent 围绕：
 
 <div align="center">
 
@@ -384,7 +384,7 @@ PI-Desktop 围绕：
 
 局域网 WebUI 可在开发版使用，正在等待实体设备验收。
 
-让 PI-Desktop 保持运行，就能在同一网络下的手机、平板或其他电脑浏览器上继续同一份工作。
+让 iAgent 保持运行，就能在同一网络下的手机、平板或其他电脑浏览器上继续同一份工作。
 
 * 在 **设置 → 系统 → 局域网 WebUI** 中开启，默认关闭
 * 扫描二维码或输入一次性 6 位配对码完成配对
@@ -396,7 +396,7 @@ PI-Desktop 围绕：
 
 配对后的浏览器遵循桌面端会话的权限模式，桌面设为「全自动」时，浏览器也按相同规则执行。需要审批时，浏览器可对自己发起的任务中的 Bash、Write、Edit 请求选择 **仅本次允许** 或 **拒绝**。可在 **设置 → 系统 → 局域网 WebUI → 设备** 中关闭单台设备的工具审批。Plan / Goal 审批仍在桌面端处理，WebUI 不会切换桌面端当前打开的 Project 或 Session。
 
-> **仅限局域网。** 流量在本地网络以明文 HTTP 传输；PI-Desktop 不会自动打开路由器端口或建立隧道。
+> **仅限局域网。** 流量在本地网络以明文 HTTP 传输；iAgent 不会自动打开路由器端口或建立隧道。
 
 ---
 
@@ -407,7 +407,7 @@ PI-Desktop 围绕：
 
 <td width="50%">
 
-<img src="docs/public/readme/chat_en.webp" alt="PI-Desktop Session" />
+<img src="docs/public/readme/chat_en.webp" alt="iAgent Session" />
 
 <p align="center"><sub>长期 Session，而不是一次性对话</sub></p>
 
@@ -415,7 +415,7 @@ PI-Desktop 围绕：
 
 <td width="50%">
 
-<img src="docs/public/readme/model_en.webp" alt="PI-Desktop Model" />
+<img src="docs/public/readme/model_en.webp" alt="iAgent Model" />
 
 <p align="center"><sub>在 Session 中直接切换模型与推理等级</sub></p>
 
@@ -427,7 +427,7 @@ PI-Desktop 围绕：
 
 <td width="50%">
 
-<img src="docs/public/readme/plugins_en.webp" alt="PI-Desktop Plugins" />
+<img src="docs/public/readme/plugins_en.webp" alt="iAgent Plugins" />
 
 <p align="center"><sub>插件市场：扩展 Agent，也扩展整个桌面</sub></p>
 
@@ -435,7 +435,7 @@ PI-Desktop 围绕：
 
 <td width="50%">
 
-<img src="docs/public/readme/addmodel_en.webp" alt="PI-Desktop Providers" />
+<img src="docs/public/readme/addmodel_en.webp" alt="iAgent Providers" />
 
 <p align="center"><sub>连接 Provider、Gateway 或本地模型</sub></p>
 
@@ -454,7 +454,7 @@ PI-Desktop 围绕：
 
 ## 模型可以换，工作流不用换
 
-PI-Desktop 不把 Agent 工作流绑定到某一家模型厂商。
+iAgent 不把 Agent 工作流绑定到某一家模型厂商。
 
 支持：
 
@@ -483,7 +483,7 @@ Private Task → Local Model
 
 已有工作不需要从零开始。
 
-PI-Desktop 可以导入本地 Session：
+iAgent 可以导入本地 Session：
 
 **Claude Code · Codex · OpenCode · Pi**
 
@@ -491,7 +491,7 @@ PI-Desktop 可以导入本地 Session：
 
 ## Local-first
 
-PI-Desktop 不要求你把开发环境搬到我们的云端。
+iAgent 不要求你把开发环境搬到我们的云端。
 
 | 数据                   | 默认行为               |
 | -------------------- | ------------------ |
@@ -500,12 +500,12 @@ PI-Desktop 不要求你把开发环境搬到我们的云端。
 | Settings             | 本地                 |
 | Logs                 | 本地                 |
 | API Credentials      | OS Keychain        |
-| PI-Desktop Telemetry | 无                  |
+| iAgent Telemetry | 无                  |
 | Model Request        | 直接发送到你配置的 Provider |
 
-**无需 PI-Desktop 账号。**
+**无需 iAgent 账号。**
 
-**无需经过 PI-Desktop 云端 Relay。**
+**无需经过 iAgent 云端 Relay。**
 
 使用远程模型时，请求所需 Context 会直接发送给对应 Provider。
 
@@ -544,7 +544,7 @@ Execution
 
 **下载**
 
-安装 PI-Desktop
+安装 iAgent
 
 </td>
 
@@ -583,7 +583,7 @@ Agent / Plan / Goal
 
 <div align="center">
 
-### [下载 PI-Desktop →](https://github.com/nbb2025/PI-Desktop/releases/latest)
+### [下载 iAgent →](https://github.com/nbb2025/iAgent/releases/latest)
 
 **macOS · Windows**
 
@@ -593,11 +593,11 @@ Agent / Plan / Goal
 
 | 系统 | 支持架构 | 安装包 |
 | ---- | -------- | ------ |
-| macOS | Apple 芯片（arm64） | `-arm64.dmg` |
-| macOS | Intel（x64） | `-x64.dmg` |
-| Windows | x86 和 x64 | 通用 EXE |
+| macOS | Apple 芯片（arm64） | `iAgent-<version>-arm64.dmg` |
+| macOS | Intel（x64） | `iAgent-<version>-x64.dmg` |
+| Windows | x86 和 x64 | `iAgent-Setup-<version>.exe` |
 
-Windows 安装包自动选择对应架构，支持应用内更新。macOS 请下载对应架构的 DMG。从通用版升级时，需手动下载一次对应的安装包，此后的 macOS 版本会按架构检查更新。Windows v0.24.0 也需要手动升级一次。
+Windows 安装包自动选择对应架构，支持应用内更新。macOS 请下载对应架构的 DMG。从 v0.25.0 或使用 PI-Desktop 安装包名称的更早版本升级时，请手动下载对应安装包并覆盖安装一次。
 
 Linux 桌面包可按[发布手册](docs/spec/06-delivery/06-release-runbook.md#6-native-runner-release-packages)本地构建。自动部署 SSH 远程工作区需要另行提供匹配版本的主机包。
 
@@ -605,7 +605,7 @@ Linux 桌面包可按[发布手册](docs/spec/06-delivery/06-release-runbook.md#
 
 ## Built on Pi
 
-PI-Desktop 构建在 [pi](https://github.com/badlogic/pi-mono) 生态之上。
+iAgent 构建在 [pi](https://github.com/badlogic/pi-mono) 生态之上。
 
 Agent Runtime 使用：
 
@@ -613,13 +613,13 @@ Agent Runtime 使用：
 * `pi-agent-core`
 * `pi-coding-agent`
 
-> **Pi 提供 Agent Engine，PI-Desktop 在其上构建 Desktop Workspace、Session、权限、插件与 Agent 编排。**
+> **Pi 提供 Agent Engine，iAgent 在其上构建 Desktop Workspace、Session、权限、插件与 Agent 编排。**
 
 ---
 
 ## 开发者
 
-PI-Desktop 也可以作为开发者构建 Agent 产品的宿主平台。
+iAgent 也可以作为开发者构建 Agent 产品的宿主平台。
 
 你可以开发：
 
@@ -654,8 +654,8 @@ PI-Desktop 也可以作为开发者构建 Agent 产品的宿主平台。
 #### Start
 
 ```bash
-git clone https://github.com/nbb2025/PI-Desktop.git
-cd PI-Desktop
+git clone https://github.com/nbb2025/iAgent.git
+cd iAgent
 
 pnpm install
 
@@ -699,8 +699,8 @@ pnpm test
 
 让 Core 保持克制，让生态持续生长。
 
-**[提交 Issue](https://github.com/nbb2025/PI-Desktop/issues/new/choose)** ·
-[查看 Issues](https://github.com/nbb2025/PI-Desktop/issues) ·
+**[提交 Issue](https://github.com/nbb2025/iAgent/issues/new/choose)** ·
+[查看 Issues](https://github.com/nbb2025/iAgent/issues) ·
 [开发插件](docs/plugin-development.md)
 
 ---
@@ -715,7 +715,7 @@ pnpm test
 
 > **Not by a lone genius, but by a token-powered construction crew.**
 
-PI-Desktop 的开发过程中使用了来自多个 Provider 的模型。
+上游 PI-Desktop 项目在开发过程中使用了来自多个 Provider 的模型。
 
 累计模型使用量已超过 **27 Billion Tokens**。
 
@@ -725,17 +725,17 @@ PI-Desktop 的开发过程中使用了来自多个 Provider 的模型。
 
 ## License
 
-PI-Desktop 使用 **GNU Lesser General Public License v3.0**。
+iAgent 使用 **GNU Lesser General Public License v3.0**。
 
-详见 [LICENSE](LICENSE)。
+iAgent 基于 vastsa 及贡献者开发的 PI-Desktop。详见 [LICENSE](LICENSE)。
 
 ---
 
 <div align="center">
 
-<img src="apps/desktop/src/assets/brand/iagent-mark.png" alt="PI-Desktop" width="72" />
+<img src="apps/desktop/src/assets/brand/iagent-mark.png" alt="iAgent" width="72" />
 
-## PI-Desktop
+## iAgent
 
 ### Build your own Agent workspace.
 
@@ -743,7 +743,7 @@ PI-Desktop 使用 **GNU Lesser General Public License v3.0**。
 
 <br />
 
-**[立即下载](https://github.com/nbb2025/PI-Desktop/releases/latest)** ·
+**[立即下载](https://github.com/nbb2025/iAgent/releases/latest)** ·
 [Documentation](docs/index.md) ·
 [Build a Plugin](docs/plugin-development.md)
 

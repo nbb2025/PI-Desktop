@@ -1,4 +1,4 @@
 provider: github
 owner: nbb2025
-repo: PI-Desktop
+repo: iAgent
 updaterCacheDirName: '@pi-desktopdesktop-updater'

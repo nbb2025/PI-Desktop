@@ -1,7 +1,7 @@
 // LAN WebUI copy. English is the source; other locales fall back to it.
 window.LAN_LOCALES = {
   en: {
-    appTitle: "PI-Desktop",
+    appTitle: "iAgent",
     pairTitle: "Pair this device",
     pairHint: "On the computer, open Settings → System → LAN WebUI and choose Add device. Enter the code shown there.",
     codeLabel: "Pairing code",
@@ -9,7 +9,7 @@ window.LAN_LOCALES = {
     pairSubmit: "Pair",
     pairConnecting: "Connecting…",
     pairFormat: "Enter the six digits shown on the computer.",
-    pairRestart: "This computer is running an older pairing service. Restart PI-Desktop and try again with a new code.",
+    pairRestart: "This computer is running an older pairing service. Restart iAgent and try again with a new code.",
     pairCookieBlocked: "The code was accepted, but the browser did not save the sign-in. Allow cookies for this site and use a new code.",
     pairFailed: "That code is wrong or expired. Show a new code on the computer.",
     pairClosed: "Show a pairing code on the computer first.",
@@ -113,7 +113,7 @@ window.LAN_LOCALES = {
       READ_ONLY: "Continue this conversation on the computer.",
       FORBIDDEN: "This device is not allowed to do that.",
       NOT_FOUND: "This is no longer available.",
-      DESKTOP_UNAVAILABLE: "PI-Desktop is not ready. Try again shortly.",
+      DESKTOP_UNAVAILABLE: "iAgent is not ready. Try again shortly.",
       PAYLOAD_TOO_LARGE: "The message or upload is too large.",
       ATTACHMENT_LIMIT: "Attach up to 5 files, 10 MiB each and 20 MiB in total.",
       ATTACHMENT_NAME: "Rename the file to use a shorter name without path separators.",
@@ -128,7 +128,7 @@ window.LAN_LOCALES = {
     },
   },
   "zh-CN": {
-    appTitle: "PI-Desktop",
+    appTitle: "iAgent",
     pairTitle: "配对此设备",
     pairHint: "在电脑的「设置 → 系统 → 局域网 WebUI」中点击「添加设备」，然后输入配对码。",
     codeLabel: "配对码",
@@ -136,7 +136,7 @@ window.LAN_LOCALES = {
     pairSubmit: "配对",
     pairConnecting: "正在连接…",
     pairFormat: "请输入电脑上显示的六位数字。",
-    pairRestart: "电脑仍在运行旧版配对服务。请完整退出并重启 PI-Desktop，再使用新码。",
+    pairRestart: "电脑仍在运行旧版配对服务。请完整退出并重启 iAgent，再使用新码。",
     pairCookieBlocked: "配对码已验证，但浏览器没有保存登录状态。请允许此站点使用 Cookie，再使用新码。",
     pairFailed: "配对码错误或已过期，请在电脑上重新显示配对码。",
     pairClosed: "请先在电脑上显示配对码。",
@@ -240,7 +240,7 @@ window.LAN_LOCALES = {
       READ_ONLY: "请在电脑上继续该会话。",
       FORBIDDEN: "此设备没有该权限。",
       NOT_FOUND: "该内容已不可用。",
-      DESKTOP_UNAVAILABLE: "PI-Desktop 尚未就绪，请稍后重试。",
+      DESKTOP_UNAVAILABLE: "iAgent 尚未就绪，请稍后重试。",
       PAYLOAD_TOO_LARGE: "消息或上传内容过大。",
       ATTACHMENT_LIMIT: "每条消息最多 5 个文件，单个不超过 10 MiB，合计不超过 20 MiB。",
       ATTACHMENT_NAME: "请缩短文件名并移除路径分隔符。",

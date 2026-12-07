@@ -260,7 +260,7 @@ test("packaging publishes the desktop installers and staged companion assets", a
   assert.ok(pkg.dependencies["electron-updater"], "electron-updater dependency");
   assert.equal(pkg.build.publish[0].provider, "github");
   assert.equal(pkg.build.publish[0].owner, "nbb2025");
-  assert.equal(pkg.build.publish[0].repo, "PI-Desktop");
+  assert.equal(pkg.build.publish[0].repo, "iAgent");
   const windowsUpdateConfigResource = pkg.build.win.extraResources.find(
     ({ from }) => from === "resources/app-update.yml",
   );
@@ -321,7 +321,7 @@ test("packaging publishes the desktop installers and staged companion assets", a
     "rpm build-id configuration",
   );
   // GitHub asset URLs mangle spaces; keep Windows artifact names space-free.
-  assert.equal(pkg.build.nsis.artifactName, "PI-Desktop-Setup-${version}.${ext}");
+  assert.equal(pkg.build.nsis.artifactName, "iAgent-Setup-${version}.${ext}");
   assert.deepEqual(pkg.build.win.target, [{ target: "nsis", arch: ["x64", "ia32"] }]);
   assert.equal(pkg.build.nsis.buildUniversalInstaller, true);
   assert.equal(pkg.build.nsis.differentialPackage, false);

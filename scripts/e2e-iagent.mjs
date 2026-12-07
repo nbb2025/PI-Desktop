@@ -167,6 +167,12 @@ const server = createServer(async (req, res) => {
       id: 71, email: "desktop@example.test", username: "desktop", role: "user",
       balance: 12.5, status: "active", created_at: "2026-11-19T10:00:00Z",
     } });
+    if (pathname === "/api/v1/payment/checkout-info" && req.method === "GET") {
+      return reply(res, { code: 0, data: { enabled: false, global_min: 1, global_max: 1000, methods: {} } });
+    }
+    if (pathname === "/api/v1/user/totp/status" && req.method === "GET") {
+      return reply(res, { code: 0, data: { enabled: false, feature_enabled: true } });
+    }
     if (pathname === "/api/v1/user/totp/send-code") {
       assert.equal(req.method, "POST");
       return reply(res, { code: 429, reason: "VERIFY_CODE_TOO_FREQUENT", message: "Try again later" }, 429);
@@ -316,7 +322,7 @@ try {
   const attribution = await evaluate('document.querySelector(".settings-about-hero + .settings-card-block .settings-card-caption")?.textContent');
   assert.match(attribution, /vastsa.*PI-Desktop.*GNU LGPL-3\.0/);
   const aboutLinks = [
-    ["在 GitHub 查看", "https://github.com/nbb2025/PI-Desktop"],
+    ["在 GitHub 查看", "https://github.com/nbb2025/iAgent"],
     ["阅读协议", "https://www.gnu.org/licenses/lgpl-3.0.html"],
   ];
   for (const [label, url] of aboutLinks) {
@@ -326,7 +332,7 @@ try {
   }
   assert.deepEqual(externalUrls.splice(0), aboutLinks.map(([, url]) => url));
 
-  await evaluate('window.__PI_DESKTOP__.setSettingsTab("agent");');
+  await evaluate('window.__PI_DESKTOP__.setSettingsTab("account");');
   await waitFor(() => evaluate(`!!document.querySelector('input[autocomplete="username"]')`), 10_000, "iAgent sign-in form");
   const registrationButton = `[...document.querySelectorAll("button")].find(
     (button) => button.type === "button" && button.textContent.trim() === "注册账号"

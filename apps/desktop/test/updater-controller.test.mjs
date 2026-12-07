@@ -14,7 +14,7 @@ register(pathToFileURL(join(here, "helpers/updater-module-stubs.mjs")));
 const { AppUpdaterController, AUTO_CHECK_TIMEOUT_MS, MANUAL_CHECK_TIMEOUT_MS } =
   await import("../electron/main/updater.ts");
 const { shell } = await import("electron");
-const releasesUrl = "https://cnb.cool/ai.iagent.dev/PI-Desktop/-/releases/latest";
+const releasesUrl = "https://cnb.cool/ai.iagent.dev/iAgent/-/releases/latest";
 
 class FakeUpdater extends EventEmitter {
   autoDownload = false;
@@ -120,7 +120,8 @@ class CnbMacUpdater extends FakeUpdater {
       assert.equal(url, releasesUrl.replace(/\/latest$/, ""));
       if (this.responseStatus !== 200) return new Response("", { status: this.responseStatus });
       const version = this.nextVersion;
-      const name = `PI-Desktop-${version}-universal.dmg`;
+      const arch = process.arch === "arm64" ? "arm64" : "x64";
+      const name = `iAgent-${version}-${arch}.dmg`;
       const sha512 = createHash("sha512").update(name).digest("base64");
       const releases = [{
         tag_ref: `refs/tags/v${version}`,

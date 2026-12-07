@@ -125,7 +125,7 @@ jobs:
       matrix:
         include:
           - name: macOS Apple Silicon
-            os: macos-15
+            os: macos-latest
             artifact: mac-arm64
             platform: macos
             arch: arm64
@@ -294,7 +294,7 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           version="$(node -p "require('./apps/desktop/package.json').version")"
-          name="PI-Desktop-Setup-$version.exe"
+          name="iAgent-Setup-$version.exe"
           installers=(apps/desktop/release/*.exe)
           test "${#installers[@]}" -eq 1
           test "${installers[0]}" = "apps/desktop/release/$name"
@@ -330,7 +330,7 @@ jobs:
           installers=("$release"/*.dmg)
           test "${#apps[@]}" -eq 1
           test "${#installers[@]}" -eq 1
-          test "${installers[0]}" = "$release/PI-Desktop-$version-$MACOS_ARCH.dmg"
+          test "${installers[0]}" = "$release/iAgent-$version-$MACOS_ARCH.dmg"
           macho_arch="$MACOS_ARCH"
           bridge_arch="$MACOS_ARCH"
           if [[ "$MACOS_ARCH" == "x64" ]]; then
@@ -359,9 +359,9 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           path: |
-            apps/desktop/release/PI-Desktop-*-arm64.dmg
-            apps/desktop/release/PI-Desktop-*-x64.dmg
-            apps/desktop/release/PI-Desktop-Setup-*.exe
+            apps/desktop/release/iAgent-*-arm64.dmg
+            apps/desktop/release/iAgent-*-x64.dmg
+            apps/desktop/release/iAgent-Setup-*.exe
 
       - name: Upload companion bridge artifacts
         uses: actions/upload-artifact@v7
@@ -438,7 +438,7 @@ jobs:
       - name: Push tag and publish CNB Release
         env:
           CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
-          CNB_REPO: ai.iagent.dev/PI-Desktop
+          CNB_REPO: ai.iagent.dev/iAgent
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail

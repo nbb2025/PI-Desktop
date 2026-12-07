@@ -292,7 +292,7 @@
 
 ## E2E-212: Retired release mirroring
 
-The release workflow uses `nbb2025/PI-Desktop`. See E2E-IAGENT-release-feed
+The release workflow uses `nbb2025/iAgent`. See E2E-IAGENT-release-feed
 for the active release and updater check.
 
 ## Boot & Healthcheck
@@ -1012,7 +1012,7 @@ for the active release and updater check.
   Its `resources/app-update.yml` points to the same GitHub feed, so the manual
   check settles as up-to-date or available instead of failing with `ENOENT`.
   When an update is available, Settings offers the Releases page; it does not
-  download or run `PI-Desktop-Setup-<version>.exe`. Relaunch restores sessions
+  download or run `iAgent-Setup-<version>.exe`. Relaunch restores sessions
   from that same profile.
 - **Specs linked**: `01-product/01-product-scope.md`,
   `06-delivery/06-release-runbook.md`, `03-runtime/07-process-model.md`,
@@ -1301,14 +1301,16 @@ Use synthetic Darwin x64/arm64 uname responses through production SSH bootstrap,
 ## E2E-IAGENT-release-feed
 
 - Build a matching tag on the fork. Verify exactly one Windows Universal NSIS
-  installer and one macOS DMG per architecture. The Windows installer selects an
-  x86 or x64 payload whose Electron and Rust host match the installed OS.
+  installer named `iAgent-Setup-<version>.exe` and one `iAgent-<version>-<arch>.dmg`
+  per macOS architecture. The Windows installer selects an x86 or x64 payload
+  whose Electron and Rust host match the installed OS.
 - The universal Windows release on both architectures discovers the same
-  checksum-verified installer through the GitHub Releases API and can download
-  and schedule it for installation. macOS prefers the matching native DMG,
-  recognizes older Universal DMGs and links to the release page. Also verify
-  an x64 process running under Rosetta selects arm64. Old macOS Universal
-  builds and Windows v0.24.0 require one manual upgrade.
+  checksum-verified installer from the `ai.iagent.dev/iAgent` CNB release page
+  and can download and schedule it for installation. macOS prefers the matching
+  native DMG, recognizes older Universal DMGs and links to the release page.
+  Also verify an x64 process running under Rosetta selects arm64. Install the
+  matching iAgent package over a v0.25.0 installation and verify that sessions,
+  settings, and Safe Storage credentials still load.
 - The controller and release-provider tests cover the publish-to-discovery
   path with fixture installers and a controlled updater.
 

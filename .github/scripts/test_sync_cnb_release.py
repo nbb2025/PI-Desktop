@@ -18,8 +18,8 @@ sync = util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = sync
 SPEC.loader.exec_module(sync)
 
-REPO = "ai.iagent.dev/PI-Desktop"
-GITHUB_REPO = "example/PI-Desktop"
+REPO = "ai.iagent.dev/iAgent"
+GITHUB_REPO = "nbb2025/iAgent"
 TOKEN = "cnb-test-token"
 TAG = "v0.24.7"
 RELEASES_API = f"{sync.CNB_API_BASE}/{REPO}/-/releases"
@@ -192,10 +192,10 @@ class SyncReleaseTests(unittest.TestCase):
         printer.start()
         self.addCleanup(printer.stop)
 
-    def make_artifacts(self, tag):
+    def make_artifacts(self, tag, *, brand="iAgent", mac_arches=("arm64", "x64")):
         version = tag[1:]
-        filenames = [f"PI-Desktop-Setup-{version}.exe"]
-        filenames += [f"PI-Desktop-{version}-{arch}.dmg" for arch in ("arm64", "x64")]
+        filenames = [f"{brand}-Setup-{version}.exe"]
+        filenames += [f"{brand}-{version}-{arch}.dmg" for arch in mac_arches]
         paths = []
         notes = {}
         content = {}
@@ -245,6 +245,11 @@ class SyncReleaseTests(unittest.TestCase):
         self.assertTrue(all(event[1]["overwrite"] is False for event in events if event[0] == "reserve"))
         self.assertFalse(self.server.release["draft"])
         self.assertTrue(self.server.release["is_latest"])
+
+    def test_syncs_historical_windows_and_universal_mac_installers(self):
+        self.changes = self.make_artifacts(TAG, brand="PI-Desktop", mac_arches=("universal",))
+        self.reconcile(verify_public=True)
+        self.assertEqual(self.server.stored_files, self.changes[2])
 
     def test_beta_tag_and_explicit_prerelease_never_become_latest(self):
         for tag, explicit in [("v0.25.0-beta.2", False), (TAG, True)]:

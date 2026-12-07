@@ -35,8 +35,9 @@ macOS updates from the merged feed.
 - Publication needs one metadata merge step, and cross-building the other
   architecture requires the matching native runner.
 
-The iAgent fork uses these native lanes with one DMG per architecture and
-publishes each checksum in the release description. See the
+The iAgent fork builds one DMG per architecture on `macos-latest` for Apple
+Silicon and `macos-15-intel` for Intel. It publishes each checksum in the
+release description. See the
 [iAgent release runbook](../spec/06-delivery/06-release-runbook.md#43-github-tag-and-manual-workflow)
 for its update and migration behavior.
 

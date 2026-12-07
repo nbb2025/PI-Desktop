@@ -116,8 +116,10 @@ def release_assets(tag: str, body: str, files: list[Path]) -> dict[str, Asset]:
         raise SyncError("Release installer checksums must be a nonempty JSON object")
 
     version = tag[1:]
-    installer_names = {f"PI-Desktop-Setup-{version}.exe"}
-    installer_names.update(f"PI-Desktop-{version}-{arch}.dmg" for arch in ("arm64", "x64", "universal"))
+    brands = ("iAgent", "PI-Desktop")
+    installer_names = {f"{brand}-Setup-{version}.exe" for brand in brands}
+    installer_names.update(f"{brand}-{version}-{arch}.dmg" for brand in brands for arch in ("arm64", "x64"))
+    installer_names.add(f"PI-Desktop-{version}-universal.dmg")
     assets = {}
     for path in files:
         if not re.fullmatch(ASSET_NAME, path.name) or path.name in assets:

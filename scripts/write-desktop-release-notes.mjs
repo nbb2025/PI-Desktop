@@ -11,15 +11,15 @@ async function installerChecksum(directory, name) {
 
 export async function writeDesktopReleaseNotes(directory, output, version, { macosSigned = false } = {}) {
   const installers = [
-    `PI-Desktop-Setup-${version}.exe`,
-    `PI-Desktop-${version}-arm64.dmg`,
-    `PI-Desktop-${version}-x64.dmg`,
+    `iAgent-Setup-${version}.exe`,
+    `iAgent-${version}-arm64.dmg`,
+    `iAgent-${version}-x64.dmg`,
   ];
   const files = await readdir(directory, { withFileTypes: true });
   const filenames = new Set(files.map((file) => file.name));
   if (!installers.every((name) => filenames.has(name)) ||
       files.some((file) => !file.isFile() || !/^[0-9A-Za-z][0-9A-Za-z._-]*$/.test(file.name) ||
-        (/^PI-Desktop-(?:Setup-\d|\d+\.)/.test(file.name) && !installers.includes(file.name)))) {
+        (/^(?:iAgent|PI-Desktop)-(?:Setup-\d|\d+\.)/.test(file.name) && !installers.includes(file.name)))) {
     throw new Error("A desktop release must contain exactly one Windows EXE and both macOS DMGs");
   }
   const checksums = Object.fromEntries(
@@ -40,8 +40,7 @@ export async function writeDesktopReleaseNotes(directory, output, version, { mac
     "- **Windows** uses one setup executable for x86 and x64.",
     "- **macOS** uses the arm64 DMG on Apple Silicon and the x64 DMG on Intel.",
     "",
-    "If you currently have the macOS Universal build, download the DMG for your Mac to upgrade.",
-    "Install the Windows setup executable manually when upgrading from v0.24.0.",
+    "If your current version shipped with PI-Desktop installer filenames, download the matching installer and install it over your current copy.",
     "",
     ...manualMacInstall,
     `<!-- pi-desktop-installers: ${JSON.stringify(checksums)} -->`,

@@ -12,7 +12,7 @@ import type { ProviderRuntimeOptions } from "electron-updater/out/providers/Prov
 import type { ResolvedUpdateFileInfo } from "electron-updater/out/types";
 
 const { Provider } = electronUpdater;
-export const CNB_RELEASES_PAGE = "https://cnb.cool/ai.iagent.dev/PI-Desktop/-/releases";
+export const CNB_RELEASES_PAGE = "https://cnb.cool/ai.iagent.dev/iAgent/-/releases";
 const DOWNLOAD_BASE = CNB_RELEASES_PAGE + "/download/";
 const ASSET_ORIGIN = "https://asset.cnb.cool";
 const RELEASE_PAGE_MAX_BYTES = 4 * 1024 * 1024;
@@ -165,8 +165,13 @@ function installerChecksum(body: unknown, filename: string): string {
   throw new ReleaseSourceError("The latest CNB release is missing a valid, unique installer checksum");
 }
 
-function installerName(version: string, target: InstallerTarget | "universal"): string {
-  return target === "win32" ? `PI-Desktop-Setup-${version}.exe` : `PI-Desktop-${version}-${target}.dmg`;
+function installerNames(version: string, target: InstallerTarget): string[] {
+  if (target === "win32") return [`iAgent-Setup-${version}.exe`, `PI-Desktop-Setup-${version}.exe`];
+  return [
+    `iAgent-${version}-${target}.dmg`,
+    `PI-Desktop-${version}-${target}.dmg`,
+    `PI-Desktop-${version}-universal.dmg`,
+  ];
 }
 
 function installerUpdate(
@@ -195,17 +200,12 @@ function installerUpdate(
   if (comparison >= 0) return { version, releaseDate, files: [], path: "", sha512: "" };
 
   const assets = (Array.isArray(release.assets) ? release.assets : []).map(object);
-  const preferred = installerName(version, target);
-  let filename = preferred;
-  let matches = assets.filter((asset) => asset?.name === preferred);
-  if (matches.length === 0 && target !== "win32") {
-    filename = installerName(version, "universal");
-    matches = assets.filter((asset) => asset?.name === filename);
-  }
+  const filename = installerNames(version, target).find((name) => assets.some((asset) => asset?.name === name));
+  const matches = filename ? assets.filter((asset) => asset?.name === filename) : [];
   const asset = matches[0];
   const size = asset?.size_in_byte;
   const expiry = asset?.expired_at;
-  if (matches.length !== 1 || typeof size !== "number" || !Number.isSafeInteger(size) || size <= 0 ||
+  if (!filename || matches.length !== 1 || typeof size !== "number" || !Number.isSafeInteger(size) || size <= 0 ||
       typeof asset?.path !== "string" || !asset.path.trim() ||
       (expiry !== "" && expiry !== null && (timestamp(expiry) ?? -Infinity) <= Date.now())) {
     throw new ReleaseSourceError("The latest CNB release is missing a unique, valid installer for this platform");
@@ -216,8 +216,7 @@ function installerUpdate(
 }
 
 function isInstallerName(version: string, filename: string): boolean {
-  return (["win32", "arm64", "x64", "universal"] as const)
-    .some((target) => filename === installerName(version, target));
+  return (["win32", "arm64", "x64"] as const).some((target) => installerNames(version, target).includes(filename));
 }
 
 function isFixedInstallerUrl(url: URL): boolean {

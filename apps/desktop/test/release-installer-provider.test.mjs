@@ -17,12 +17,12 @@ register(new URL("./helpers/updater-module-stubs.mjs", import.meta.url));
 const { createCnbInstallerDownload, ReleaseInstallerProvider } = await import("../electron/main/release-installer-provider.ts");
 const { app } = await import("electron");
 
-const page = "https://cnb.cool/ai.iagent.dev/PI-Desktop/-/releases";
+const page = "https://cnb.cool/ai.iagent.dev/iAgent/-/releases";
 const tag = "v0.24.7";
 const names = {
-  win32: "PI-Desktop-Setup-0.24.7.exe",
-  arm64: "PI-Desktop-0.24.7-arm64.dmg",
-  x64: "PI-Desktop-0.24.7-x64.dmg",
+  win32: "iAgent-Setup-0.24.7.exe",
+  arm64: "iAgent-0.24.7-arm64.dmg",
+  x64: "iAgent-0.24.7-x64.dmg",
 };
 const universalDmg = "PI-Desktop-0.24.7-universal.dmg";
 const sourceError = { code: "ERR_UPDATER_CNB_SOURCE" };
@@ -126,8 +126,28 @@ test("Windows, native macOS and Rosetta select a fixed-tag installer from the CN
     assert.deepEqual(file.info, { url: name, size: Buffer.byteLength(name), sha512: checksum(name) });
   }
 
-  await writeFile(join(dist, "PI-Desktop-Setup-0.24.6.exe"), "stale installer");
-  await assert.rejects(writeDesktopReleaseNotes(dist, notes, tag.slice(1)), /exactly/);
+  for (const stale of ["PI-Desktop-Setup-0.24.6.exe", "iAgent-0.24.6-x64.dmg"]) {
+    await writeFile(join(dist, stale), "stale installer");
+    await assert.rejects(writeDesktopReleaseNotes(dist, notes, tag.slice(1)), /exactly/);
+    await rm(join(dist, stale));
+  }
+});
+
+test("legacy fixed-tag installer names remain usable when an iAgent installer is absent", async () => {
+  for (const [platform, arch, name] of [
+    ["win32", "x64", names.win32],
+    ["darwin", "arm64", names.arm64],
+    ["darwin", "x64", names.x64],
+  ]) {
+    const legacy = name.replace(/^iAgent-/, "PI-Desktop-");
+    const oldRelease = providerFor(platform, [releaseWith([legacy])], { arch });
+    const update = await oldRelease.getLatestVersion();
+    assert.equal(update.path, legacy);
+    assert.equal(oldRelease.resolveFiles(update)[0].url.href, `${page}/download/${tag}/${legacy}`);
+
+    const branded = providerFor(platform, [releaseWith([legacy, name])], { arch });
+    assert.equal((await branded.getLatestVersion()).path, name);
+  }
 });
 
 test("macOS selects a legacy Universal DMG only when its architecture installer is absent", async () => {
@@ -150,7 +170,7 @@ test("SemVer prevents a beta downgrade and allows graduation to the same-core st
   assert.deepEqual(older.files, []);
   assert.deepEqual((await providerFor("win32", [old], { installed: tag }).getLatestVersion()).files, []);
 
-  const next = releaseWith(["PI-Desktop-Setup-0.25.0.exe"], { tag_ref: "refs/tags/v0.25.0" });
+  const next = releaseWith(["iAgent-Setup-0.25.0.exe"], { tag_ref: "refs/tags/v0.25.0" });
   const update = await providerFor("win32", [next], { installed }).getLatestVersion();
   assert.equal(update.version, "0.25.0");
   assert.equal(update.files.length, 1);
@@ -159,7 +179,7 @@ test("SemVer prevents a beta downgrade and allows graduation to the same-core st
   await assert.rejects(providerFor("win32", [mislabeledBeta]).getLatestVersion(), sourceError);
 
   const betaVersion = "0.25.0-beta.2";
-  const betaName = `PI-Desktop-Setup-${betaVersion}.exe`;
+  const betaName = `iAgent-Setup-${betaVersion}.exe`;
   const provider = providerFor("win32", []);
   const [file] = provider.resolveFiles({ version: betaVersion, files: [{ url: betaName }] });
   assert.equal(file.url.href, `${page}/download/v${betaVersion}/${betaName}`);

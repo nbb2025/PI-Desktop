@@ -34,7 +34,7 @@ jobs:
       - name: Mirror origin/main to CNB
         env:
           CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
-          CNB_REPO: ai.iagent.dev/PI-Desktop
+          CNB_REPO: ai.iagent.dev/iAgent
         run: |
           set -euo pipefail
           if [[ -z "${CNB_TOKEN:-}" ]]; then
@@ -91,7 +91,7 @@ jobs:
         env:
           CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CNB_REPO: ai.iagent.dev/PI-Desktop
+          CNB_REPO: ai.iagent.dev/iAgent
           SYNC_TAG: ${{ needs.resolve_release.outputs.tag }}
         run: |
           set -euo pipefail

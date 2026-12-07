@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="apps/desktop/src/assets/brand/iagent-mark.png" alt="PI-Desktop" width="108" />
+<img src="apps/desktop/src/assets/brand/iagent-mark.png" alt="iAgent" width="108" />
 
-# PI-Desktop
+# iAgent
 
 ### A modular desktop workspace for AI agents
 
@@ -12,15 +12,15 @@ Local-first · Model-agnostic · Plugin-powered · macOS / Windows / Linux
 
 <br />
 
-[![Release](https://img.shields.io/github/v/release/nbb2025/PI-Desktop?label=release)](https://github.com/nbb2025/PI-Desktop/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/nbb2025/PI-Desktop/total?label=downloads)](https://github.com/nbb2025/PI-Desktop/releases)
-[![Stars](https://img.shields.io/github/stars/nbb2025/PI-Desktop?style=flat\&label=stars)](https://github.com/nbb2025/PI-Desktop/stargazers)
-[![CI](https://github.com/nbb2025/PI-Desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/nbb2025/PI-Desktop/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/nbb2025/PI-Desktop)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/nbb2025/iAgent?label=release)](https://github.com/nbb2025/iAgent/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/nbb2025/iAgent/total?label=downloads)](https://github.com/nbb2025/iAgent/releases)
+[![Stars](https://img.shields.io/github/stars/nbb2025/iAgent?style=flat\&label=stars)](https://github.com/nbb2025/iAgent/stargazers)
+[![CI](https://github.com/nbb2025/iAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/nbb2025/iAgent/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/nbb2025/iAgent)](LICENSE)
 
 <br />
 
-**[Download](https://github.com/nbb2025/PI-Desktop/releases/latest)** ·
+**[Download](https://github.com/nbb2025/iAgent/releases/latest)** ·
 [iAgent](https://ai.iagent.dev/) ·
 [Documentation](docs/index.md) ·
 [Build a Plugin](docs/plugin-development.md) ·
@@ -29,7 +29,7 @@ Local-first · Model-agnostic · Plugin-powered · macOS / Windows / Linux
 
 <br />
 
-<img src="docs/public/readme/home.webp" alt="PI-Desktop" width="94%" />
+<img src="docs/public/readme/home.webp" alt="iAgent" width="94%" />
 
 <br />
 
@@ -41,11 +41,11 @@ Local-first · Model-agnostic · Plugin-powered · macOS / Windows / Linux
 
 ---
 
-## Why PI-Desktop?
+## Why iAgent?
 
 Terminal agents are great at execution. IDE agents are great at living inside an editor.
 
-PI-Desktop goes one step further:
+iAgent goes one step further:
 
 > **Give AI agents a persistent, independent, and extensible desktop workspace of their own.**
 
@@ -107,7 +107,7 @@ Switch models without rebuilding your workflow.
 
 ## Plugins are part of the workspace, not an afterthought
 
-PI-Desktop keeps the Core focused.
+iAgent keeps the Core focused.
 
 **Your actual workflow is assembled through extensions.**
 
@@ -208,7 +208,7 @@ Plugins can be distributed as `.piplug` packages or installed through the market
 ## One foundation, many workflows
 
 ```text
-                         PI-Desktop
+                         iAgent
                              │
           ┌──────────────────┼──────────────────┐
           │                  │                  │
@@ -224,7 +224,7 @@ Plugins can be distributed as `.piplug` packages or installed through the market
                        Your Workflow
 ```
 
-PI-Desktop can simply be your coding agent.
+iAgent can simply be your coding agent.
 
 Or you can turn it into:
 
@@ -278,7 +278,7 @@ Best for complex and long-running tasks.
 </tr>
 </table>
 
-Privileged operations still pass through PI-Desktop's permission layer.
+Privileged operations still pass through iAgent's permission layer.
 
 ---
 
@@ -286,7 +286,7 @@ Privileged operations still pass through PI-Desktop's permission layer.
 
 Complex work should not be forced into one context window.
 
-PI-Desktop provides two levels of delegation.
+iAgent provides two levels of delegation.
 
 ### Subagents
 
@@ -316,7 +316,7 @@ Main Session
     └── Review
 ```
 
-Workers are full PI-Desktop sessions:
+Workers are full iAgent sessions:
 
 **Independent context · Independent execution · Directly inspectable · Reusable · Full transcript**
 
@@ -352,7 +352,7 @@ Workers are full PI-Desktop sessions:
 
 ## Built for work that lasts
 
-PI-Desktop is organized around:
+iAgent is organized around:
 
 <div align="center">
 
@@ -383,7 +383,7 @@ You can:
 
 The LAN WebUI is available in development builds while real-device acceptance is pending.
 
-Leave PI-Desktop running and pick up the same work from a phone, tablet, or another computer's browser on the same network.
+Leave iAgent running and pick up the same work from a phone, tablet, or another computer's browser on the same network.
 
 * Turn on **Settings → System → LAN WebUI** — it is off by default
 * Pair a browser by scanning a QR code or entering a one-time 6-digit code
@@ -395,7 +395,7 @@ Leave PI-Desktop running and pick up the same work from a phone, tablet, or anot
 
 Paired browsers follow the Desktop session's permission mode. Auto runs tools under the same policy as Desktop. When approval is required, a paired browser can choose **Allow once** or **Deny** for Bash, Write, and Edit in work it started. Turn this off per device under **Settings → System → LAN WebUI → Devices**. Plan / Goal approvals stay on Desktop. Using the WebUI keeps the current Desktop project and session open.
 
-> **LAN only.** Traffic uses plain HTTP on your local network. PI-Desktop never opens router ports or sets up a tunnel.
+> **LAN only.** Traffic uses plain HTTP on your local network. iAgent never opens router ports or sets up a tunnel.
 
 ---
 
@@ -406,7 +406,7 @@ Paired browsers follow the Desktop session's permission mode. Auto runs tools un
 
 <td width="50%">
 
-<img src="docs/public/readme/chat_en.webp" alt="PI-Desktop Session" />
+<img src="docs/public/readme/chat_en.webp" alt="iAgent Session" />
 
 <p align="center"><sub>Persistent Sessions instead of disposable chats</sub></p>
 
@@ -414,7 +414,7 @@ Paired browsers follow the Desktop session's permission mode. Auto runs tools un
 
 <td width="50%">
 
-<img src="docs/public/readme/model_en.webp" alt="PI-Desktop Model" />
+<img src="docs/public/readme/model_en.webp" alt="iAgent Model" />
 
 <p align="center"><sub>Switch models and reasoning levels inside the Session</sub></p>
 
@@ -426,7 +426,7 @@ Paired browsers follow the Desktop session's permission mode. Auto runs tools un
 
 <td width="50%">
 
-<img src="docs/public/readme/plugins_en.webp" alt="PI-Desktop Plugins" />
+<img src="docs/public/readme/plugins_en.webp" alt="iAgent Plugins" />
 
 <p align="center"><sub>A plugin marketplace that extends both the agent and the desktop</sub></p>
 
@@ -434,7 +434,7 @@ Paired browsers follow the Desktop session's permission mode. Auto runs tools un
 
 <td width="50%">
 
-<img src="docs/public/readme/addmodel_en.webp" alt="PI-Desktop Providers" />
+<img src="docs/public/readme/addmodel_en.webp" alt="iAgent Providers" />
 
 <p align="center"><sub>Connect your own provider, gateway, or local model</sub></p>
 
@@ -453,7 +453,7 @@ Paired browsers follow the Desktop session's permission mode. Auto runs tools un
 
 ## Swap the model, keep the workflow
 
-PI-Desktop does not tie your workflow to a single model vendor.
+iAgent does not tie your workflow to a single model vendor.
 
 Use:
 
@@ -482,7 +482,7 @@ Private Task → Local Model
 
 Keep your existing work.
 
-PI-Desktop can import local sessions from:
+iAgent can import local sessions from:
 
 **Claude Code · Codex · OpenCode · Pi**
 
@@ -490,7 +490,7 @@ PI-Desktop can import local sessions from:
 
 ## Local-first
 
-PI-Desktop does not require you to move your development environment into our cloud.
+iAgent does not require you to move your development environment into our cloud.
 
 | Data                 | Default behavior                          |
 | -------------------- | ----------------------------------------- |
@@ -499,12 +499,12 @@ PI-Desktop does not require you to move your development environment into our cl
 | Settings             | Local                                     |
 | Logs                 | Local                                     |
 | API credentials      | OS Keychain                               |
-| PI-Desktop telemetry | None                                      |
+| iAgent telemetry | None                                      |
 | Model requests       | Sent directly to your configured provider |
 
-**No mandatory PI-Desktop account.**
+**No mandatory iAgent account.**
 
-**No mandatory PI-Desktop relay.**
+**No mandatory iAgent relay.**
 
 When using a remote model, the context required for the request is sent directly to that provider.
 
@@ -549,7 +549,7 @@ levels for models matched to the refreshed catalog. See the
 
 **Download**
 
-Install PI-Desktop
+Install iAgent
 
 </td>
 
@@ -588,7 +588,7 @@ Agent / Plan / Goal
 
 <div align="center">
 
-### [Download PI-Desktop →](https://github.com/nbb2025/PI-Desktop/releases/latest)
+### [Download iAgent →](https://github.com/nbb2025/iAgent/releases/latest)
 
 **macOS · Windows**
 
@@ -598,11 +598,11 @@ Agent / Plan / Goal
 
 | Platform | Architecture | Installer |
 | -------- | ------------ | --------- |
-| macOS | Apple Silicon (arm64) | `-arm64.dmg` |
-| macOS | Intel (x64) | `-x64.dmg` |
-| Windows | x86 and x64 | Universal NSIS installer |
+| macOS | Apple Silicon (arm64) | `iAgent-<version>-arm64.dmg` |
+| macOS | Intel (x64) | `iAgent-<version>-x64.dmg` |
+| Windows | x86 and x64 | `iAgent-Setup-<version>.exe` |
 
-The Windows installer selects the correct architecture and supports in-app updates. On macOS, choose the DMG for your Mac. If upgrading from a Universal DMG, download the matching installer manually once. Subsequent macOS builds check for updates for that architecture. Windows v0.24.0 also needs one manual upgrade.
+The Windows installer selects the correct architecture and supports in-app updates. On macOS, choose the DMG for your Mac. If you are upgrading from v0.25.0 or an older release with PI-Desktop installer filenames, download the matching package and install it over your current copy once.
 
 Linux desktop packages can be built locally using the [release runbook](docs/spec/06-delivery/06-release-runbook.md#6-native-runner-release-packages). SSH workspace bootstrap requires a separately supplied matching host bundle.
 
@@ -610,7 +610,7 @@ Linux desktop packages can be built locally using the [release runbook](docs/spe
 
 ## Built on Pi
 
-PI-Desktop is built on the [pi](https://github.com/badlogic/pi-mono) ecosystem.
+iAgent is built on the [pi](https://github.com/badlogic/pi-mono) ecosystem.
 
 The Agent Runtime uses:
 
@@ -618,13 +618,13 @@ The Agent Runtime uses:
 * `pi-agent-core`
 * `pi-coding-agent`
 
-> **Pi provides the Agent Engine. PI-Desktop builds the persistent desktop workspace, sessions, permissions, plugins, and agent orchestration around it.**
+> **Pi provides the Agent Engine. iAgent builds the persistent desktop workspace, sessions, permissions, plugins, and agent orchestration around it.**
 
 ---
 
 ## For Developers
 
-PI-Desktop can also serve as a host platform for building agent products.
+iAgent can also serve as a host platform for building agent products.
 
 You can build:
 
@@ -659,8 +659,8 @@ Plugins can be created and loaded directly as Development Plugins.
 #### Start
 
 ```bash
-git clone https://github.com/nbb2025/PI-Desktop.git
-cd PI-Desktop
+git clone https://github.com/nbb2025/iAgent.git
+cd iAgent
 
 pnpm install
 
@@ -704,8 +704,8 @@ For standalone capabilities, consider one question first:
 
 Keep the Core focused. Let the ecosystem grow.
 
-**[Report an Issue](https://github.com/nbb2025/PI-Desktop/issues/new/choose)** ·
-[Open Issues](https://github.com/nbb2025/PI-Desktop/issues) ·
+**[Report an Issue](https://github.com/nbb2025/iAgent/issues/new/choose)** ·
+[Open Issues](https://github.com/nbb2025/iAgent/issues) ·
 [Build a Plugin](docs/plugin-development.md)
 
 ---
@@ -720,7 +720,7 @@ Keep the Core focused. Let the ecosystem grow.
 
 > **Not by a lone genius, but by a token-powered construction crew.**
 
-PI-Desktop has been built with the help of models from multiple providers.
+The upstream PI-Desktop project was built with the help of models from multiple providers.
 
 More than **27 billion tokens** have been used across development, refactoring, review, design, and debugging.
 
@@ -730,17 +730,17 @@ Thanks to every human contributor — and every model that helped us build it.
 
 ## License
 
-PI-Desktop is licensed under the **GNU Lesser General Public License v3.0**.
+iAgent is licensed under the **GNU Lesser General Public License v3.0**.
 
-See [LICENSE](LICENSE) for details. This iAgent distribution is based on the PI-Desktop work by vastsa and its contributors.
+Based on PI-Desktop by vastsa and contributors. See [LICENSE](LICENSE) for details.
 
 ---
 
 <div align="center">
 
-<img src="apps/desktop/src/assets/brand/iagent-mark.png" alt="PI-Desktop" width="72" />
+<img src="apps/desktop/src/assets/brand/iagent-mark.png" alt="iAgent" width="72" />
 
-## PI-Desktop
+## iAgent
 
 ### Build your own Agent workspace.
 
@@ -748,7 +748,7 @@ See [LICENSE](LICENSE) for details. This iAgent distribution is based on the PI-
 
 <br />
 
-**[Download](https://github.com/nbb2025/PI-Desktop/releases/latest)** ·
+**[Download](https://github.com/nbb2025/iAgent/releases/latest)** ·
 [Documentation](docs/index.md) ·
 [Build a Plugin](docs/plugin-development.md)
 

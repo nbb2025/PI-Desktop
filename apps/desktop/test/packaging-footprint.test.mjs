@@ -271,7 +271,8 @@ test("macOS packages a DMG and host sidecar for the selected architecture", () =
     macTargets.every((entry) => entry.arch === undefined),
     "the release wrapper selects the architecture for each package",
   );
-  assert.equal(packageJson.build.dmg.artifactName, "PI-Desktop-${version}-${arch}.${ext}");
+  assert.equal(packageJson.build.mac.artifactName, "iAgent-${version}-${arch}-mac.${ext}");
+  assert.equal(packageJson.build.dmg.artifactName, "iAgent-${version}-${arch}.${ext}");
   assert.ok(packageJson.build.mac.extraResources.some(({ from, to }) =>
     from === "../../target/desktop-release/${arch}/pi-desktop-host-core" &&
     to === "bin/pi-desktop-host-core",
@@ -308,10 +309,10 @@ test("macOS recompresses the release DMG in place and preserves it on failure", 
   t.after(() => rm(root, { recursive: true, force: true }));
   const contents = join(root, "contents");
   const release = join(root, "release");
-  const name = `PI-Desktop-0.0.0-${process.arch}.dmg`;
+  const name = `iAgent-0.0.0-${process.arch}.dmg`;
   const file = join(release, name);
   await Promise.all([mkdir(contents), mkdir(release)]);
-  await writeFile(join(contents, "fixture.txt"), "PI-Desktop DMG fixture\n".repeat(100_000));
+  await writeFile(join(contents, "fixture.txt"), "iAgent DMG fixture\n".repeat(100_000));
   execFileSync("/usr/bin/hdiutil", [
     "create", "-quiet", "-format", "UDZO", "-fs", "HFS+", "-srcfolder", contents, file,
   ]);

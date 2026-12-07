@@ -8,7 +8,7 @@
   "license": "LGPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nbb2025/PI-Desktop.git"
+    "url": "https://github.com/nbb2025/iAgent.git"
   },
   "author": {
     "name": "iAgent",
@@ -100,7 +100,7 @@
       {
         "provider": "github",
         "owner": "nbb2025",
-        "repo": "PI-Desktop"
+        "repo": "iAgent"
       }
     ],
     "extraMetadata": {
@@ -175,7 +175,7 @@
     ],
     "mac": {
       "executableName": "PI-Desktop",
-      "artifactName": "PI-Desktop-${version}-${arch}-mac.${ext}",
+      "artifactName": "iAgent-${version}-${arch}-mac.${ext}",
       "target": [
         {
           "target": "dmg"
@@ -208,7 +208,7 @@
       ]
     },
     "dmg": {
-      "artifactName": "PI-Desktop-${version}-${arch}.${ext}",
+      "artifactName": "iAgent-${version}-${arch}.${ext}",
       "background": "build/dmg-background.png",
       "icon": "build/icon.icns",
       "window": {
@@ -263,7 +263,7 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "iAgent",
-      "artifactName": "PI-Desktop-Setup-${version}.${ext}",
+      "artifactName": "iAgent-Setup-${version}.${ext}",
       "buildUniversalInstaller": true,
       "differentialPackage": false
     },
@@ -282,7 +282,7 @@
     "linux": {
       "executableName": "pi-desktop",
       "syncDesktopName": true,
-      "artifactName": "PI-Desktop-${version}-linux-${arch}.${ext}",
+      "artifactName": "iAgent-${version}-linux-${arch}.${ext}",
       "target": [
         {
           "target": "AppImage"

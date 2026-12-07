@@ -77,7 +77,7 @@ case "$*" in
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/bin"
     : > "$app/Contents/MacOS/PI-Desktop"
     : > "$app/Contents/Resources/bin/pi-desktop-host-core"
-    printf 'disk image' > "${repoRoot}/apps/desktop/release/PI-Desktop-0.0.0-${process.arch}.dmg"
+    printf 'disk image' > "${repoRoot}/apps/desktop/release/iAgent-0.0.0-${process.arch}.dmg"
     ;;
 esac
 exit 0
@@ -183,7 +183,7 @@ test(
       "one DMG submission",
     );
     const releaseDir = join(repoRoot, "apps/desktop/release");
-    const dmg = `PI-Desktop-0.0.0-${process.arch}.dmg`;
+    const dmg = `iAgent-0.0.0-${process.arch}.dmg`;
     assert.equal(await readFile(join(releaseDir, dmg), "utf8"), "disk image with a stapled ticket");
 
     // The packaging phase stays wrapped, and the watchdog reports its summary.
