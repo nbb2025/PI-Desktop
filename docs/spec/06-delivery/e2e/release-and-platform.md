@@ -187,13 +187,13 @@
 - **Acceptance**: Quality (packaging compatibility)
 - **Status**: The archive export is covered by `release-asar.test.mjs`.
 
-## E2E-192a: The iAgent tag publishes exactly three installers
+## E2E-192a: The iAgent tag publishes two Universal installers
 
 - **Steps**: Build a matching tag and inspect the uploaded release assets.
-- **Expected**: The assets contain one Windows installer and the Apple
-  Silicon and Intel DMGs.
-  Publish refuses unexpected files. The resulting description contains the
-  SHA-512 checksum for each installer.
+- **Expected**: The assets contain one Windows installer, one Universal macOS
+  DMG, five companion bridge binaries and their merged manifest. Publication
+  rejects unexpected installer filenames. The release description contains
+  the SHA-512 checksum for each installer.
 - **Specs linked**: `06-delivery/06-release-runbook.md`
 - **Status**: The writer and desktop provider share an installer release fixture.
 
@@ -226,16 +226,17 @@
 
 - **Preconditions**: The Release workflow is dispatched with `sign_macos: false`
   or a matching tag is pushed with all Apple signing inputs absent.
-- **Steps**: In each macOS job, check the app executable, Electron framework
-  and Rust host with `lipo -archs`. Run `hdiutil verify` on its DMG and copy
+- **Steps**: Check both slices of the app executable, Electron framework
+  and Rust host with `lipo`. Check each bridge against its manifest and expected
+  architecture. Run `hdiutil verify` on the DMG and copy
   the app from the mounted image to a temporary directory. Verify the copied
   app's ad-hoc signature and compare the DMG's SHA-512 with the release entry.
-- **Expected**: Each job produces one mountable DMG for its architecture,
+- **Expected**: The macOS job produces one mountable DMG for both architectures,
   using LZMA (`ULMO`) when it reduces the download size. The copied app
   is named `iAgent.app`, its `CFBundleExecutable` is `iAgent`, and it
-  passes strict signature verification for the advertised target.
+  passes strict signature verification with both bridges.
   Current installers discover the matching update and open the release page.
-  A tag publishes both DMGs, and manual dispatch retains them in Actions.
+  A tag publishes the Universal DMG, and manual dispatch retains it in Actions.
   The published notes include the Terminal step
   `xattr -cr /Applications/iAgent.app` for this manual-install lane.
 - **Specs linked**: `06-delivery/06-release-runbook.md`
@@ -245,9 +246,9 @@
 
 ## E2E-196b: macOS packages omit first-launch helper assets
 
-- **Preconditions**: A macOS packaging run has produced a native DMG.
-- **Steps**: Inspect the DMG window on each architecture and in each signing
-  lane. Copy the app from the mounted image into an isolated install location.
+- **Preconditions**: A macOS packaging run has produced a Universal DMG.
+- **Steps**: Inspect the DMG window in each signing lane. Copy the app from
+  the mounted image into an isolated install location.
 - **Expected**: Only the app and Applications link appear on the branded
   720×440 background. The app can be installed by dragging it.
 - **Specs linked**: `06-delivery/06-release-runbook.md`,
@@ -712,7 +713,7 @@ for the active release and updater check.
 
 ## E2E-092: Packaged runtime is self-contained without duplicate dependencies
 
-- **Preconditions**: Native macOS arm64 and Intel x64, Windows x64, and Linux
+- **Preconditions**: Universal macOS, Windows x64, and Linux
   x64 packages built from clean release-host directories; a clean application
   profile;
   English and zh-CN available; external network access can be disabled while
@@ -726,9 +727,9 @@ for the active release and updater check.
      modules, source maps, tests/examples/declarations, Chromium locales, and
      native prebuild targets.
   3. Check the macOS app and `Resources/bin/pi-desktop-host-core` with
-     `lipo -archs` on each runner. Verify both DMGs and their SHA-512 entries
+     `lipo -archs` on the macOS runner. Verify the Universal DMG and its SHA-512 entry
      in the release description. In the signed lane verify the notarization
-     ticket on each final DMG.
+     ticket on the final DMG.
   4. Inspect the renderer output for its size controls: emitted JS is minified,
      no `.woff` or `.ttf` files are present, only the KaTeX `woff2` faces remain
      (no application font face is emitted any more), and
@@ -744,11 +745,10 @@ for the active release and updater check.
      math renders with its own faces, Chinese text in both the UI chrome and
      assistant output stays readable through the system CJK fallback tier, and
      the sidebar plus startup-splash logos render crisply on a HiDPI display.
-- **Expected**: Each macOS package contains exactly one bundled agent sidecar,
-  one Rust host matching its declared architecture, and only configured
-  Chromium locale packs. The release contains one DMG with an `-arm64`
-  marker and one with an `-x64` marker. The installer metadata in the release
-  description points to each file by its exact name and SHA-512.
+- **Expected**: The macOS package contains one bundled agent sidecar, one
+  Universal Rust host, two architecture-specific bridges and the configured
+  Chromium locale packs. The release contains one `-universal.dmg`. The
+  installer metadata uses the exact filename and SHA-512.
   Renderer dependencies
   exist through Vite output rather than duplicate raw
   `node_modules`; dependency source maps, tests, examples, declarations,
@@ -1309,15 +1309,17 @@ Use synthetic Darwin x64/arm64 uname responses through production SSH bootstrap,
 ## E2E-IAGENT-release-feed
 
 - Build a matching tag on the fork. Verify exactly one Windows Universal NSIS
-  installer named `iAgent-Setup-<version>.exe` and one `iAgent-<version>-<arch>.dmg`
-  per macOS architecture. The Windows installer selects an x86 or x64 payload
+  installer named `iAgent-Setup-<version>.exe` and one
+  `iAgent-<version>-universal.dmg`. The Windows installer selects an x86 or x64 payload
   whose Electron and Rust host match the installed OS.
 - The universal Windows release on both architectures discovers the same
   checksum-verified installer from the `ai.iagent.dev/iAgent` CNB release page
-  and can download and schedule it for installation. macOS prefers the matching
-  native DMG and recognizes older Universal DMGs. Manual update opens
+  and can download and schedule it for installation. Apple Silicon and Intel
+  Macs discover the same Universal DMG and retain support for older installers.
+  Manual update opens
   `https://ai.iagent.dev/#downloads`.
-  Also verify an x64 process running under Rosetta selects arm64. Install the
+  Also verify an x64 process running under Rosetta selects arm64 from a split
+  release. Install the
   matching iAgent package over a v0.25.0 installation and verify that sessions,
   settings, and Safe Storage credentials still load.
 - The controller and release-provider tests cover the publish-to-discovery

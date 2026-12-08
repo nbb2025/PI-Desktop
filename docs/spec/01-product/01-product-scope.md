@@ -139,7 +139,7 @@ the internal `page = "chat"` route value; that value is not an operating mode.
 
 | Platform | MVP | Notes |
 |---|---|---|
-| macOS Apple Silicon | Published | Primary development and acceptance platform; signing/notarization remains credential-gated |
-| macOS Intel | Published | Native x64 DMG/ZIP release lane; signing/notarization remains credential-gated |
+| macOS Apple Silicon | Published | arm64 slice of the Universal DMG. Primary development and acceptance platform |
+| macOS Intel | Published | x86_64 slice of the same Universal DMG |
 | Windows x64 | Published | NSIS installer, portable ZIP, and in-app update lane for NSIS; native qualification continues |
 | Linux x64 and arm64 | Published | AppImage, deb, and rpm packages; AppImage update lane; glibc 2.35+ (Ubuntu 22.04, Debian 12, Fedora 36+); native qualification continues |

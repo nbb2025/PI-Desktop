@@ -262,7 +262,7 @@ test("the desktop package includes both license texts", async () => {
   assert.match(gpl, /^\s*GNU GENERAL PUBLIC LICENSE\s+Version 3,/);
 });
 
-test("macOS packages a DMG and host sidecar for the selected architecture", () => {
+test("macOS packages a Universal DMG and shares the staged host across app slices", () => {
   const macTargets = packageJson.build.mac.target;
   assert.deepEqual(
     macTargets.map((entry) => entry.target),
@@ -275,7 +275,7 @@ test("macOS packages a DMG and host sidecar for the selected architecture", () =
   assert.equal(packageJson.build.mac.artifactName, "iAgent-${version}-${arch}-mac.${ext}");
   assert.equal(packageJson.build.dmg.artifactName, "iAgent-${version}-${arch}.${ext}");
   assert.ok(packageJson.build.mac.extraResources.some(({ from, to }) =>
-    from === "../../target/desktop-release/${arch}/pi-desktop-host-core" &&
+    from === "../../target/desktop-release/mac/pi-desktop-host-core" &&
     to === "bin/pi-desktop-host-core",
   ));
   assert.equal(packageJson.build.dmg.writeUpdateInfo, false);
@@ -310,7 +310,7 @@ test("macOS recompresses the release DMG in place and preserves it on failure", 
   t.after(() => rm(root, { recursive: true, force: true }));
   const contents = join(root, "contents");
   const release = join(root, "release");
-  const name = `iAgent-0.0.0-${process.arch}.dmg`;
+  const name = "iAgent-0.0.0-universal.dmg";
   const file = join(release, name);
   await Promise.all([mkdir(contents), mkdir(release)]);
   await writeFile(join(contents, "fixture.txt"), "iAgent DMG fixture\n".repeat(100_000));

@@ -288,6 +288,7 @@ test("packaging publishes the desktop installers and staged companion assets", a
   });
   const macTargets = pkg.build.mac.target.map((entry) => entry.target);
   assert.deepEqual(macTargets, ["dmg"]);
+  assert.match(buildReleaseSource, /const macArch = .*\?\? "universal"/);
   assert.match(buildReleaseSource, /"--mac", "dmg", `--\$\{macArch\}`/);
   // electron-builder must never self-publish (implicit tag publishing would
   // fail on the missing token and race the softprops release step).

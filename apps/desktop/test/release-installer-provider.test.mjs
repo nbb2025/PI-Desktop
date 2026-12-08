@@ -21,10 +21,13 @@ const page = "https://cnb.cool/ai.iagent.dev/iAgent/-/releases";
 const tag = "v0.24.7";
 const names = {
   win32: "iAgent-Setup-0.24.7.exe",
+  universal: "iAgent-0.24.7-universal.dmg",
+};
+const splitDmgs = {
   arm64: "iAgent-0.24.7-arm64.dmg",
   x64: "iAgent-0.24.7-x64.dmg",
 };
-const universalDmg = "PI-Desktop-0.24.7-universal.dmg";
+const legacyUniversalDmg = "PI-Desktop-0.24.7-universal.dmg";
 const sourceError = { code: "ERR_UPDATER_CNB_SOURCE" };
 
 function checksum(text) {
@@ -101,6 +104,8 @@ test("Windows, native macOS and Rosetta select a fixed-tag installer from the CN
   await writeFile(join(dist, "iagent-bridge-darwin-arm64.tar.gz"), "optional bridge");
   await writeDesktopReleaseNotes(dist, notes, tag.slice(1));
   const body = await readFile(notes, "utf8");
+  assert.match(body, /one Universal DMG for Apple Silicon and Intel/);
+  assert.match(body, /upgrade from v0\.26\.1 or earlier on macOS, download this Universal DMG/);
   assert.match(body, /xattr -cr \/Applications\/iAgent\.app/);
   assert.match(body, /remove the old .*\/Applications\/PI-Desktop\.app/);
   assert.doesNotMatch(body, /iagent-bridge/);
@@ -113,9 +118,9 @@ test("Windows, native macOS and Rosetta select a fixed-tag installer from the CN
   const draft = releaseWith([], { tag_ref: "refs/tags/v0.25.0", is_draft: true });
   for (const [platform, arch, translated, name] of [
     ["win32", "x64", false, names.win32],
-    ["darwin", "arm64", false, names.arm64],
-    ["darwin", "x64", false, names.x64],
-    ["darwin", "x64", true, names.arm64],
+    ["darwin", "arm64", false, names.universal],
+    ["darwin", "x64", false, names.universal],
+    ["darwin", "x64", true, names.universal],
   ]) {
     const provider = providerFor(platform, [prerelease, draft, release], { arch, translated });
     const info = await provider.getLatestVersion();
@@ -127,7 +132,7 @@ test("Windows, native macOS and Rosetta select a fixed-tag installer from the CN
     assert.deepEqual(file.info, { url: name, size: Buffer.byteLength(name), sha512: checksum(name) });
   }
 
-  for (const stale of ["PI-Desktop-Setup-0.24.6.exe", "iAgent-0.24.6-x64.dmg"]) {
+  for (const stale of ["PI-Desktop-Setup-0.24.6.exe", ...Object.values(splitDmgs)]) {
     await writeFile(join(dist, stale), "stale installer");
     await assert.rejects(writeDesktopReleaseNotes(dist, notes, tag.slice(1)), /exactly/);
     await rm(join(dist, stale));
@@ -137,8 +142,8 @@ test("Windows, native macOS and Rosetta select a fixed-tag installer from the CN
 test("legacy fixed-tag installer names remain usable when an iAgent installer is absent", async () => {
   for (const [platform, arch, name] of [
     ["win32", "x64", names.win32],
-    ["darwin", "arm64", names.arm64],
-    ["darwin", "x64", names.x64],
+    ["darwin", "arm64", splitDmgs.arm64],
+    ["darwin", "x64", splitDmgs.x64],
   ]) {
     const legacy = name.replace(/^iAgent-/, "PI-Desktop-");
     const oldRelease = providerFor(platform, [releaseWith([legacy])], { arch });
@@ -151,15 +156,18 @@ test("legacy fixed-tag installer names remain usable when an iAgent installer is
   }
 });
 
-test("macOS selects a legacy Universal DMG only when its architecture installer is absent", async () => {
+test("macOS prefers the iAgent Universal DMG and falls back to split and legacy Universal releases", async () => {
   for (const arch of ["arm64", "x64"]) {
-    const older = providerFor("darwin", [releaseWith([universalDmg])], { arch });
-    assert.equal((await older.getLatestVersion()).path, universalDmg);
+    const older = providerFor("darwin", [releaseWith([legacyUniversalDmg])], { arch });
+    assert.equal((await older.getLatestVersion()).path, legacyUniversalDmg);
+    const split = providerFor("darwin", [releaseWith([legacyUniversalDmg, ...Object.values(splitDmgs)])], { arch });
+    assert.equal((await split.getLatestVersion()).path, splitDmgs[arch]);
+    const current = providerFor("darwin", [releaseWith([legacyUniversalDmg, splitDmgs[arch], names.universal])], { arch });
+    assert.equal((await current.getLatestVersion()).path, names.universal);
   }
-  const candidates = releaseWith([universalDmg, names.arm64]);
-  const native = providerFor("darwin", [candidates], { arch: "arm64" });
-  assert.equal((await native.getLatestVersion()).path, names.arm64);
-  const duplicate = { ...candidates, assets: [...candidates.assets, candidates.assets[1]] };
+  const translated = providerFor("darwin", [releaseWith(Object.values(splitDmgs))], { arch: "x64", translated: true });
+  assert.equal((await translated.getLatestVersion()).path, splitDmgs.arm64);
+  const duplicate = releaseWith([names.universal, splitDmgs.arm64, names.universal]);
   await assert.rejects(providerFor("darwin", [duplicate], { arch: "arm64" }).getLatestVersion(), sourceError);
 });
 

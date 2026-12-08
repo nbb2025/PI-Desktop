@@ -6,7 +6,7 @@
 #   node scripts/release.mjs 0.2.0 --tag   # bump versions + commit + create tag v0.2.0
 #   git push origin <branch> v0.2.0        # push → this workflow builds & publishes
 #
-# Publish one Windows NSIS installer for x86/x64 and a DMG per macOS architecture.
+# Publish one Windows NSIS installer for x86/x64 and one Universal macOS DMG.
 # Installer checksums live in the release description.
 
 name: Release
@@ -124,18 +124,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: macOS Apple Silicon
+          - name: macOS Universal
             os: macos-latest
-            artifact: mac-arm64
+            artifact: mac
             platform: macos
-            arch: arm64
-            rust_targets: aarch64-apple-darwin
-          - name: macOS Intel
-            os: macos-15-intel
-            artifact: mac-x64
-            platform: macos
-            arch: x64
-            rust_targets: x86_64-apple-darwin
+            arch: universal
+            rust_targets: x86_64-apple-darwin,aarch64-apple-darwin
           - name: Windows Universal
             os: windows-latest
             artifact: windows
@@ -194,7 +188,11 @@ jobs:
         run: |
           set -euo pipefail
           bridge_artifacts="$RUNNER_TEMP/iagent-bridge-artifacts"
-          node scripts/prepare-iagent-bridge.mjs --fetch-pinned "$bridge_artifacts" --arch "${MACOS_ARCH:-}"
+          bridge_args=()
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            bridge_args=(--platform darwin --arch "$MACOS_ARCH")
+          fi
+          node scripts/prepare-iagent-bridge.mjs --fetch-pinned "$bridge_artifacts" "${bridge_args[@]}"
           printf 'PI_DESKTOP_IAGENT_BRIDGE_ARTIFACTS=%s\nPI_DESKTOP_IAGENT_BRIDGE_SOURCE_TAG=v0.2.8\n' "$bridge_artifacts" >> "$GITHUB_ENV"
 
       - name: Package universal Windows installer
@@ -326,33 +324,26 @@ jobs:
           shopt -s nullglob
           release=apps/desktop/release
           version="$(node -p "require('./apps/desktop/package.json').version")"
+          app="$release/mac-universal/iAgent.app"
           apps=("$release"/mac*/*.app)
           installers=("$release"/*.dmg)
           test "${#apps[@]}" -eq 1
+          test "${apps[0]}" = "$app"
           test "${#installers[@]}" -eq 1
-          test "${installers[0]}" = "$release/iAgent-$version-$MACOS_ARCH.dmg"
-          macho_arch="$MACOS_ARCH"
-          bridge_arch="$MACOS_ARCH"
-          if [[ "$MACOS_ARCH" == "x64" ]]; then
-            macho_arch=x86_64
-            bridge_arch=amd64
-          fi
-          app="${apps[0]}"
+          test "${installers[0]}" = "$release/iAgent-$version-universal.dmg"
           plist="$app/Contents/Info.plist"
-          product="$(node -p "require('./apps/desktop/package.json').build.productName")"
-          test "$(basename "$app")" = "iAgent.app"
-          test "$(plutil -extract CFBundleDisplayName raw -o - "$plist")" = "$product"
-          test "$(plutil -extract CFBundleName raw -o - "$plist")" = "$product"
+          test "$(plutil -extract CFBundleDisplayName raw -o - "$plist")" = "iAgent"
+          test "$(plutil -extract CFBundleName raw -o - "$plist")" = "iAgent"
           test "$(plutil -extract CFBundleExecutable raw -o - "$plist")" = "iAgent"
-          bridge="Resources/iagent-bridge/darwin-$bridge_arch"
-          test -f "$app/Contents/$bridge/iagent-bridge-manifest.json"
-          for binary in "MacOS/iAgent" "Resources/bin/pi-desktop-host-core" "Frameworks/Electron Framework.framework/Electron Framework" "$bridge/iagent-bridge-darwin-$bridge_arch"; do
-            actual="$(lipo -archs "$app/Contents/$binary")"
-            if [[ "$actual" != "$macho_arch" ]]; then
-              echo "::error::$binary has architecture $actual, expected $macho_arch"
-              exit 1
-            fi
+          for binary in "MacOS/iAgent" "Resources/bin/pi-desktop-host-core" "Frameworks/Electron Framework.framework/Electron Framework"; do
+            lipo "$app/Contents/$binary" -verify_arch arm64
+            lipo "$app/Contents/$binary" -verify_arch x86_64
           done
+          bridge="$app/Contents/Resources/iagent-bridge"
+          test -s "$bridge/darwin-arm64/iagent-bridge-manifest.json"
+          test -s "$bridge/darwin-amd64/iagent-bridge-manifest.json"
+          lipo "$bridge/darwin-arm64/iagent-bridge-darwin-arm64" -verify_arch arm64
+          lipo "$bridge/darwin-amd64/iagent-bridge-darwin-amd64" -verify_arch x86_64
           codesign --verify --deep --strict "$app"
       - name: Upload desktop installer
         uses: actions/upload-artifact@v7
@@ -361,8 +352,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           path: |
-            apps/desktop/release/iAgent-*-arm64.dmg
-            apps/desktop/release/iAgent-*-x64.dmg
+            apps/desktop/release/iAgent-*-universal.dmg
             apps/desktop/release/iAgent-Setup-*.exe
 
       - name: Upload companion bridge artifacts
@@ -405,6 +395,9 @@ jobs:
         run: |
           node scripts/prepare-iagent-bridge.mjs --assemble-release dist "$GITHUB_REF_NAME"
           test -s dist/iagent-bridge-manifest.json
+          for bridge in darwin-arm64 darwin-amd64 windows-amd64.exe windows-arm64.exe windows-386.exe; do
+            test -s "dist/iagent-bridge-$bridge"
+          done
 
       - name: Prepare release notes and installer checksums
         env:

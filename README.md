@@ -598,15 +598,14 @@ Agent / Plan / Goal
 
 | Platform | Architecture | Installer |
 | -------- | ------------ | --------- |
-| macOS | Apple Silicon (arm64) | `iAgent-<version>-arm64.dmg` |
-| macOS | Intel (x64) | `iAgent-<version>-x64.dmg` |
+| macOS | Apple Silicon and Intel | `iAgent-<version>-universal.dmg` |
 | Windows | x86 and x64 | `iAgent-Setup-<version>.exe` |
 
 The Windows installer selects the correct architecture and supports in-app
 updates. If you are upgrading from a release with PI-Desktop installer
 filenames, run the new installer over your existing installation once.
 
-On macOS, choose the DMG for your Mac and drag `iAgent.app` into Applications.
+On macOS, open the Universal DMG and drag `iAgent.app` into Applications.
 For a release that includes the manual-install step, run
 `xattr -cr /Applications/iAgent.app` before opening it. You can remove
 `/Applications/PI-Desktop.app` after installing iAgent. Your existing local

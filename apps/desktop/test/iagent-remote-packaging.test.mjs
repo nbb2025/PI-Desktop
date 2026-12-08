@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { appendFileSync } from "node:fs";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { Readable } from "node:stream";
@@ -23,6 +24,7 @@ const tag = `v${desktopVersion}`;
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const upstreamTag = "v0.2.8";
 const upstreamUrl = `https://cnb.cool/ai.iagent.dev/iagent-install/-/releases/download/${upstreamTag}/`;
+const macTargets = [{ platform: "darwin", arch: "arm64" }, { platform: "darwin", arch: "amd64" }];
 
 function executable(platform, arch) {
   const bytes = Buffer.alloc(128);
@@ -66,6 +68,7 @@ function pinnedManifestBytes() {
 }
 
 test("pinned bridge selection matches each macOS and Windows package lane", () => {
+  assert.deepEqual(bridgePackageTargets("darwin", "universal"), macTargets);
   assert.deepEqual(bridgePackageTargets("darwin", "arm64"), [{ platform: "darwin", arch: "arm64" }]);
   assert.deepEqual(bridgePackageTargets("darwin", "x64"), [{ platform: "darwin", arch: "amd64" }]);
   assert.deepEqual(bridgePackageTargets("win32", "x64"), [
@@ -337,4 +340,73 @@ test("macOS helper is staged from the upstream tag and published with its post-s
     return `  1) ${fakeHash} "Developer ID Application: Example (ABCD123456)"\n`;
   });
   assert.deepEqual(signing, { identity: fakeHash, keychainFile: "builder.keychain" });
+});
+
+test("the Universal macOS build signs and publishes both bridges only after merging the app", async (t) => {
+  const root = await temp(t);
+  const source = join(root, "input");
+  const staging = join(root, "target");
+  const outDir = join(root, "release");
+  const companion = join(outDir, "companion");
+  const appInfo = { productFilename: build.productName, version: desktopVersion };
+  const fixtures = macTargets.map((target) => {
+    const bytes = executable(target.platform, target.arch);
+    return { bytes, asset: releaseFor(target, bytes).assets[0] };
+  });
+  await mkdir(source);
+  for (const { bytes, asset } of fixtures) await writeFile(join(source, asset.filename), bytes);
+  await writeFile(join(source, RELEASE_MANIFEST), JSON.stringify({
+    version, tag: upstreamTag, assets: fixtures.map(({ asset }) => asset),
+  }));
+  const inputs = { source, tag, sourceTag: upstreamTag, platform: "darwin", arch: "universal", staging, companion };
+  await prepareIagentBridge(inputs);
+
+  async function packageContext(arch, directory) {
+    const appOutDir = join(outDir, directory);
+    const resources = join(appOutDir, "iAgent.app", "Contents", "Resources", "iagent-bridge");
+    await mkdir(resources, { recursive: true });
+    await cp(staging, resources, { recursive: true });
+    return { resources, context: { appOutDir, outDir, arch, electronPlatformName: "darwin", packager: { appInfo } } };
+  }
+
+  for (const [arch, directory] of [[1, "mac-universal-x64-temp"], [3, "mac-universal-arm64-temp"]]) {
+    const { context, resources } = await packageContext(arch, directory);
+    await packIagentBridge(context, {
+      env: { MACOS_SIGN_RELEASE: "true" },
+      run: () => assert.fail("The intermediate bundle must only verify the staged bytes"),
+    });
+    for (const { bytes, asset } of fixtures) {
+      const targetDir = `darwin-${asset.arch}`;
+      assert.deepEqual(await readFile(join(resources, targetDir, asset.filename)), bytes);
+      assert.deepEqual(await readFile(join(resources, targetDir, RELEASE_MANIFEST)), await readFile(join(staging, targetDir, RELEASE_MANIFEST)));
+      assert.deepEqual(await readFile(join(companion, asset.filename)), bytes);
+    }
+  }
+
+  const { context, resources } = await packageContext(4, "mac-universal");
+  const signature = Buffer.from("test signature bytes");
+  const sign = t.mock.fn((binary, args) => {
+    if (binary === "codesign" && args[0] === "--force") appendFileSync(args.at(-1), signature);
+  });
+  await packIagentBridge(context, { env: { MACOS_SIGN_RELEASE: "false" }, run: sign });
+  const manifest = await assembleIagentBridgeRelease(companion, tag);
+  assert.equal(manifest.assets.length, 2);
+  const verify = t.mock.fn();
+  await verifyPackagedIagentBridge(resources, { run: verify });
+  for (const { bytes, asset } of fixtures) {
+    const packagedPath = join(resources, `darwin-${asset.arch}`, asset.filename);
+    const machArch = asset.arch === "amd64" ? "x86_64" : "arm64";
+    const signed = Buffer.concat([bytes, signature]);
+    assert.deepEqual(await readFile(packagedPath), signed);
+    assert.deepEqual(await readFile(join(companion, asset.filename)), signed);
+    assert.deepEqual(manifest.assets.find(({ arch }) => arch === asset.arch), {
+      ...asset, size: signed.length, sha256: hash(signed),
+    });
+    assert.ok(sign.mock.calls.some(({ arguments: args }) =>
+      args[0] === "codesign" && args[1][0] === "--force" && args[1].at(-1) === packagedPath));
+    assert.ok(verify.mock.calls.some(({ arguments: args }) =>
+      args[0] === "lipo" && args[1].join(" ") === `${packagedPath} -verify_arch ${machArch}`));
+    assert.ok(verify.mock.calls.some(({ arguments: args }) =>
+      args[0] === "codesign" && args[1][0] === "--verify" && args[1].at(-1) === packagedPath));
+  }
 });

@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const esEntries: ChangelogEntry[] = [
   {
+    version: "0.26.2",
+    date: "2026-12-08",
+    highlights: [
+      "Usa el mismo instalador de iAgent en Mac con chips de Apple o de Intel.",
+      "Inicia sesión en iAgent durante la configuración inicial o desde Ajustes y configura la generación de imágenes junto con tus modelos de chat.",
+      "El control del ordenador muestra el estado actual de Accesibilidad en macOS y permite reiniciar iAgent para aplicar los nuevos permisos.",
+    ],
+  },
+  {
     version: "0.26.1",
     date: "2026-12-08",
     highlights: [

@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const frEntries: ChangelogEntry[] = [
   {
+    version: "0.26.2",
+    date: "2026-12-08",
+    highlights: [
+      "Utilisez le même programme d’installation iAgent sur les Mac à puce Apple et Intel.",
+      "Connectez-vous à iAgent lors de la configuration ou depuis les paramètres et configurez la génération d’images au même endroit que vos modèles de conversation.",
+      "Le contrôle de l’ordinateur affiche l’état actuel des autorisations d’accessibilité de macOS et permet de redémarrer iAgent pour appliquer les nouveaux accès.",
+    ],
+  },
+  {
     version: "0.26.1",
     date: "2026-12-08",
     highlights: [

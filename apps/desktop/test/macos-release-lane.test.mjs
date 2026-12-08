@@ -54,11 +54,15 @@ test("all release lanes fetch the pinned bridge and require its packaged and pub
   const fetchStep = "- name: Fetch and verify pinned iAgent bridge companion";
   assert.match(build, new RegExp(`- name: Install dependencies\\n[^\\n]+\\n\\s+${fetchStep}`));
   const fetch = build.slice(build.indexOf(fetchStep), build.indexOf("- name: Package universal Windows installer"));
-  assert.match(fetch, /--fetch-pinned "\$bridge_artifacts" --arch "\$\{MACOS_ARCH:-\}"/);
+  assert.match(fetch, /bridge_args=\(--platform darwin --arch "\$MACOS_ARCH"\)/);
+  assert.match(fetch, /--fetch-pinned "\$bridge_artifacts" "\$\{bridge_args\[@\]\}"/);
   assert.match(fetch, /PI_DESKTOP_IAGENT_BRIDGE_ARTIFACTS=%s\\nPI_DESKTOP_IAGENT_BRIDGE_SOURCE_TAG=v0\.2\.8/);
   assert.match(fetch, />> "\$GITHUB_ENV"/);
   assert.match(build, /resources\/iagent-bridge\/\$\{bridgeTargetName\(target\)\}/);
-  assert.match(build, /Resources\/iagent-bridge\/darwin-\$bridge_arch/);
+  assert.match(build, /bridge="\$app\/Contents\/Resources\/iagent-bridge"/);
+  for (const arch of ["arm64", "amd64"]) {
+    assert.ok(build.includes(`test -s "$bridge/darwin-${arch}/iagent-bridge-manifest.json"`));
+  }
   assert.match(build, /name: dist-bridge-.*\n\s+if-no-files-found: error/);
   assert.match(release, /--assemble-release dist "\$GITHUB_REF_NAME"\n\s+test -s dist\/iagent-bridge-manifest\.json/);
   assert.match(release, /files: dist\/\*/);
@@ -73,11 +77,11 @@ async function writeStubs(bin, log, repoRoot) {
 printf 'pnpm %s\\n' "$*" >> "${log}"
 case "$*" in
   *'run dist:mac'*)
-    app="${repoRoot}/apps/desktop/release/mac-${process.arch}/iAgent.app"
+    app="${repoRoot}/apps/desktop/release/mac-universal/iAgent.app"
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/bin"
     : > "$app/Contents/MacOS/iAgent"
     : > "$app/Contents/Resources/bin/pi-desktop-host-core"
-    printf 'disk image' > "${repoRoot}/apps/desktop/release/iAgent-0.0.0-${process.arch}.dmg"
+    printf 'disk image' > "${repoRoot}/apps/desktop/release/iAgent-0.0.0-universal.dmg"
     ;;
 esac
 exit 0
@@ -117,7 +121,7 @@ exit 0
 }
 
 test(
-  "the signed local macOS lane packages the native installer and notarizes the DMG",
+  "the signed local macOS lane packages the Universal installer and notarizes the DMG",
   { skip: process.platform !== "darwin" ? "macOS-only lane" : false },
   async (t) => {
     const root = await mkdtemp(join(tmpdir(), "pi-desktop-macos-lane-"));
@@ -152,7 +156,7 @@ test(
 
     const builderCall = calls.find((line) => line.includes("run dist:mac"));
     assert.ok(builderCall, "the lane invokes the shared packaging command");
-    assert.match(builderCall, /run dist:mac /);
+    assert.match(builderCall, /run dist:mac --universal /);
     assert.doesNotMatch(builderCall, /-c\.extraMetadata\.piMacUpdates=true/);
     assert.match(
       await readFile(join(repoRoot, "scripts", "release-macos.sh"), "utf8"),
@@ -183,7 +187,7 @@ test(
       "one DMG submission",
     );
     const releaseDir = join(repoRoot, "apps/desktop/release");
-    const dmg = `iAgent-0.0.0-${process.arch}.dmg`;
+    const dmg = "iAgent-0.0.0-universal.dmg";
     assert.equal(await readFile(join(releaseDir, dmg), "utf8"), "disk image with a stapled ticket");
 
     // The packaging phase stays wrapped, and the watchdog reports its summary.

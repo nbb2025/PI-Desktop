@@ -168,6 +168,7 @@ function installerChecksum(body: unknown, filename: string): string {
 function installerNames(version: string, target: InstallerTarget): string[] {
   if (target === "win32") return [`iAgent-Setup-${version}.exe`, `PI-Desktop-Setup-${version}.exe`];
   return [
+    `iAgent-${version}-universal.dmg`,
     `iAgent-${version}-${target}.dmg`,
     `PI-Desktop-${version}-${target}.dmg`,
     `PI-Desktop-${version}-universal.dmg`,

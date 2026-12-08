@@ -141,7 +141,7 @@ test("tag releases only publish desktop installers for Windows and macOS", () =>
   assert.ok(buildJob, "release build job is missing");
   assert.deepEqual(
     [...buildJob.matchAll(/^          - name: (.+)$/gm)].map(([, name]) => name),
-    ["macOS Apple Silicon", "macOS Intel", "Windows Universal"],
+    ["macOS Universal", "Windows Universal"],
   );
   assert.doesNotMatch(buildJob, /dist:linux|AppImage|\.asar|\.rpm|\.deb|latest-linux|Portable/);
   assert.doesNotMatch(releaseWorkflowSource, /pi-host-bundle:|pi-host-\*-linux|latest-ia32\.yml|manual-mac\.yml/);
@@ -168,34 +168,23 @@ test("the Linux package config lets the workflow choose the architecture", () =>
   assert.equal(build.rpm.artifactName, "pi-desktop-${version}-${arch}.${ext}");
 });
 
-test("release jobs verify the native macOS packages and both Windows architectures", () => {
-  for (const [name, os, arch, target] of [
-    ["Apple Silicon", "macos-latest", "arm64", "aarch64-apple-darwin"],
-    ["Intel", "macos-15-intel", "x64", "x86_64-apple-darwin"],
-  ]) {
-    assert.ok(releaseWorkflowSource.includes([
-      `name: macOS ${name}`,
-      `            os: ${os}`,
-      `            artifact: mac-${arch}`,
-      "            platform: macos",
-      `            arch: ${arch}`,
-      `            rust_targets: ${target}`,
-    ].join("\n")));
-  }
+test("release jobs verify both macOS slices and both Windows architectures", () => {
+  assert.match(releaseWorkflowSource, /name: macOS Universal\s+os: macos-latest\s+artifact: mac\s+platform: macos\s+arch: universal\s+rust_targets: x86_64-apple-darwin,aarch64-apple-darwin/);
   assert.match(
     releaseWorkflowSource,
     /name: Windows Universal[\s\S]*?rust_targets: x86_64-pc-windows-msvc,i686-pc-windows-msvc/,
   );
   assert.match(releaseWorkflowSource, /\['win-unpacked', 0x8664\], \['win-ia32-unpacked', 0x14c\]/);
   assert.match(releaseWorkflowSource, /\['iAgent\.exe', 'resources\/bin\/pi-desktop-host-core\.exe'\]/);
-  assert.match(releaseWorkflowSource, /test "\$\(basename "\$app"\)" = "iAgent\.app"/);
+  assert.match(releaseWorkflowSource, /app="\$release\/mac-universal\/iAgent\.app"/);
+  assert.match(releaseWorkflowSource, /CFBundleDisplayName raw -o - "\$plist"\)" = "iAgent"/);
   assert.match(releaseWorkflowSource, /CFBundleExecutable raw -o - "\$plist"\)" = "iAgent"/);
-  assert.match(releaseWorkflowSource, /for binary in "MacOS\/iAgent"/);
-  assert.match(releaseWorkflowSource, /lipo -archs "\$app\/Contents\/\$binary"/);
-  assert.match(releaseWorkflowSource, /"\$actual" != "\$macho_arch"/);
-  assert.match(releaseWorkflowSource, /iAgent-\*-arm64\.dmg/);
-  assert.match(releaseWorkflowSource, /iAgent-\*-x64\.dmg/);
-  assert.doesNotMatch(releaseWorkflowSource, /iAgent-\*-universal\.dmg/);
+  assert.match(releaseWorkflowSource, /for binary in "MacOS\/iAgent" "Resources\/bin\/pi-desktop-host-core" "Frameworks\/Electron Framework\.framework\/Electron Framework"/);
+  assert.match(releaseWorkflowSource, /lipo "\$app\/Contents\/\$binary" -verify_arch arm64\s+lipo "\$app\/Contents\/\$binary" -verify_arch x86_64/);
+  assert.match(releaseWorkflowSource, /darwin-arm64\/iagent-bridge-darwin-arm64" -verify_arch arm64/);
+  assert.match(releaseWorkflowSource, /darwin-amd64\/iagent-bridge-darwin-amd64" -verify_arch x86_64/);
+  assert.match(releaseWorkflowSource, /iAgent-\*-universal\.dmg/);
+  assert.doesNotMatch(releaseWorkflowSource, /iAgent-\*-(?:arm64|x64)\.dmg/);
   assert.match(releaseWorkflowSource, /iAgent-Setup-\*\.exe/);
   assert.doesNotMatch(releaseWorkflowSource, /-c\.(?:dmg|zip)\.artifactName/);
 });
@@ -306,8 +295,8 @@ test("macOS Developer ID signing retains the notarization and watchdog requireme
   assert.doesNotMatch(releaseWorkflowSource, /scripts\/staple-macos-release-dmg\.sh/);
 });
 
-test("the signed local macOS lane uses the native packaging command", () => {
-  assert.match(releaseMacScriptSource, /run dist:mac /);
+test("the signed local macOS lane uses the Universal packaging command", () => {
+  assert.match(releaseMacScriptSource, /run dist:mac --universal /);
   assert.doesNotMatch(releaseMacScriptSource, /-c\.extraMetadata\.piMacUpdates=true/);
   assert.match(
     releaseMacScriptSource,
@@ -330,7 +319,7 @@ test("the signed local macOS lane uses the native packaging command", () => {
   );
   assert.match(
     releaseMacScriptSource,
-    /node scripts\/macos-signing-watchdog\.mjs --label "release-macos-native" --/,
+    /node scripts\/macos-signing-watchdog\.mjs --label "release-macos-universal" --/,
     "the local signed macOS lane runs under the signing watchdog",
   );
   assert.match(

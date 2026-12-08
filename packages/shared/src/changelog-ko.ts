@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const koEntries: ChangelogEntry[] = [
   {
+    version: "0.26.2",
+    date: "2026-12-08",
+    highlights: [
+      "Apple Silicon과 Intel Mac에서 같은 iAgent 설치 프로그램을 사용할 수 있습니다.",
+      "초기 설정이나 설정 화면에서 iAgent에 로그인하고 채팅 모델과 함께 이미지 생성 모델을 설정할 수 있습니다.",
+      "컴퓨터 사용 기능에서 현재 macOS 손쉬운 사용 권한을 확인하고 iAgent를 다시 시작해 새 권한을 적용할 수 있습니다.",
+    ],
+  },
+  {
     version: "0.26.1",
     date: "2026-12-08",
     highlights: [

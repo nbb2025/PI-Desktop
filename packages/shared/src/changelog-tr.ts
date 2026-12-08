@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const trEntries: ChangelogEntry[] = [
   {
+    version: "0.26.2",
+    date: "2026-12-08",
+    highlights: [
+      "Apple Silicon ve Intel Mac’lerde aynı iAgent yükleyicisini kullanın.",
+      "Kurulum sırasında veya Ayarlar’dan iAgent’a giriş yapın ve sohbet modellerinizle birlikte görsel üretimini yapılandırın.",
+      "Bilgisayar Kullanımı macOS Erişilebilirlik durumunu gösterir ve yeni izni uygulamak için iAgent’ı yeniden başlatmanıza olanak tanır.",
+    ],
+  },
+  {
     version: "0.26.1",
     date: "2026-12-08",
     highlights: [

@@ -118,8 +118,7 @@ def release_assets(tag: str, body: str, files: list[Path]) -> dict[str, Asset]:
     version = tag[1:]
     brands = ("iAgent", "PI-Desktop")
     installer_names = {f"{brand}-Setup-{version}.exe" for brand in brands}
-    installer_names.update(f"{brand}-{version}-{arch}.dmg" for brand in brands for arch in ("arm64", "x64"))
-    installer_names.add(f"PI-Desktop-{version}-universal.dmg")
+    installer_names.update(f"{brand}-{version}-{arch}.dmg" for brand in brands for arch in ("universal", "arm64", "x64"))
     assets = {}
     for path in files:
         if not re.fullmatch(ASSET_NAME, path.name) or path.name in assets:

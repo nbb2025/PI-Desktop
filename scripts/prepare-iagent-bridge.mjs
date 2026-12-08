@@ -42,6 +42,7 @@ export async function writeBridgeReleaseFragment(directory, tag, manifest) {
 
 export function bridgePackageTargets(platform, arch) {
   if (platform === "win32") return TARGETS.filter((target) => target.platform === "windows");
+  if (platform === "darwin" && arch === "universal") return TARGETS.filter((target) => target.platform === "darwin");
   const goArch = arch === "x64" ? "amd64" : arch;
   return TARGETS.filter((target) => target.platform === platform && target.arch === goArch);
 }

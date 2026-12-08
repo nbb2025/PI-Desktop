@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const zhCNEntries: ChangelogEntry[] = [
   {
+    version: "0.26.2",
+    date: "2026-12-08",
+    highlights: [
+      "Apple 芯片和 Intel 芯片的 Mac 共用同一个 iAgent 安装包。",
+      "可在初次设置或应用设置中登录 iAgent，并在配置聊天模型时一并设置图像生成。",
+      "电脑操作会显示当前的 macOS 辅助功能授权状态，并可重启 iAgent 以应用新授权。",
+    ],
+  },
+  {
     version: "0.26.1",
     date: "2026-12-08",
     highlights: [

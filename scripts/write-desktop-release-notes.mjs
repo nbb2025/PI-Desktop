@@ -12,15 +12,14 @@ async function installerChecksum(directory, name) {
 export async function writeDesktopReleaseNotes(directory, output, version, { macosSigned = false } = {}) {
   const installers = [
     `iAgent-Setup-${version}.exe`,
-    `iAgent-${version}-arm64.dmg`,
-    `iAgent-${version}-x64.dmg`,
+    `iAgent-${version}-universal.dmg`,
   ];
   const files = await readdir(directory, { withFileTypes: true });
   const filenames = new Set(files.map((file) => file.name));
   if (!installers.every((name) => filenames.has(name)) ||
       files.some((file) => !file.isFile() || !/^[0-9A-Za-z][0-9A-Za-z._-]*$/.test(file.name) ||
         (/^(?:iAgent|PI-Desktop)-(?:Setup-\d|\d+\.)/.test(file.name) && !installers.includes(file.name)))) {
-    throw new Error("A desktop release must contain exactly one Windows EXE and both macOS DMGs");
+    throw new Error("A desktop release must contain exactly one Windows EXE and one macOS Universal DMG");
   }
   const checksums = Object.fromEntries(
     await Promise.all(installers.map((name) => installerChecksum(directory, name))),
@@ -38,9 +37,11 @@ export async function writeDesktopReleaseNotes(directory, output, version, { mac
   // The updater checks the asset names and checksums in the raw release description.
   await writeFile(output, [
     "- **Windows** uses one setup executable for x86 and x64.",
-    "- **macOS** uses the arm64 DMG on Apple Silicon and the x64 DMG on Intel.",
+    "- **macOS** uses one Universal DMG for Apple Silicon and Intel.",
     "",
     "On Windows, if your release had PI-Desktop installer filenames, run the new installer over your existing installation.",
+    "",
+    "To upgrade from v0.26.1 or earlier on macOS, download this Universal DMG and drag `iAgent.app` into Applications.",
     "",
     "On macOS, once you drag `iAgent.app` into Applications, you can remove the old `/Applications/PI-Desktop.app`. iAgent uses your existing local data and saved credentials.",
     "",

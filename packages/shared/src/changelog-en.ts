@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const enEntries: ChangelogEntry[] = [
   {
+    version: "0.26.2",
+    date: "2026-12-08",
+    highlights: [
+      "Use the same iAgent installer on Apple Silicon and Intel Macs.",
+      "Sign in to iAgent during setup or from Settings, and configure image generation alongside your chat models.",
+      "Computer Use shows the current macOS Accessibility status and lets you restart iAgent to apply new access.",
+    ],
+  },
+  {
     version: "0.26.1",
     date: "2026-12-08",
     highlights: [

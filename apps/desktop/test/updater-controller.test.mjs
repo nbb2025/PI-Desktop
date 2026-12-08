@@ -124,8 +124,7 @@ class CnbMacUpdater extends FakeUpdater {
       assert.equal(url, "https://cnb.cool/ai.iagent.dev/iAgent/-/releases");
       if (this.responseStatus !== 200) return new Response("", { status: this.responseStatus });
       const version = this.nextVersion;
-      const arch = process.arch === "arm64" ? "arm64" : "x64";
-      const name = `iAgent-${version}-${arch}.dmg`;
+      const name = `iAgent-${version}-universal.dmg`;
       const sha512 = createHash("sha512").update(name).digest("base64");
       const releases = [{
         tag_ref: `refs/tags/v${version}`,

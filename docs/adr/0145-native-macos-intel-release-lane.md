@@ -35,9 +35,9 @@ macOS updates from the merged feed.
 - Publication needs one metadata merge step, and cross-building the other
   architecture requires the matching native runner.
 
-The iAgent fork builds one DMG per architecture on `macos-latest` for Apple
-Silicon and `macos-15-intel` for Intel. It publishes each checksum in the
-release description. See the
+As of v0.26.2 the iAgent fork builds one Universal DMG on `macos-latest`.
+It builds both Rust targets explicitly and merges them with `lipo` before
+packaging. It publishes the installer checksum in the release description. See the
 [iAgent release runbook](../spec/06-delivery/06-release-runbook.md#43-github-tag-and-manual-workflow)
 for its update and migration behavior.
 

@@ -192,7 +192,7 @@ class SyncReleaseTests(unittest.TestCase):
         printer.start()
         self.addCleanup(printer.stop)
 
-    def make_artifacts(self, tag, *, brand="iAgent", mac_arches=("arm64", "x64")):
+    def make_artifacts(self, tag, *, brand="iAgent", mac_arches=("universal",)):
         version = tag[1:]
         filenames = [f"{brand}-Setup-{version}.exe"]
         filenames += [f"{brand}-{version}-{arch}.dmg" for arch in mac_arches]
@@ -246,10 +246,17 @@ class SyncReleaseTests(unittest.TestCase):
         self.assertFalse(self.server.release["draft"])
         self.assertTrue(self.server.release["is_latest"])
 
-    def test_syncs_historical_windows_and_universal_mac_installers(self):
-        self.changes = self.make_artifacts(TAG, brand="PI-Desktop", mac_arches=("universal",))
-        self.reconcile(verify_public=True)
-        self.assertEqual(self.server.stored_files, self.changes[2])
+    def test_syncs_historical_windows_and_mac_installers(self):
+        for brand, mac_arches in (
+            ("PI-Desktop", ("universal",)),
+            ("PI-Desktop", ("arm64", "x64")),
+            ("iAgent", ("arm64", "x64")),
+        ):
+            with self.subTest(brand=brand, mac_arches=mac_arches):
+                self.server = CnbServer(TAG)
+                self.changes = self.make_artifacts(TAG, brand=brand, mac_arches=mac_arches)
+                self.reconcile(verify_public=True)
+                self.assertEqual(self.server.stored_files, self.changes[2])
 
     def test_beta_tag_and_explicit_prerelease_never_become_latest(self):
         for tag, explicit in [("v0.25.0-beta.2", False), (TAG, True)]:
@@ -270,7 +277,10 @@ class SyncReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(sync.SyncError, "Upload failed.*HTTP 503"):
             self.reconcile()
         self.assertTrue(self.server.release["draft"])
-        self.assertEqual(len(self.server.release["assets"]), 3)
+        self.assertEqual(
+            {asset["name"] for asset in self.server.release["assets"]},
+            self.changes[2].keys() - {BRIDGE},
+        )
         self.assertNotIn("patch", [op for op, _ in self.server.events])
 
         self.server.fail_upload = None

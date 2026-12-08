@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const deEntries: ChangelogEntry[] = [
   {
+    version: "0.26.2",
+    date: "2026-12-08",
+    highlights: [
+      "Derselbe iAgent-Installer funktioniert auf Macs mit Apple-Chip und Intel-Prozessor.",
+      "Melde dich bei der Einrichtung oder in den Einstellungen bei iAgent an und richte die Bildgenerierung zusammen mit deinen Chatmodellen ein.",
+      "Die Computersteuerung zeigt den aktuellen Status der macOS-Bedienungshilfen und kann iAgent neu starten, um neue Berechtigungen zu übernehmen.",
+    ],
+  },
+  {
     version: "0.26.1",
     date: "2026-12-08",
     highlights: [

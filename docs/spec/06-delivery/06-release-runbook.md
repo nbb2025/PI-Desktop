@@ -1,6 +1,6 @@
 # 06. Desktop Release Runbook
 
-> Separate macOS arm64 and x64 DMGs and one Windows Universal NSIS installer.
+> One Universal macOS DMG and one Universal Windows NSIS installer.
 > Cross-references: [milestones](01-mvp-milestones.md) · [process model](../03-runtime/07-process-model.md) · [security](../05-security/01-security.md)
 
 ## 1. Build lanes
@@ -189,16 +189,17 @@ export APPLE_TEAM_ID=...
 scripts/release-macos.sh
 ```
 
-The local signed lane writes and notarizes one native DMG in
+The local signed lane writes and notarizes one Universal DMG in
 `apps/desktop/release/`. Use a release directory free of older macOS
 packages when running the single-artifact signing and verification steps.
+For a single-architecture local build, pass `--arm64` or `--x64` to `dist:mac`.
 
 ### 4.3 GitHub tag and manual workflow
 
 Push a version tag such as `v0.24.0` on a validated commit to
 [`nbb2025/iAgent`](https://github.com/nbb2025/iAgent). The tag must
 match the version in `apps/desktop/package.json`. The Release workflow verifies
-the workspace before packaging. A tag uploads the three installers. A manual
+the workspace before packaging. A tag publishes the two installers. A manual
 workflow dispatch keeps the installers as Actions artifacts.
 
 Windows publishes `iAgent-Setup-<version>.exe`. The installer carries
@@ -208,27 +209,31 @@ opens the installed executable. The workflow verifies both PE machine types. Bot
 CNB release page and download the complete NSIS executable. Native voice
 libraries that only ship Windows x64 binaries require an x64 app.
 
-macOS publishes `iAgent-<version>-arm64.dmg` for Apple Silicon and
-`iAgent-<version>-x64.dmg` for Intel. The Apple Silicon job uses `macos-latest`
-and the Intel job uses `macos-15-intel`. Each native job builds its matching
-Rust target and verifies that the Electron framework, app executable and
-Rust host each have only the advertised architecture. The `iAgent.app`
+macOS publishes `iAgent-<version>-universal.dmg` for Apple Silicon and Intel.
+One `macos-latest` job builds both Rust targets and combines them with `lipo`.
+It verifies both Mach-O slices in the Electron framework, app executable and
+Rust host. The bundle includes an arm64 bridge and an amd64 bridge under
+`Contents/Resources/iagent-bridge`, each with its own manifest. Packaging
+verifies both inputs in each intermediate app, then signs them in the merged
+bundle and publishes the signed binaries with their updated digests. The `iAgent.app`
 bundle contains the `iAgent` executable and uses the `net.aiuo.pi-desktop`
 application ID. The workflow selects
 Developer ID signing when all five repository secrets are available and
-rejects incomplete configurations. A tag with all five absent produces two
-ad-hoc-signed DMGs for manual installation. The generated Release Notes for
-those DMGs tell users to drag the app to Applications and then run
+rejects incomplete configurations. A tag with all five absent produces one
+ad-hoc-signed DMG for manual installation. The generated release notes tell
+users to drag the app to Applications and then run
 `xattr -cr /Applications/iAgent.app` in Terminal before opening it.
 After installing `iAgent.app`, users can remove the old
 `/Applications/PI-Desktop.app`. iAgent continues to use the existing
 `~/.pi-desktop` and `~/Library/Application Support/PI-Desktop` directories
 and the existing Keychain identity.
 
-macOS update checks select the matching DMG from the CNB release, including
-arm64 for Apple Silicon users running an Intel build under Rosetta. The
-updater recognizes historical PI-Desktop installers, including Universal DMGs.
-Both macOS lanes link to the release page for installation. Electron's
+macOS update checks prefer the iAgent Universal DMG for both architectures.
+Users upgrading from v0.26.1 or earlier on macOS install the Universal DMG
+manually once. The updater begins recognizing its filename in v0.26.2.
+For older releases, the updater still recognizes split iAgent DMGs and
+historical PI-Desktop DMGs. A Rosetta process prefers arm64 when selecting
+from split installers. macOS opens the download page for installation. Electron's
 automatic macOS installation requires a signed app and a ZIP update payload.
 
 For the signed lane, electron-builder signs and notarizes the application.
@@ -251,10 +256,12 @@ gesture. The app and Applications link are the only items in the window.
 
 Apple Gatekeeper qualification requires Developer ID signing and notarization.
 
-The workflow uploads exactly the three installers as temporary Actions
-artifacts with compression level zero. The publishing job verifies their
-versioned names and writes a SHA-512 entry per installer into a hidden comment
-in the GitHub Release description. Windows checks the checksum during download.
+The workflow uploads the two installers and companion bridge outputs as
+temporary Actions artifacts with compression level zero. The publishing job
+verifies the installer names, writes a SHA-512 entry per installer into a
+hidden comment in the release description and assembles the manifest for the
+two macOS and three Windows bridge binaries. GitHub and CNB publish the same
+asset set. Windows checks the installer checksum during download.
 Users upgrading from v0.25.0 or earlier PI-Desktop releases install the
 matching iAgent package manually once. The older updater expects the former
 CNB path and installer names. An in-place install reuses the existing profile.
@@ -381,7 +388,7 @@ artifact per submission and electron-builder only covers the app:
 | Artifact | Submitted by | Ticket |
 |---|---|---|
 | `iAgent.app` (inside the DMG) | electron-builder `-c.mac.notarize=true` | stapled and validated by electron-builder through the watchdog's bounded stapler retry shim |
-| `iAgent-<version>-<arch>.dmg` | `scripts/notarize-and-staple-macos-release-dmg.sh` (`notarytool submit --wait`) | stapled and validated by the same script after `status: Accepted` |
+| `iAgent-<version>-universal.dmg` | `scripts/notarize-and-staple-macos-release-dmg.sh` (`notarytool submit --wait`) | stapled and validated by the same script after `status: Accepted` |
 
 A DMG that was never submitted has no ticket, so stapling it fails with
 `Could not find base64 encoded ticket ... Error 65`. Stapler retries are only

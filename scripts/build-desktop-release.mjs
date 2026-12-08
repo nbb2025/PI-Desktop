@@ -19,9 +19,9 @@ if (target !== nativeTarget) {
 const macArchitectureFlags = target === "mac"
   ? args.filter((arg) => /^--(?:arm64|x64|universal|ia32|arm|armv7l)(?:=|$)/.test(arg))
   : [];
-const macArch = macArchitectureFlags[0]?.slice(2) ?? process.arch;
-if (target === "mac" && (macArchitectureFlags.length > 1 || !["arm64", "x64"].includes(macArch))) {
-  throw new Error("Build one macOS DMG at a time with --arm64 or --x64.");
+const macArch = macArchitectureFlags[0]?.slice(2) ?? "universal";
+if (target === "mac" && (macArchitectureFlags.length > 1 || !["universal", "arm64", "x64"].includes(macArch))) {
+  throw new Error("Build one macOS DMG at a time with --universal, --arm64, or --x64.");
 }
 
 const pnpmCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";

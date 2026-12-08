@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const ptBREntries: ChangelogEntry[] = [
   {
+    version: "0.26.2",
+    date: "2026-12-08",
+    highlights: [
+      "Use o mesmo instalador do iAgent em Macs com Apple Silicon ou Intel.",
+      "Entre no iAgent durante a configuração inicial ou pelos ajustes e configure a geração de imagens junto com os modelos de chat.",
+      "O controle do computador mostra o status atual da Acessibilidade no macOS e permite reiniciar o iAgent para aplicar novas permissões.",
+    ],
+  },
+  {
     version: "0.26.1",
     date: "2026-12-08",
     highlights: [

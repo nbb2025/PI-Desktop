@@ -2,8 +2,11 @@ import { execFileSync } from "node:child_process";
 import { chmod, copyFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { inspectBridgeBinary, verifyBridgeBinary } from "../electron/main/iagent/remote/binary.ts";
-import { writeBridgeReleaseFragment } from "../../../scripts/prepare-iagent-bridge.mjs";
+import { bridgePackageTargets, writeBridgeReleaseFragment } from "../../../scripts/prepare-iagent-bridge.mjs";
 import { bridgeResources, isSignedMacLane, packagedBridgeEntries } from "./iagent-bridge-after-sign.mjs";
+
+// The macOS values of electron-builder's PackContext Arch enum.
+const macBuildArch = { 1: "x64", 3: "arm64", 4: "universal" };
 
 export async function bridgeMacSigningIdentity(context, env = process.env, run = execFileSync) {
   if (!isSignedMacLane(context, env)) return { identity: "-" };
@@ -26,15 +29,26 @@ export async function packIagentBridge(context, { env = process.env, run = execF
   const entries = await packagedBridgeEntries(root);
   if (!entries.length) return;
   const mac = context.electronPlatformName === "darwin";
-  const signing = mac ? await bridgeMacSigningIdentity(context, env, run) : undefined;
-  if (mac && (entries.length !== 1 || entries[0].manifest.platform !== "darwin" ||
-      entries[0].manifest.arch !== (context.arch === 3 ? "arm64" : "amd64") || ![1, 3].includes(context.arch))) {
-    throw new Error("iAgent bridge architecture differs from the macOS package lane");
+  let verifyOnly = false;
+  if (mac) {
+    const appArch = macBuildArch[context.arch];
+    const stagedArch = entries.length === 2 ? "universal" : appArch;
+    const expected = bridgePackageTargets("darwin", stagedArch);
+    if (!appArch || entries.length !== expected.length ||
+        !expected.every(({ platform, arch }) => entries.some(({ manifest }) =>
+          manifest.platform === platform && manifest.arch === arch))) {
+      throw new Error("iAgent bridge architecture differs from the macOS package lane");
+    }
+    // The intermediate app bundles must contain byte-identical bridge resources.
+    verifyOnly = stagedArch === "universal" && appArch !== "universal";
   }
+  await Promise.all(entries.map(({ path, manifest }) => verifyBridgeBinary(path, manifest)));
+  if (verifyOnly) return;
+
+  const signing = mac ? await bridgeMacSigningIdentity(context, env, run) : undefined;
   const tag = `v${context.packager.appInfo.version}`;
   const companion = join(context.outDir, "companion");
   for (const { path, manifestPath, manifest } of entries) {
-    await verifyBridgeBinary(path, manifest);
     if (manifest.platform !== "windows") await chmod(path, 0o755);
     if (signing) {
       const { identity, keychainFile } = signing;

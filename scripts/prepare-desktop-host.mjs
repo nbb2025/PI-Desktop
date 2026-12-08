@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -43,10 +43,26 @@ export function prepareDesktopHost(universalWindows = false, macArch = process.a
   }
 
   if (process.platform === "darwin") {
+    if (macArch === "universal") {
+      const targets = [...macTargets.values()];
+      buildHost(targets);
+      const folder = join(targetDir, "desktop-release", "mac");
+      mkdirSync(folder, { recursive: true });
+      const binary = join(folder, hostName);
+      const staging = `${binary}.${process.pid}.universal`;
+      run("lipo", [
+        "-create",
+        ...targets.map((target) => join(targetDir, target, "release", hostName)),
+        "-output", staging,
+      ]);
+      renameSync(staging, binary);
+      return;
+    }
+
     const target = macTargets.get(macArch);
     if (!target) throw new Error(`Unsupported macOS architecture: ${macArch}`);
     buildHost([target]);
-    stageHost(macArch, join(targetDir, target, "release", hostName), hostName);
+    stageHost("mac", join(targetDir, target, "release", hostName), hostName);
     return;
   }
 

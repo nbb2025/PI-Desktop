@@ -1,6 +1,6 @@
 {
   "name": "@pi-desktop/desktop",
-  "version": "0.26.1",
+  "version": "0.26.2",
   "desktopName": "pi-desktop.desktop",
   "private": true,
   "description": "iAgent Electron application",
@@ -199,14 +199,15 @@
       },
       "extraResources": [
         {
-          "from": "../../target/desktop-release/${arch}/pi-desktop-host-core",
+          "from": "../../target/desktop-release/mac/pi-desktop-host-core",
           "to": "bin/pi-desktop-host-core"
         },
         {
           "from": "build/tray-icon-mac.png",
           "to": "tray-icon-mac.png"
         }
-      ]
+      ],
+      "x64ArchFiles": "{Contents/Resources/app.asar.unpacked/node_modules/{@transcribe-cpp,@koromix,@picovoice}/**,Contents/Resources/iagent-bridge/darwin-{arm64/iagent-bridge-darwin-arm64,amd64/iagent-bridge-darwin-amd64}}"
     },
     "dmg": {
       "artifactName": "iAgent-${version}-${arch}.${ext}",
