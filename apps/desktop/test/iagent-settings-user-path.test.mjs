@@ -11,7 +11,7 @@ import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
 
-test("iAgent settings complete the account, security, billing and BYOK user paths", {
+test("iAgent onboarding and settings complete sign-in, security, billing, image models and BYOK", {
   timeout: 45_000,
   skip: process.platform === "linux" && !process.env.DISPLAY ? "Isolated Electron UI test requires a display" : false,
 }, async () => {
@@ -29,6 +29,21 @@ test("iAgent settings complete the account, security, billing and BYOK user path
       alias: { "@pi-desktop/i18n": join(root, "packages/i18n/src") },
       nodePaths: [modules],
       plugins: [{
+        name: "empty-announcement-catalog",
+        setup(plugin) {
+          // The fixture has no release announcements; production Vite expands the asset globs.
+          plugin.onResolve({ filter: /announcements\/catalog$/ }, () => ({
+            path: "announcements", namespace: "test-catalog",
+          }));
+          plugin.onLoad({ filter: /.*/, namespace: "test-catalog" }, () => ({
+            contents: `
+              export const RELEASE_ANNOUNCEMENT = null;
+              export const hasAnnouncementContent = () => false;
+              export const loadAnnouncementContent = async () => null;
+            `,
+          }));
+        },
+      }, {
         name: "url-assets",
         setup(plugin) {
           plugin.onResolve({ filter: /\?url$/ }, ({ path, resolveDir }) => ({

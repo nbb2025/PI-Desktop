@@ -5,7 +5,7 @@ import { needsAccessibilityRequest, type ComputerCapabilities } from "@pi-deskto
 export const ACCESSIBILITY_SETTINGS_URL =
   "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
 
-/** The app and its Rust child can have different TCC identities. Do not conflate them. */
+/** Read the app's current TCC grant and preserve the independently reported Host grant. */
 export function applicationAccessibility(
   capabilities: ComputerCapabilities,
   prompt = false,

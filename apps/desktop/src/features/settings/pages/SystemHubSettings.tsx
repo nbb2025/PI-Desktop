@@ -25,8 +25,9 @@ export function SystemHubSettings({
   platform: ShortcutPlatform;
   revealAdvanced: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const version = useAppStore((state) => state.version?.version);
+  const [projectCount, setProjectCount] = useState<number>();
   const [advancedOpen, setAdvancedOpen] = useState(revealAdvanced);
   useLayoutEffect(() => {
     if (revealAdvanced) setAdvancedOpen(true);
@@ -36,18 +37,22 @@ export function SystemHubSettings({
   return (
     <div className="settings-stack">
       <UpdatesRow currentVersion={version} settings={settings ?? null} saveSettings={saveSettings} />
-      <section className="settings-hub-section">
-        <h2 className="settings-card-heading" data-settings-anchor="settings.projectArchive">
-          {t("settings.projectArchive")}
-        </h2>
-        <ProjectsPage />
-      </section>
       {settings && (
         <div data-settings-anchor="settings.system">
           <SystemSettings settings={settings} saveSettings={saveSettings} platform={platform} />
         </div>
       )}
       <AboutSettings />
+      <SettingsDisclosure
+        title={t("settings.projectArchive")}
+        className="settings-project-archive"
+        data-settings-anchor="settings.projectArchive"
+        badge={projectCount === undefined ? null : (
+          <Badge>{new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language).format(projectCount)}</Badge>
+        )}
+      >
+        <ProjectsPage onProjectCountChange={setProjectCount} />
+      </SettingsDisclosure>
       <SettingsDisclosure
         title={t("settings.hub.advanced")}
         className="settings-advanced"

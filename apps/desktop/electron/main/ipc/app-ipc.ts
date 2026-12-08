@@ -24,6 +24,7 @@ export type AppIpcDependencies = {
   togglePluginLauncher: () => Promise<void>;
   safeOpenExternal: (url: unknown) => Promise<void>;
   updater: AppUpdaterController;
+  relaunchApp: () => boolean;
   hasManagedProvider?: () => boolean;
 };
 
@@ -35,6 +36,7 @@ export function registerAppIpc({
   togglePluginLauncher,
   safeOpenExternal,
   updater,
+  relaunchApp,
   hasManagedProvider,
 }: AppIpcDependencies): void {
   const { handle, handleWithEvent } = registrar;
@@ -126,6 +128,11 @@ export function registerAppIpc({
   handle(IPC.invoke.appQuit, async () => {
     app.quit();
     return { ok: true };
+  });
+
+  handleWithEvent(IPC.invoke.appRelaunch, async (event) => {
+    registrar.assertMainWindowSender(event);
+    return { ok: relaunchApp() };
   });
 
   let systemFontsCache: { at: number; fonts: string[] } | null = null;

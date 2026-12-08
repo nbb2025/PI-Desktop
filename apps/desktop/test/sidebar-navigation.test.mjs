@@ -186,7 +186,7 @@ test("Recent project labels keep their width ahead of long session titles", () =
 test("sidebar project and session lists stay coordinated with the global type scale", () => {
   assert.match(
     globalStyles,
-    /\.thread-item-title\s*\{[^}]*font-size:\s*var\(--text-md\);/s,
+    /\.thread-item-title\s*\{[^}]*font-size:\s*var\(--text-sm-plus\);/s,
   );
   assert.match(
     globalStyles,
@@ -458,7 +458,9 @@ test("sidebar rows share one hover surface and workspace context never paints se
     globalStyles,
     /\.thread-item:hover,\s*\.thread-item.active,\s*\.project-group > \.sidebar-session-group-header:hover\s*\{[^}]*background:\s*var\(--ds-bg-hover\);/,
   );
-  assert.match(globalStyles, /\.thread-item.active\s*\{[^}]*background:\s*var\(--ds-bg-active\);/);
+  const activeRow = globalStyles.match(/\.thread-item\.active\s*\{[^}]*\}/)?.[0] ?? "";
+  assert.match(activeRow, /background:\s*var\(--ds-tile-deep\);/);
+  assert.doesNotMatch(activeRow, /box-shadow|border:/);
   assert.match(globalStyles, /\.sidebar-session-group-title\s*\{[^}]*background:\s*transparent;[^}]*color:\s*inherit;/);
   assert.doesNotMatch(globalStyles, /\.project-group\.active/);
   assert.doesNotMatch(globalStyles, /\.sidebar-session-group-title\.project-toggle:hover/);

@@ -95,7 +95,7 @@ import { createLauncher } from "./bootstrap/launcher";
 import { createWorkPanelRuntime } from "./bootstrap/work-panel";
 import { getLanOrganization } from "./lan-webui/organization";
 import { createCloseBehaviorRuntime, shouldKeepRemoteInTray } from "./bootstrap/close-behavior";
-import { registerShutdownHandlers } from "./bootstrap/shutdown";
+import { registerShutdownHandlers, relaunchApplication } from "./bootstrap/shutdown";
 import { stripWinLongPrefix } from "./path-utils";
 
 // Native resize streams can pause briefly while the pointer crosses a display
@@ -1014,11 +1014,10 @@ function registerIpc() {
   getLanOrganization(dataDir).setNotifier((event) => sendToRenderer(IPC.event.lanWebUiCatalogChanged, event));
   return registerIpcHandlers({
     modeServices,
-    restartForStorage: () => {
-      shutdownState.quitConfirmed = true;
-      app.relaunch({ args: [...process.argv.slice(1).filter((arg) => arg !== "--pi-managed-storage"), "--pi-managed-storage"] });
-      app.quit();
-    },
+    relaunchApp: () => relaunchApplication(shutdownState),
+    restartForStorage: () => relaunchApplication(shutdownState, {
+      args: [...process.argv.slice(1).filter((arg) => arg !== "--pi-managed-storage"), "--pi-managed-storage"],
+    }),
     traySessions: applicationLifecycle!.traySessions,
     ipcMain,
     getMainWindow,

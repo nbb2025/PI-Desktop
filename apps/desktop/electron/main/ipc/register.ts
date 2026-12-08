@@ -93,6 +93,7 @@ export type RegisterIpcDependencies = {
   liveCallService?: LiveCallService;
   liveVoiceWidget?: LiveVoiceWidget;
   restartForStorage: () => void;
+  relaunchApp: () => boolean;
   mcpOAuth?: McpOAuthManager;
   markLifecycleDialogRendererReady: (window: BrowserWindow) => boolean;
   respondLifecycleDialog: (senderWindowId: number, requestId: unknown, choice: LifecycleDialogChoice) => boolean;
@@ -286,6 +287,7 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     togglePluginLauncher,
     safeOpenExternal,
     updater,
+    relaunchApp: dependencies.relaunchApp,
     hasManagedProvider: () => (dependencies.iagent?.providers().length ?? 0) > 0,
   });
   registerStorageIpc({ registrar, getMainWindow, restart: dependencies.restartForStorage });

@@ -3738,7 +3738,11 @@ PowerShell-launched fixture; activation must not restore the native outline.
   plugin page is gone and the target row is visible before the next paint. Consuming the anchor keeps
   that position. An external tab change with no anchor also leaves the plugin
   and starts at the top.
-- Run in light and dark themes.
+- In System & About, verify the Project archive summary shows its count and
+  starts collapsed. Open the legacy Projects destination and confirm the archive
+  expands and scrolls into view. Close it again with its summary.
+- Check that manual-only update mode appears in the software update card beside
+  its existing release actions. Run in light and dark themes.
 - Automated coverage: `pnpm test:e2e:settings-scroll` mounts the production
   SettingsPage, store, translations, and built CSS in isolated Electron. Only
   preload data is stubbed; search navigation uses SearchDialog's public store

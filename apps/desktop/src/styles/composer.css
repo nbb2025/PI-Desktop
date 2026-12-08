@@ -163,7 +163,7 @@
   /* Positioning context for the autocomplete panel (D123–D125, ADR 0024). */
   position: relative;
   width: 100%;
-  border: 1px solid var(--ds-border-default);
+  border: 1px solid var(--ds-border-subtle);
   border-radius: var(--ds-composer-radius-lg, var(--radius-2xl));
   background: var(--ds-bg-composer);
   box-shadow: var(--ds-shadow-composer);

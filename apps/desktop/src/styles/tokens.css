@@ -144,6 +144,7 @@
   --ds-info: var(--gray-300);
   --ds-purple: #c27aff;
   --ds-shadow-dialog: 0 16px 48px rgba(0, 0, 0, 0.55);
+  --ds-shadow-settings-dialog: 0 24px 72px rgba(0, 0, 0, 0.48), 0 8px 24px rgba(0, 0, 0, 0.24);
   --ds-shadow-model-menu: var(--ds-shadow-dialog);
   /* Codex --elevation-prominent (same stroke+lift in dark and light) */
   --ds-elevation-stroke: 0 0 0 0.5px color-mix(in oklab, var(--gray-0) 12%, transparent);
@@ -296,6 +297,7 @@
   --ds-info: #5d5d5d;
   --ds-purple: #7c3aed;
   --ds-shadow-dialog: 0 16px 48px rgba(0, 0, 0, 0.12);
+  --ds-shadow-settings-dialog: 0 24px 72px rgba(0, 0, 0, 0.17), 0 8px 24px rgba(0, 0, 0, 0.08);
   /* Preserve the opaque light model menu's existing stroke and lift. */
   --ds-shadow-model-menu:
     0 0 0 0.5px color-mix(in oklab, #1a1c1f 10%, transparent),

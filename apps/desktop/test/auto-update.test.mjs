@@ -143,7 +143,7 @@ test("updater gates delivery mode by platform and delivery policy", () => {
   assert.match(updaterSource, /autoUpdater\.on\("error"/);
   assert.match(
     updaterSource,
-    /RELEASES_URL = CNB_RELEASES_PAGE \+ "\/latest"/,
+    /RELEASES_URL = "https:\/\/ai\.iagent\.dev\/#downloads"/,
     "releases fallback URL",
   );
   assert.match(

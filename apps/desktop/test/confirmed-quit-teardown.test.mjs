@@ -19,6 +19,7 @@ registerHooks({
       source: `import { EventEmitter } from "node:events";
         export const app = new EventEmitter();
         app.quit = () => { app.emit("before-quit", { preventDefault() {} }); };
+        app.relaunch = () => {};
         export const globalShortcut = { unregister() {} };`,
     };
     return next(url, context);
@@ -27,7 +28,7 @@ registerHooks({
 register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));
 
 const { app } = await import("electron");
-const { registerShutdownHandlers } = await import("../electron/main/bootstrap/shutdown.ts");
+const { registerShutdownHandlers, relaunchApplication } = await import("../electron/main/bootstrap/shutdown.ts");
 const { onConfirmedQuit, resetConfirmedQuitForTests } = await import(
   "../electron/main/bootstrap/confirmed-quit.ts"
 );
@@ -131,4 +132,20 @@ test("main-process services do not tear themselves down from a cancellable befor
   };
   await visit(root);
   assert.deepEqual(offenders.sort(), ["bootstrap/shutdown.ts"]);
+});
+
+test("an explicit relaunch schedules one launch and completes ordered shutdown", async (t) => {
+  resetConfirmedQuitForTests();
+  t.after(() => { app.removeAllListeners(); resetConfirmedQuitForTests(); });
+  const { state } = installQuitHandler([false]);
+  const relaunch = t.mock.method(app, "relaunch");
+  const teardown = t.mock.fn();
+  onConfirmedQuit(teardown);
+
+  assert.equal(relaunchApplication(state), true);
+  assert.equal(relaunchApplication(state), false);
+  await state.shutdownPromise;
+  assert.equal(state.shutdownComplete, true);
+  assert.equal(relaunch.mock.callCount(), 1);
+  assert.equal(teardown.mock.callCount(), 1);
 });

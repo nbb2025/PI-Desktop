@@ -787,23 +787,72 @@
   font-size: var(--text-sm);
 }
 
-.iagent-model-groups summary {
-  cursor: pointer;
+.iagent-inline-sign-in {
+  border-block-start: 1px solid var(--ds-border-subtle);
 }
 
-.iagent-model-groups ul {
-  padding-inline-start: 1.25rem;
-  margin-block: 0.375rem 0;
+.iagent-group-toggle.btn {
+  padding-inline: 0.5rem;
 }
 
-.iagent-byok {
+.iagent-group-toggle svg,
+.iagent-byok-chevron {
+  transition: transform var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.iagent-group-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.iagent-group-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.375rem;
+  padding: 0;
+  margin: 0.5rem 0 0;
+  list-style: none;
+}
+
+.iagent-group-grid[hidden] {
+  display: none;
+}
+
+.iagent-group-grid li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 0.25rem 0.375rem 0.25rem 0.625rem;
+  border-radius: var(--radius-full);
+  background: var(--ds-tile);
+  overflow-wrap: anywhere;
+}
+
+.iagent-group-count {
+  flex: none;
+  min-width: 1.25rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--radius-full);
+  background: var(--ds-tile-hover);
+  color: var(--ds-text-muted);
+  font-size: var(--text-xs-plus);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.iagent-byok.settings-panel {
   overflow: visible;
+  background: transparent;
 }
 
 .iagent-byok-toggle.btn {
   width: 100%;
   justify-content: flex-start;
   padding: 0.75rem 1rem;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--ds-tile);
   text-align: start;
 }
 
@@ -817,10 +866,7 @@
 }
 
 .iagent-byok-body {
-  margin: 0.125rem 0.5rem 0.5rem;
-  padding: 0.75rem;
-  border-radius: var(--radius-md);
-  background: var(--ds-bg-primary);
+  padding-block-start: 0.75rem;
 }
 
 .iagent-byok-body[hidden] {
@@ -888,6 +934,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .iagent-group-toggle svg,
+  .iagent-byok-chevron,
   .iagent-method-option.settings-segment-item,
   .iagent-amount-field {
     transition: none;

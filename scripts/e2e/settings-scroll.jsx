@@ -33,7 +33,7 @@ let updateState = {
   status: "available",
   currentVersion: "0.15.8",
   availableVersion: "0.15.9",
-  releasesUrl: "https://cnb.cool/ai.iagent.dev/iAgent/-/releases/latest",
+  releasesUrl: "https://ai.iagent.dev/#downloads",
 };
 const updateStateListeners = new Set();
 window.piDesktop = {
@@ -61,6 +61,13 @@ window.piDesktop = {
         break;
       case IPC.invoke.providersList: data = { providers: [] }; break;
       case IPC.invoke.sessionList: data = { sessions: [] }; break;
+      case IPC.invoke.projectGroupList:
+        data = { groups: [{
+          id: "archive-fixture", name: "Archive fixture", primaryPath: "/fixture/project",
+          roots: [{ path: "/fixture/project", name: "Project", position: 0 }],
+          lastOpenedAt: 1, pinned: false,
+        }] };
+        break;
       case IPC.invoke.appGetOnboarding: data = {}; break;
       case IPC.invoke.updatesGetState: data = updateState; break;
       case IPC.invoke.configSyncGetState:
@@ -139,6 +146,16 @@ async function checkAdvancedLinks() {
   await select("System & About");
   const advanced = () => document.querySelector(".settings-advanced");
   assert(advanced() && !advanced().open, "System Advanced must start collapsed");
+  const archive = () => document.querySelector('details[data-settings-anchor="settings.projectArchive"]');
+  assert(archive() && !archive().open && archive().querySelector("summary .badge")?.textContent === "1",
+    "The project archive starts collapsed and shows the indexed project count");
+  flushSync(() => useAppStore.getState().openSettings("projects"));
+  await settle();
+  assert(archive().open && archive().classList.contains("settings-anchor-flash")
+    && archive().textContent.includes("Archive fixture"), "The legacy Projects link opens and scrolls to the archive");
+  flushSync(() => archive().querySelector("summary").click());
+  await settle();
+  assert(!archive().open, "The opened archive can be collapsed again");
   await selectSearchResult("Codemode scripts");
   assert(advanced().open, "Searching Codemode must open Advanced");
   assert(document.querySelector('[role="switch"][aria-label="Codemode scripts"]')?.closest(".settings-anchor-flash"),
@@ -179,8 +196,8 @@ async function exerciseUpdatePreference() {
   const updateActionLabels = [...document.querySelectorAll(".about-update-actions button")]
     .map((button) => button.textContent?.trim() ?? "");
   assert(
-    updateActionLabels.some((label) => label.includes("Check for updates")),
-    `Automatic mode keeps the existing update check action: ${updateActionLabels.join(", ")}`,
+    updateActionLabels.some((label) => label.includes("Download update")),
+    `Automatic mode offers the detected in-app update: ${updateActionLabels.join(", ")}`,
   );
 
   async function choosePreference(label, value) {
@@ -212,6 +229,16 @@ async function exerciseUpdatePreference() {
   assert(trigger().textContent?.includes("Manual"), "Manual preference must survive leaving and reopening Info");
   await choosePreference("Automatic", "automatic");
   assert(trigger().textContent?.includes("Automatic"), "Automatic must be selectable again");
+  const savedUpdate = updateState;
+  const publishUpdate = (next) => {
+    updateState = next;
+    flushSync(() => { for (const listener of updateStateListeners) listener(next); });
+  };
+  publishUpdate({ ...savedUpdate, mode: "manual", automaticSupported: false });
+  const manualCard = document.querySelector('[data-settings-anchor="updates.title"]');
+  assert(manualCard?.querySelector(".about-update-actions") && manualCard.querySelector(".settings-row .badge")?.textContent === "Manual"
+    && !trigger(), "Manual-only packages show a static mode in the same card as the update actions");
+  publishUpdate(savedUpdate);
   return { updatePreference: settings.updatePreference, updateMode: updateState.mode };
 }
 

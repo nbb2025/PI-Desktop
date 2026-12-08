@@ -44,7 +44,7 @@ import {
 import { ProjectArchiveIndex, projectRowId } from "../features/projects/ProjectArchiveIndex";
 import { ProjectDetailPanel } from "../features/projects/ProjectDetailPanel";
 
-export function ProjectsPage() {
+export function ProjectsPage({ onProjectCountChange }: { onProjectCountChange?: (count: number) => void } = {}) {
   const { t, i18n } = useTranslation();
   const workspace = useAppStore((s) => s.workspace);
   const openProjectPaths = useAppStore((s) => s.openProjectPaths);
@@ -135,6 +135,10 @@ export function ProjectsPage() {
       }),
     [durableProjects, recents, sessions, workspace, projectMeta],
   );
+
+  useEffect(() => {
+    if (!loadingProjects || items.length > 0) onProjectCountChange?.(items.length);
+  }, [items.length, loadingProjects, onProjectCountChange]);
 
   const filtered = useMemo(
     () => filterArchiveItems(items, sessions, query),

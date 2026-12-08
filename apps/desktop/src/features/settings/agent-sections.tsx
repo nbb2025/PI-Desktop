@@ -4,7 +4,7 @@ import type { AgentInstructionFile, AppSettings, UpdatePreference } from "@pi-de
 import { api } from "../../lib/api";
 import { useAppStore } from "../../stores/app-store";
 import { useUpdateState } from "../../hooks/use-update-state";
-import { Button } from "../../components/ui";
+import { Badge, Button } from "../../components/ui";
 import {
   IconCheck,
   IconDownload,
@@ -121,6 +121,7 @@ export function UpdatesRow({
   const closeReleaseNotes = useCallback(() => setReleaseNotesOpen(false), []);
   const disabled = !update || update.mode === "disabled";
   const busy = update?.status === "checking" || update?.status === "downloading";
+  const manualOnly = update?.automaticSupported === false;
   const preferenceLocked =
     !update ||
     update.mode === "disabled" ||
@@ -257,81 +258,66 @@ export function UpdatesRow({
 
   return (
     <>
-      {/*
-        App-update card: icon + title + description on the left, actions on
-        the right, live status (progress bar, error, readiness) below.
-      */}
-      <section className="settings-card-block">
+      <section className="settings-card-block" data-settings-anchor="updates.title">
         <div className="settings-panel about-update-panel">
-          <div className="about-update-header">
-            <div className="about-update-icon" aria-hidden="true">
-              <IconDownload size={18} />
-            </div>
-            <div className="about-update-copy">
-              <div className="about-update-title">{t("updates.title")}</div>
-              <div className="about-update-desc">{t("updates.cardDesc")}</div>
-            </div>
-            <div className="about-update-actions">
-              <Button
-                variant="secondary"
-                onClick={() => setReleaseNotesOpen(true)}
-              >
-                <IconFileText size={14} />
-                {t("updates.releaseNotes")}
-              </Button>
-              {action}
-            </div>
-          </div>
-          {statusBody}
-          {showNotes ? (
-            <div className="update-settings-notes about-update-notes">
-              <div className="update-settings-notes-label">
-                {t("updates.whatsNew")}
+          <div className="about-update-main">
+            <div className="about-update-header">
+              <IconDownload size={18} className="about-update-icon" aria-hidden />
+              <div className="about-update-copy">
+                <h3 className="about-update-title">{t("updates.title")}</h3>
+                <div className="about-update-desc">{t("updates.cardDesc")}</div>
               </div>
-              <pre className="update-settings-notes-body">{notes}</pre>
+              <div className="about-update-actions">
+                <Button
+                  variant="secondary"
+                  onClick={() => setReleaseNotesOpen(true)}
+                >
+                  <IconFileText size={14} />
+                  {t("updates.releaseNotes")}
+                </Button>
+                {action}
+              </div>
             </div>
-          ) : null}
+            {statusBody}
+            {showNotes ? (
+              <div className="update-settings-notes about-update-notes">
+                <div className="update-settings-notes-label">
+                  {t("updates.whatsNew")}
+                </div>
+                <pre className="update-settings-notes-body">{notes}</pre>
+              </div>
+            ) : null}
+          </div>
+          <SettingsRow
+            title={t("updates.preferenceTitle")}
+            description={manualOnly ? undefined : t("updates.preferenceDesc")}
+            detail={manualOnly ? t("updates.automaticUnsupported") : undefined}
+          >
+            {manualOnly ? (
+              <Badge>{t("updates.manual")}</Badge>
+            ) : (
+              <div className="about-update-preference-control">
+                <SettingsMenuSelect
+                  label={t("updates.preferenceTitle")}
+                  value={selectedPreference}
+                  options={[
+                    { id: "automatic", label: t("updates.automatic"), disabled: update?.automaticSupported !== true },
+                    { id: "manual", label: t("updates.manual") },
+                  ]}
+                  disabled={preferenceLocked}
+                  busy={preferenceSaving}
+                  onChange={(value) => void savePreference(value)}
+                />
+                {update?.automaticSupported && update.defaultPreference === "manual" ? (
+                  <div className="text-right text-xs-plus text-text-muted">
+                    {t("updates.automaticPortableWarning")}
+                  </div>
+                ) : null}
+              </div>
+            )}
+          </SettingsRow>
         </div>
       </section>
-      <SettingsCard>
-        <SettingsRow
-          title={t("updates.preferenceTitle")}
-          description={t("updates.preferenceDesc")}
-        >
-          <div className="flex flex-col items-end gap-1.5">
-            <SettingsMenuSelect
-              label={t("updates.preferenceTitle")}
-              value={selectedPreference}
-              options={[
-                {
-                  id: "automatic",
-                  label: t("updates.automatic"),
-                  disabled:
-                    update?.automaticSupported !== true || preferenceLocked,
-                },
-                {
-                  id: "manual",
-                  label: t("updates.manual"),
-                  disabled: preferenceLocked,
-                },
-              ]}
-              disabled={preferenceLocked}
-              busy={preferenceSaving}
-              onChange={(value) => void savePreference(value)}
-            />
-            {update?.automaticSupported === false ? (
-              <div className="text-right text-xs-plus text-text-muted">
-                {t("updates.automaticUnsupported")}
-              </div>
-            ) : null}
-            {update?.automaticSupported && update.defaultPreference === "manual" ? (
-              <div className="text-right text-xs-plus text-text-muted">
-                {t("updates.automaticPortableWarning")}
-              </div>
-            ) : null}
-          </div>
-        </SettingsRow>
-      </SettingsCard>
       {releaseNotesOpen ? (
           <Suspense
             fallback={

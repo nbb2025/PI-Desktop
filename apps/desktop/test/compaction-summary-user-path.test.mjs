@@ -13,10 +13,10 @@ import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot
 async function exercise(win) {
   const wc = win.webContents;
   const probe = expr => wc.executeJavaScript(`window.compactionProbe.${expr}`);
-  const key = keyCode => {
-    wc.sendInputEvent({ type: "keyDown", keyCode });
-    if (keyCode === "Enter" || keyCode === "Space") wc.sendInputEvent({ type: "char", keyCode: keyCode === "Enter" ? "\r" : " " });
-    wc.sendInputEvent({ type: "keyUp", keyCode });
+  const key = async (name, code, windowsVirtualKeyCode, text) => {
+    const event = { key: name, code, windowsVirtualKeyCode };
+    await wc.debugger.sendCommand("Input.dispatchKeyEvent", { ...event, type: "keyDown", text });
+    await wc.debugger.sendCommand("Input.dispatchKeyEvent", { ...event, type: "keyUp" });
   };
   const click = point => {
     for (const type of ["mouseDown", "mouseUp"]) wc.sendInputEvent({ type, ...point, button: "left", clickCount: 1 });
@@ -35,12 +35,12 @@ async function exercise(win) {
   click(await probe("point(5)")); await probe("pinnedOpen()");
   wheel(await probe("point(5, true)"), -140); await probe("innerScrolled()");
   const top = await probe("detachViaOutline()");
-  await probe("enterTabOrder()"); key("Tab"); await probe("focus(4)");
-  key("Enter"); await probe(`detachedToggle(true, ${top})`);
-  key("Tab"); await probe("focus(4, true)");
-  key("Escape"); await probe(`detachedToggle(false, ${top})`); await probe("focus(4)");
-  key("Space"); await probe(`detachedToggle(true, ${top})`);
-  key("Space"); await probe(`detachedToggle(false, ${top})`);
+  await probe("enterTabOrder()"); await key("Tab", "Tab", 9); await probe("focus(4)");
+  await key("Enter", "Enter", 13, "\r"); await probe(`detachedToggle(true, ${top})`);
+  await key("Tab", "Tab", 9); await probe("focus(4, true)");
+  await key("Escape", "Escape", 27); await probe(`detachedToggle(false, ${top})`); await probe("focus(4)");
+  await key(" ", "Space", 32, " "); await probe(`detachedToggle(true, ${top})`);
+  await key(" ", "Space", 32, " "); await probe(`detachedToggle(false, ${top})`);
   await probe("lifecycle()");
   win.setContentSize(450, 900);
   await probe("narrowLayout()");

@@ -1315,7 +1315,8 @@ Use synthetic Darwin x64/arm64 uname responses through production SSH bootstrap,
 - The universal Windows release on both architectures discovers the same
   checksum-verified installer from the `ai.iagent.dev/iAgent` CNB release page
   and can download and schedule it for installation. macOS prefers the matching
-  native DMG, recognizes older Universal DMGs and links to the release page.
+  native DMG and recognizes older Universal DMGs. Manual update opens
+  `https://ai.iagent.dev/#downloads`.
   Also verify an x64 process running under Rosetta selects arm64. Install the
   matching iAgent package over a v0.25.0 installation and verify that sessions,
   settings, and Safe Storage credentials still load.

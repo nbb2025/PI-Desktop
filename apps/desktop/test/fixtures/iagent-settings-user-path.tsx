@@ -7,12 +7,26 @@ import { catalogs, flattenCatalog } from "@pi-desktop/i18n";
 import { IPC } from "@pi-desktop/shared";
 import { SidebarFooter } from "../../src/components/SidebarNavigation";
 import { SettingsPage } from "../../src/features/settings/SettingsPage";
+import { AppOverlayHost } from "../../src/features/startup/AppOverlayHost";
 import { useAppStore } from "../../src/stores/app-store";
 
 const owner = { id: 41, email: "desktop@example.test" };
+const imageModels = [
+  { groupId: 2, group: "Fixture images", model: "fixture-image" },
+  { groupId: 2, group: "Fixture images", model: "fixture-image-alt" },
+];
+const managedProvider = {
+  id: "iagent:fixture", name: "Fixture models", managedBy: "iagent",
+  enabled: true, hasSecret: true, models: [{ id: "fixture-chat" }],
+};
 const connected = {
   account: owner, username: "Desktop Fixture", balance: 12.5, frozenBalance: 1.25, sync: "ready",
-  totpEnabled: false, groups: [{ id: "fixture", name: "Fixture models", models: 4 }],
+  totpEnabled: false,
+  groups: [
+    { id: "fixture", name: "Fixture models", models: 4 },
+    { id: "fixture-pro", name: "ChatGPT-Pro", models: 9 },
+  ],
+  image: imageModels[0], imageModels,
 };
 const signedOut = { sync: "idle", groups: [] };
 let status = signedOut;
@@ -63,12 +77,24 @@ window.piDesktop = {
         if (input.code === "999999") return failure("TOTP_CHALLENGE_EXPIRED");
         if (input.code !== "123456") return failure("TOTP_INVALID_CODE");
         publish(connected);
+        await useAppStore.getState().refreshProviders();
         return ok(status);
+      case IPC.invoke.iagentSetImageModel:
+        assert(input.accountId === owner.id, "Image selection belongs to the signed-in account");
+        return ok(input.choice ? { accountId: input.accountId, ...input.choice } : null);
       case IPC.invoke.iagentLogout:
         publish(signedOut);
         return ok(status);
       case IPC.invoke.iagentRefresh:
         return ok(status);
+      case IPC.invoke.providersList:
+        return ok({ providers: status.account ? [managedProvider] : [] });
+      case IPC.invoke.sessionList:
+        return ok({ sessions: [] });
+      case IPC.invoke.settingsGet:
+        return ok(useAppStore.getState().settings);
+      case IPC.invoke.appGetOnboarding:
+        return ok({ steps: [], showChecklist: false });
       case IPC.invoke.iagentProfile:
         return ok({ ...owner, balance: status.balance, username: status.username });
       case IPC.invoke.iagentRemoteStatus:
@@ -168,9 +194,9 @@ useAppStore.setState({
   settingsOpen: false,
 });
 document.documentElement.dataset.theme = "light";
-function Fixture() {
+function Fixture({ startup = false }) {
   const settingsOpen = useAppStore((state) => state.settingsOpen);
-  return <><SidebarFooter />{settingsOpen ? <SettingsPage /> : null}</>;
+  return <><SidebarFooter />{startup ? <AppOverlayHost active /> : settingsOpen ? <SettingsPage /> : null}</>;
 }
 const root = createRoot(document.getElementById("root"));
 flushSync(() => root.render(<Fixture />));
@@ -246,10 +272,10 @@ window.runIagentFixture = async () => {
   await waitFor(() => heading("iAgent Account"), "Sidebar opened account settings");
   assert(subscriptions.size === 1, "Mounted account and sidebar share an event subscription");
 
-  const signIn = () => {
+  const signIn = (scope = content()) => {
     enter(".iagent-sign-in input[type=email]", owner.email);
     enter(".iagent-sign-in input[type=password]", "fixture-password");
-    click("Sign in to iAgent", content());
+    click("Sign in to iAgent", scope);
   };
   signIn();
   await waitFor(() => button("Verify"), "Sign-in reached the authenticator step");
@@ -387,9 +413,46 @@ window.runIagentFixture = async () => {
   click("Cancel order", content());
   await waitFor(() => text(".iagent-table", "Canceled"), "Order history reloads after cancellation");
 
+  click("iAgent Account", nav());
+  assert(text(".settings-card-heading", "Remote access") && !text(".settings-row-title", "iAgent image model"),
+    "Account settings only owns remote access");
   click("Models & Agents", nav());
   await waitFor(() => byok()?.getAttribute("aria-expanded") === "false", "Connected users see BYOK collapsed");
-  assert(text(".iagent-model-summary", "1 groups · 4 models"), "Models leads with the iAgent catalog");
+  assert(text(".iagent-model-summary", "2 groups · 13 models"), "Models leads with the iAgent catalog");
+  const groupToggle = button("View groups");
+  const groupGrid = document.getElementById(groupToggle.getAttribute("aria-controls"));
+  assert(groupGrid.hidden && groupToggle.getAttribute("aria-expanded") === "false", "Group chips start hidden");
+  click("View groups");
+  assert(!groupGrid.hidden && groupGrid.children.length === 2 && text(".iagent-group-count", "9"),
+    "The group toggle opens named chips with model counts");
+  click("View groups");
+  assert(groupGrid.hidden, "Group chips can be collapsed again");
+
+  const images = () => document.querySelector('[data-settings-anchor="settings.imageModel"]');
+  assert(images()?.textContent.includes("Fixture images · fixture-image") && !images()?.querySelector(".model-image-row"),
+    "Managed models appear in the image settings without an empty BYOK row");
+  const openImagePicker = () => flushSync(() => images().querySelector(".settings-menu-select-trigger").click());
+  openImagePicker();
+  await waitFor(() => button("fixture-image-alt"), "Image model choices open from Models");
+  click("fixture-image-alt");
+  await waitFor(() => images().textContent.includes("Fixture images · fixture-image-alt")
+    && useAppStore.getState().settings.iagentImageGeneration?.model === "fixture-image-alt",
+  "Selecting the iAgent image model updates the displayed and stored binding");
+
+  const customImage = { providerId: "custom-image", modelId: "fixture-custom" };
+  flushSync(() => useAppStore.setState((state) => ({
+    providers: [...state.providers, {
+      id: "custom-image", name: "Custom fixture", enabled: true, hasSecret: true, baseUrl: "https://example.test", models: [{ id: "fixture-custom" }],
+    }],
+    settings: { ...state.settings, imageGeneration: customImage, imageGenerationModels: [customImage] },
+  })));
+  assert(images().querySelector(".model-image-row")?.textContent.includes("Custom fixture")
+    && images().textContent.includes("A custom image model takes precedence"),
+  "The two image sources share one card when a custom model is configured");
+  flushSync(() => useAppStore.setState((state) => ({
+    providers: state.providers.filter(({ id }) => id !== "custom-image"),
+    settings: { ...state.settings, imageGeneration: null, imageGenerationModels: [] },
+  })));
   flushSync(() => {
     useAppStore.getState().setSettingsAnchor("settings.providers");
     useAppStore.getState().openSettings("agent");
@@ -398,6 +461,12 @@ window.runIagentFixture = async () => {
     "Provider search opens BYOK and keeps it expanded after consuming the anchor");
   flushSync(() => byok().click());
   assert(byok().getAttribute("aria-expanded") === "false", "Connected users can collapse BYOK again");
+  for (const anchor of ["settings.refreshModelCatalog", "settings.jevTitle"]) {
+    flushSync(() => useAppStore.getState().setSettingsAnchor(anchor));
+    await waitFor(() => !useAppStore.getState().settingsAnchor && byok().getAttribute("aria-expanded") === "true",
+      "Advanced model link must reveal BYOK: " + anchor);
+    flushSync(() => byok().click());
+  }
   flushSync(() => byok().click());
   assert(byok().getAttribute("aria-expanded") === "true" && button("Add provider", content()), "Expanded BYOK exposes provider setup");
   click("iAgent Account", nav());
@@ -408,11 +477,44 @@ window.runIagentFixture = async () => {
   click("Sign in to iAgent", content());
   assert(heading("iAgent Account"), "Billing sign-in action opens Account");
   click("Models & Agents", nav());
-  await waitFor(() => byok()?.getAttribute("aria-expanded") === "true", "Signed-out users see BYOK expanded");
+  await waitFor(() => byok()?.getAttribute("aria-expanded") === "false", "Signed-out users see BYOK collapsed");
+  flushSync(() => useAppStore.getState().setSettingsAnchor("settings.imageModel"));
+  assert(images().classList.contains("settings-anchor-flash") && images().querySelector(".model-image-row"),
+    "GenerateImages errors still land at image settings with no model configured");
+  const modelSummary = () => document.querySelector(".iagent-model-summary");
+  click("Sign in to iAgent", modelSummary());
+  assert(modelSummary().querySelector("form") && heading("Models & Agents"), "Model settings opens sign-in inline");
+  flushSync(() => modelSummary().querySelector("button[aria-expanded]").click());
+  assert(!modelSummary().querySelector("form"), "The inline sign-in can be dismissed");
+  flushSync(() => byok().click());
   click("Add provider", content());
   await waitFor(() => document.querySelector('[role="dialog"]'), "Add service dialog opened");
   flushSync(() => publish(connected));
   assert(byok().getAttribute("aria-expanded") === "true", "An in-progress provider setup keeps BYOK expanded");
+
+  flushSync(() => {
+    publish(signedOut);
+    useAppStore.getState().closeSettings();
+    useAppStore.setState({ providers: [] });
+    root.render(<Fixture startup />);
+  });
+  const guide = () => document.querySelector(".startup-guide-dialog");
+  await waitFor(() => guide()?.dataset.step === "model" && button("Sign in to iAgent", guide()),
+    "The first-run model step offers iAgent sign-in");
+  assert(byok().getAttribute("aria-expanded") === "false", "BYOK starts collapsed in first-run onboarding");
+  click("Sign in to iAgent", guide());
+  const inline = () => guide()?.querySelector(".iagent-inline-sign-in");
+  assert(inline()?.querySelector("form") && !inline().hidden && !useAppStore.getState().settingsOpen,
+    "The first click opens credentials inside the guide, without opening Settings");
+  signIn(inline());
+  await waitFor(() => button("Verify", inline()), "Two factor stays inside the guide");
+  enter(".startup-guide-dialog input[autocomplete=one-time-code]", "123456");
+  click("Verify", inline());
+  await waitFor(() => guide()?.querySelector(".startup-guide-status.badge-success")?.textContent.includes("Model ready"),
+    "Signing in makes the managed model available and turns the guide badge green");
+  assert(byok().getAttribute("aria-expanded") === "false", "BYOK stays closed after onboarding sign-in");
+  click("Manage account", guide());
+  await waitFor(() => !guide() && heading("iAgent Account"), "Account management exits the guide and opens Account");
 
   flushSync(() => root.unmount());
   assert(subscriptions.size === 0, "Unmount removes the shared iAgent subscription");

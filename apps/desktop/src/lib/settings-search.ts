@@ -98,6 +98,8 @@ export const BYOK_SETTINGS_KEYWORDS = [
   "settings.importSourceCodex",
   "settings.importSourcePi",
   "settings.importSourceCcSwitch",
+  "settings.refreshModelCatalog",
+  "settings.jevTitle",
 ];
 
 export const SETTINGS_NAV = ([
@@ -113,7 +115,6 @@ export const SETTINGS_NAV = ([
         "settings.iagent.security.title",
         "settings.iagent.accountControls",
         "settings.iagent.remote.title",
-        "settings.iagent.image",
         "settings.iagent.security.authenticator",
         "settings.iagent.security.authenticatorCode",
         "settings.iagent.remote.approvals",
@@ -144,12 +145,13 @@ export const SETTINGS_NAV = ([
     sections: [
       section("settings.configuration", [
         "settings.nav.models",
-        "settings.iagent.title",
-        "settings.imageModel",
         ...BYOK_SETTINGS_KEYWORDS,
         "settings.defaultModel",
-        "settings.refreshModelCatalog",
-        "settings.jevTitle",
+      ], { subtab: "models" }),
+      section("settings.iagent.title", ["settings.iagent.groups"], { subtab: "models" }),
+      section("settings.imageModel", [
+        "settings.iagent.image",
+        "settings.iagent.imageCustom",
       ], { subtab: "models" }),
       section("settings.agentBehavior", [
         "settings.nav.behavior",
@@ -483,7 +485,8 @@ export function resolveSettingsLocation(requested: string, options: SettingsNavi
   const legacy = retiredSettingsLocation(requested);
   const preferredTab = normalizeSettingsTab(requested);
   const preferredSubtab = options.subtab ?? legacy?.subtab;
-  const anchor = options.anchor === undefined ? legacy?.anchor ?? null : options.anchor;
+  const requestedAnchor = options.anchor === undefined ? legacy?.anchor ?? null : options.anchor;
+  const anchor = requestedAnchor === "settings.iagent" ? "settings.iagent.title" : requestedAnchor;
   const section = anchor ? findSettingsSection(anchor, preferredTab, preferredSubtab) : undefined;
   const tab = section?.tab ?? preferredTab;
   const subtabs = settingsSubtabs(tab);

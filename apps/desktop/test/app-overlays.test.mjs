@@ -157,7 +157,7 @@ test("the startup guide embeds the shared Settings destination", async () => {
     read("../src/features/startup/StartupGuideDialog.tsx"),
     read("../src/features/settings/SettingsPage.tsx"),
   ]);
-  assert.match(guide, /<SettingsDestinationContent tab="agent" \/>/);
+  assert.match(guide, /<SettingsDestinationContent tab="agent" onManageIagentAccount=\{\(\) => onExit\("openAccount"\)\} \/>/);
   assert.match(settingsPage, /<SettingsDestinationContent\s+tab=\{tab\}\s+subtab=\{subtab\}/);
 });
 

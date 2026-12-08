@@ -29,6 +29,8 @@ let reads = [];
 let requests = [];
 let requestCount = 0;
 let readCount = 0;
+let relaunchCount = 0;
+let failRead = false;
 let pluginReads = 0;
 const disabledPlugins = [];
 const settingsWrites = [];
@@ -52,12 +54,17 @@ window.piDesktop = {
   async invoke(channel, id) {
     if (channel === IPC.invoke.computerCapabilities) {
       readCount += 1;
+      if (failRead) return { ok: false, error: { code: "HOST_UNAVAILABLE", message: "Fixture host stopped" } };
       if (holdRead) return new Promise((resolve) => reads.push(resolve));
       return { ok: true, data: { ...capabilities } };
     }
     if (channel === IPC.invoke.computerRequestPermission) {
       requestCount += 1;
       return new Promise((resolve) => requests.push(resolve));
+    }
+    if (channel === IPC.invoke.appRelaunch) {
+      relaunchCount += 1;
+      return { ok: true, data: { ok: false } };
     }
     if (channel === IPC.invoke.pluginList) {
       pluginReads += 1;
@@ -99,12 +106,20 @@ async function until(predicate, message) {
 }
 const button = () => document.querySelector(".computer-use-permission-button");
 const message = () => document.querySelector(".computer-use-status-error");
+const action = (label) => [...document.querySelectorAll("button")].find((item) => item.textContent === label);
+const badge = (label) => [...document.querySelectorAll(".computer-use-platform-status .badge")]
+  .some((item) => item.textContent === label);
+const recovery = () => document.querySelector(".computer-use-permission-recovery");
 function reply(data = capabilities) { requests.shift()({ ok: true, data: { ...data } }); }
 
 window.computerPermissionProbe = async () => {
   render();
   await until(() => button()?.textContent === "Grant Accessibility access", "permission action missing");
   check(requestCount === 0, "opening Settings requested OS permission");
+  check(badge("macOS") && badge("Not authorized") && !document.body.textContent.includes("macos-ax"),
+    "macOS uses a friendly platform label and a clear permission badge");
+  check(recovery()?.textContent.includes("/Applications/iAgent.app") && recovery().textContent.includes("PI-Desktop"),
+    "Missing permission explains how to replace an old Accessibility entry");
   await until(() => document.querySelector(".computer-use-plugin-conflict"), "enabled conflict is not shown");
   const conflict = document.querySelector(".computer-use-plugin-conflict");
   check(conflict.textContent.includes("CUA Driver") && conflict.textContent.includes("requires Windows"), "conflict should explain platform support");
@@ -128,13 +143,25 @@ window.computerPermissionProbe = async () => {
   capabilities.applicationAccessibility = "granted";
   const beforePoll = readCount;
   [...permissionTimers.values()][0]();
-  await until(() => document.body.textContent.includes("Accessibility granted"), "app grant did not update without a focus event");
-  check(readCount > beforePoll && !button(), "authorized app remained actionable");
-  check(message()?.textContent.includes("backend"), "backend denial was hidden behind the app grant");
+  await until(() => !button() && badge("Not authorized"), "app grant did not update without a focus event");
+  check(readCount > beforePoll, "poll did not re-read both trust values");
+  check(recovery()?.textContent.includes("computer control service"), "backend denial was hidden behind the app grant");
   await until(() => permissionTimers.size === 0, "granted app kept polling");
+  flushSync(() => action("Restart iAgent to apply access").click());
+  await until(() => message()?.textContent.includes("Could not restart iAgent"), "relaunch failure is not visible");
+  check(relaunchCount === 1 && !action("Restart iAgent to apply access").disabled, "Restart is sent once and can be retried");
+
   capabilities.accessibility = "granted";
-  window.dispatchEvent(new Event("focus"));
-  await until(() => !message(), "backend recovery did not clear the diagnostic");
+  flushSync(() => action("Check again").click());
+  await until(() => badge("Authorized") && !recovery(), "manual refresh did not clear the recovery status");
+  check(requestCount === 1, "manual refresh did not prompt again");
+  failRead = true;
+  flushSync(() => action("Check again").click());
+  await until(() => message()?.textContent.includes("Could not check permissions"), "refresh failure was not reported");
+  check(!badge("Authorized"), "a failed refresh leaves a stale authorization badge");
+  failRead = false;
+  flushSync(() => action("Check again").click());
+  await until(() => badge("Authorized") && !message(), "retrying the check did not restore live status");
   delete capabilities.applicationAccessibility;
 
   capabilities.accessibility = "denied";
@@ -146,7 +173,7 @@ window.computerPermissionProbe = async () => {
   check(!button().disabled, "failed request cannot be retried");
   flushSync(() => button().click());
   reply({ ...capabilities, accessibility: "granted" });
-  await until(() => document.body.textContent.includes("Accessibility granted"), "retry did not update status");
+  await until(() => badge("Authorized"), "retry did not update status");
 
   // A capabilities read started before a request must not overwrite its result.
   capabilities = { ...initial };
@@ -157,7 +184,7 @@ window.computerPermissionProbe = async () => {
   await until(() => reads.length === 1, "controlled read did not start");
   flushSync(() => button().click());
   reply({ ...initial, accessibility: "granted" });
-  await until(() => document.body.textContent.includes("Accessibility granted"), "grant result missing");
+  await until(() => badge("Authorized"), "grant result missing");
   reads.shift()({ ok: true, data: { ...initial } });
   await settle();
   check(!button(), "stale read overwrote granted permission");
@@ -171,7 +198,7 @@ window.computerPermissionProbe = async () => {
   capabilities.accessibility = "granted";
   window.dispatchEvent(new Event("focus"));
   reply(initial);
-  await until(() => document.body.textContent.includes("Accessibility granted"), "focus during request lost the final grant");
+  await until(() => badge("Authorized"), "focus during request lost the final grant");
   check(settingsWrites.length === 0, "Requesting permission must not change the Computer Use switch");
 
   capabilities = { ...initial };
@@ -185,9 +212,14 @@ window.computerPermissionProbe = async () => {
   reply({ ...initial, accessibility: "granted" });
   await until(() => !button(), "automatic permission result did not update the button");
 
+  capabilities = { ...initial, platform: "win32", backend: "windows-uia", accessibility: "granted" };
+  window.dispatchEvent(new Event("focus"));
+  await until(() => badge("Windows") && badge("Authorized"), "Windows platform label missing");
+  check(!document.body.textContent.includes("windows-uia") && !recovery(), "Windows cannot show the raw backend or macOS instructions");
+
   capabilities = { ...initial, platform: "linux", backend: "unsupported", accessibility: "unsupported" };
   window.dispatchEvent(new Event("focus"));
-  await until(() => document.body.textContent.includes("Accessibility unsupported"), "unsupported status missing");
+  await until(() => document.body.textContent.includes("No backend on this platform"), "unsupported status missing");
   check(!button(), "unsupported platform offers an OS request");
 
   // Unmount removes refresh listeners and discards pending request results.

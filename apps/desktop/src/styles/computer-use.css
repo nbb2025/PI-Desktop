@@ -44,10 +44,35 @@
   gap: 8px;
 }
 
+.computer-use-permission-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-block-start: 1px solid var(--ds-border-subtle);
+}
+
+.computer-use-permission-copy {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 4px;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  overflow-wrap: anywhere;
+}
+
+.computer-use-permission-copy p {
+  margin: 0;
+}
+
+.computer-use-permission-recovery > .btn,
 .computer-use-permission-button {
   border-radius: var(--radius-full);
 }
 
+.computer-use-permission-recovery > .btn,
 .computer-use-permission-button,
 .computer-use-plugin-conflict > .btn {
   max-width: 100%;

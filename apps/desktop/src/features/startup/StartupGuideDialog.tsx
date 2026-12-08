@@ -16,7 +16,7 @@ import { useAppStore } from "../../stores/app-store";
 import { SettingsDestinationContent } from "../settings/SettingsDestinationContent";
 import type { StartupGuidePlan, StartupGuideStep } from "./app-overlay-model";
 
-export type StartupGuideExit = "finished" | "skipped" | "openShortcuts";
+export type StartupGuideExit = "finished" | "skipped" | "openShortcuts" | "openAccount";
 
 /**
  * Startup guide. Users without a usable model may configure one with the
@@ -81,7 +81,7 @@ export function StartupGuideDialog({
           <div className="startup-guide-body">
             {step === "model" ? (
               <div className="startup-guide-settings settings-content-inner">
-                <SettingsDestinationContent tab="agent" />
+                <SettingsDestinationContent tab="agent" onManageIagentAccount={() => onExit("openAccount")} />
               </div>
             ) : (
               <LauncherShortcutStep onOpenShortcuts={() => onExit("openShortcuts")} />

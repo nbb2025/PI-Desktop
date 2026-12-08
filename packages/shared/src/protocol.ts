@@ -86,6 +86,7 @@ export const IPC = {
      * startup must always be able to exit the app (issue #831).
      */
     appQuit: "pi-desktop/app/quit",
+    appRelaunch: "pi-desktop/app/relaunch",
     /** Installed system font families, resolved by Electron main. */
     systemFontsList: "pi-desktop/app/systemFonts",
     updatesGetState: "pi-desktop/updates/getState",

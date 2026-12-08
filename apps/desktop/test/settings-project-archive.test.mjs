@@ -38,7 +38,11 @@ test("System owns the project archive and retains the legacy Projects link", () 
   assert.deepEqual(resolveSettingsLocation("projects"), {
     tab: "system", subtab: null, anchor: "settings.projectArchive",
   });
-  assert.match(settingsPageSource, /data-settings-anchor="settings.projectArchive"[\s\S]*<ProjectsPage \/>/);
+  assert.match(settingsPageSource, /<SettingsDisclosure\s+title=\{t\("settings.projectArchive"\)\}[\s\S]*?<ProjectsPage onProjectCountChange=\{setProjectCount\} \/>/);
+  const disclosure = settingsPageSource.match(/<SettingsDisclosure\s+title=\{t\("settings.projectArchive"\)\}[\s\S]*?>/)?.[0] ?? "";
+  assert.match(disclosure, /data-settings-anchor="settings.projectArchive"/);
+  assert.doesNotMatch(disclosure, /\bopen=/, "Project archive starts collapsed");
+  assert.match(projectsPageSource, /onProjectCountChange\?\.\(items.length\)/);
 });
 
 test("project archive includes archived projects without a visibility toggle", () => {

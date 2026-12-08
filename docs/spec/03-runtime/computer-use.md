@@ -317,20 +317,21 @@ never a no-op reported as success.
   through its trust query, so both report `not-requested` until granted.
 - Requests show busy/disabled feedback and cannot run twice concurrently.
   Failures, including failure to open System Settings, are visible with an error
-  code and may be retried. Returning focus or making the page visible rechecks
-  capabilities without prompting. Stale reads cannot overwrite a request result;
-  unmount removes listeners and discards pending results. Granted and unsupported
-  permission states remain labels, not request buttons. The request IPC rejects
-  non-main-window senders, and no `host.proxy` allowlist entry is added.
-- Desktop capabilities add optional `applicationAccessibility`, queried afresh in
-  main. `accessibility` retains its existing meaning: the backend's OS trust.
-  Settings uses the app state when present, falling back to the backend field for
-  older hosts. If the app is granted but the backend is not, show the granted
-  badge with an explicit backend-permission diagnostic. The main-process reading
-  is display-only: it is never sent to host-core as authority and cannot bypass
-  its inspection, grant, or input checks. Adhoc builds can have distinct app and
-  executable-path identities in TCC; a checked app entry is not evidence that
-  the backend can act.
+  code and may be retried. Check again, returning focus, and making the page
+  visible each read current capabilities without prompting. A failed check clears
+  the last reading. Stale reads cannot overwrite a request result, and unmount
+  removes listeners and discards pending results. The request IPC rejects
+  non-main-window senders. It has no `host.proxy` allowlist entry.
+- Desktop capabilities report optional `applicationAccessibility` for the
+  app's current TCC trust. `accessibility` reports the backend's current OS
+  trust. Settings shows a platform name and marks access authorized when both
+  reported grants are present. An app grant without a backend grant keeps the
+  unauthorized badge and explains which service is waiting. Host-core remains
+  the authority for its inspection, grant and input checks.
+- If either macOS grant is missing, Settings explains how to remove a stale
+  iAgent or PI-Desktop entry from Accessibility, re-add `/Applications/iAgent.app`
+  and restart. The restart action uses the main-window-only `pi-desktop/app/relaunch`
+  channel and the usual ordered application shutdown.
 - After a request remains ungranted, poll capabilities once per second for up
   to 60 ticks while the page is visible. Never prompt from a poll. Stop the
   timer on app authorization or unmount. Focus/visibility rechecks remain active

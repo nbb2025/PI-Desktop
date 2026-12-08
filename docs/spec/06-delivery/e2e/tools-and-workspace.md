@@ -2608,10 +2608,9 @@ permission-request UI below has isolated fixture automation.
 
 ## E2E-COMPUTER-USE-request-accessibility-from-settings
 
-- **Layout regression**: Open Settings → Behavior. Computer use is the final card,
-  after Permissions and Defaults, without card/row explanations or a static
-  scope note. Its switch, platform/permission status, enabled model/capture
-  controls, missing-model hint, and permission error/retry path remain present.
+- Open Settings → Computer Use & Tools → Computer use. Verify the switch,
+  friendly platform name, permission badge, enabled model and capture controls,
+  missing-model hint, and permission error and recovery actions.
   `apps/desktop/test/computer-use-settings-surface.test.mjs` covers order and
   compact rendering with the feature both disabled and enabled.
 
@@ -2622,19 +2621,17 @@ permission-request UI below has isolated fixture automation.
   externally and return focus. Exercise denied permission, a failed request and
   retry, a stale capabilities read, focus during a pending request, unsupported
   platform, and unmount during a request.
-- **Expected**: Opening Settings or toggling the feature never requests OS
-  permission. Explicit click alone requests the app's own TCC trust in main;
-  while pending, the button is busy/disabled and duplicate clicks are ignored.
-  Missing app trust opens only the fixed macOS Accessibility pane and explains
-  that the user must enable it. Errors are visible and retryable. Focus and
-  visibility refreshes never prompt. Controlled one-second polling after a
-  request detects authorization without a focus event, stops on authorization
-  or unmount, and expires after 60 ticks. Stale reads cannot replace newer state.
-  An app-level grant updates the badge even when the Rust child still reports
-  denied: show a backend-permission diagnostic instead of another request.
-  Backend recovery clears the diagnostic without granting any authority from UI.
-  Granted/unsupported states are labels. Non-main senders are rejected before OS
-  calls; opening failure propagates; no grant, capture, or input is dispatched.
+- Opening Settings reads current trust. Enabling Computer use or selecting
+  Grant Accessibility access can request the app's own TCC trust. Duplicate
+  requests are ignored and missing app trust opens the fixed Accessibility
+  pane. Check again, focus and visibility refresh without a prompt. Polling
+  after a request detects an app grant without a focus event and stops on
+  authorization, unmount or after 60 ticks. Stale reads cannot replace a new
+  result. When only the app is trusted, the unauthorized badge stays visible
+  with a service status and re-add guidance. A successful recheck clears the
+  recovery panel once both grants exist. The restart action runs normal
+  shutdown and schedules one relaunch. Untrusted request senders are rejected
+  before OS calls.
 - **Automation**: `node --test apps/desktop/test/computer-use-permission-user-path.test.mjs
   apps/desktop/test/computer-use-permission-ipc.test.mjs`; shared capability
   selection tests and host-core unsupported-backend tests cover platform gating.

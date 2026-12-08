@@ -59,6 +59,18 @@ export type ShutdownDependencies = {
   stopIagentRemote?: () => Promise<void> | undefined;
 };
 
+/** An explicit restart uses the normal ordered shutdown after scheduling a single relaunch. */
+export function relaunchApplication(
+  state: Pick<ShutdownState, "quitting" | "quitConfirmed">,
+  options?: Parameters<typeof app.relaunch>[0],
+): boolean {
+  if (state.quitting || state.quitConfirmed) return false;
+  app.relaunch(options);
+  state.quitConfirmed = true;
+  app.quit();
+  return true;
+}
+
 /** Register the last-window and before-quit resource lifecycle handlers. */
 export function registerShutdownHandlers({
   hasSingleInstanceLock,

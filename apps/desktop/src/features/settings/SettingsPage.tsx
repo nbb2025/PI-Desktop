@@ -216,7 +216,7 @@ export function SettingsPage() {
               </Button>
             )}
             <header className="settings-page-header">
-              <span className="settings-page-icon" aria-hidden><PageIcon size={18} /></span>
+              <PageIcon size={20} className="settings-page-icon" aria-hidden />
               <h1 className="settings-section-title">{activeExtension?.label ?? t(activeNav?.labelKey ?? "settings.title")}</h1>
             </header>
             {activeExtension ? (

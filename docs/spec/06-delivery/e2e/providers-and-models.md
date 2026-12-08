@@ -2658,8 +2658,15 @@ Image-model marking explains chat/default-menu exclusion and distinguishes gener
 - Open Usage & Billing from the sidebar balance, switch the trend to hourly
   data, inspect the chart by keyboard, and page through usage and orders.
   Verify that unsafe payment links never open in the browser.
-- Verify Models starts with advanced providers collapsed while signed in,
-  expanded while signed out, and expanded while provider setup is open.
+- Verify Models starts with advanced providers collapsed for both account
+  states. Confirm a provider search anchor and an open provider editor keep
+  advanced providers visible. Reveal catalog group chips and verify their counts.
+- Select an iAgent image model in Models and check its saved selection. Verify
+  Account shows Remote access and Models presents custom image choices alongside
+  iAgent choices when configured. Exercise the image anchor with an empty list.
+- Start the guide on a fresh profile without a model. Sign in with the inline
+  form and complete two-factor authentication. The guide stays open and the
+  model badge becomes ready. Choose Manage account and confirm Account opens.
 - Automated with `apps/desktop/test/iagent-settings-user-path.test.mjs` in an
   isolated Electron window with mocked account IPC, no network or live payment.
   Covers A, B and Security in the M6+ desktop increment.

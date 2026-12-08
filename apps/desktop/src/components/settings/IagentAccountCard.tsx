@@ -1,17 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { IagentImageOption, IagentRemoteAction, IagentRemoteStatus, IagentStatus } from "@pi-desktop/shared";
+import type { IagentRemoteAction, IagentRemoteStatus } from "@pi-desktop/shared";
 import { connectedIagentAccount } from "../../features/iagent/iagent-format";
+import { IagentSignInForm } from "../../features/iagent/IagentSignInForm";
 import { useIagentStatus } from "../../features/iagent/useIagentStatus";
 import { SettingsCard, SettingsRow } from "../../features/settings/primitives";
 import { api } from "../../lib/api";
 import { useAppStore } from "../../stores/app-store";
 import { Badge, Button, Panel, SettingsToggle } from "../ui";
-import { IagentImageModelRow } from "./IagentImageModelRow";
+import { IconChevronDown } from "../icons";
 
-export function IagentAccountCard() {
-  const { t } = useTranslation();
-  const { status, loading } = useIagentStatus();
+export function IagentAccountCard({ onManageAccount }: { onManageAccount?: () => void }) {
+  const { t, i18n } = useTranslation();
+  const { status, loading, setStatus } = useIagentStatus();
   const openSettings = useAppStore((state) => state.openSettings);
   const owner = connectedIagentAccount(status);
   const groups = owner ? status?.groups ?? [] : [];
@@ -19,58 +20,63 @@ export function IagentAccountCard() {
   const detail = owner
     ? t("settings.iagent.catalogCount", { groups: groups.length, models: total })
     : t(loading ? "common.loading" : status?.sync === "expired" ? "settings.iagent.expired" : "settings.iagent.caption");
+  const signInId = useId();
+  const groupsId = useId();
+  const [signInOpen, setSignInOpen] = useState(false);
+  const [groupsOpen, setGroupsOpen] = useState(false);
+  const numberFormat = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language);
+
   return (
     <Panel className="iagent-model-summary">
       <SettingsRow title={t("settings.iagent.title")} detail={detail}>
-        <Button type="button" size="sm" onClick={() => openSettings("account")}>
-          {t(owner ? "settings.iagent.manageAccount" : "settings.iagent.signIn")}
-        </Button>
+        {owner ? (
+          <Button type="button" size="sm" onClick={onManageAccount ?? (() => openSettings("account"))}>
+            {t("settings.iagent.manageAccount")}
+          </Button>
+        ) : (
+          <Button type="button" size="sm" aria-expanded={signInOpen} aria-controls={signInId}
+            onClick={() => setSignInOpen((open) => !open)}>
+            {t("settings.iagent.signIn")}
+          </Button>
+        )}
       </SettingsRow>
-      {groups.length > 0 ? (
-        <details className="iagent-model-groups">
-          <summary>{t("settings.iagent.groups")}</summary>
-          <ul>{groups.map((group) => <li key={group.id}>{group.name} · {group.models}</li>)}</ul>
-        </details>
-      ) : null}
+      {!owner && (
+        <div id={signInId} className="iagent-inline-sign-in" hidden={!signInOpen}>
+          {signInOpen && <IagentSignInForm focusEmail onSignIn={(next) => {
+            setStatus(next);
+            setSignInOpen(false);
+          }} />}
+        </div>
+      )}
+      {groups.length > 0 && (
+        <div className="iagent-model-groups">
+          <Button type="button" size="sm" variant="ghost" className="iagent-group-toggle"
+            aria-expanded={groupsOpen} aria-controls={groupsId} onClick={() => setGroupsOpen((open) => !open)}>
+            {t("settings.iagent.groups")}
+            <IconChevronDown size={14} aria-hidden />
+          </Button>
+          <ul id={groupsId} className="iagent-group-grid" hidden={!groupsOpen}>
+            {groups.map(({ id, name, models }) => (
+              <li key={id}>
+                <span>{name}</span>
+                <span className="iagent-group-count">{numberFormat.format(models)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </Panel>
   );
 }
 
-export function IagentAccountControls({ status, ownerId, accountBusy }: {
-  status: IagentStatus;
+export function IagentAccountControls({ ownerId, accountBusy }: {
   ownerId: number;
   accountBusy: boolean;
 }) {
   const { t } = useTranslation();
-  const imageSelection = useAppStore((state) => state.settings?.iagentImageGeneration);
-  const hasCustomImage = useAppStore((state) => Boolean(state.settings?.imageGeneration));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(false);
-
-  async function selectImage(choice: IagentImageOption | null) {
-    setSaving(true);
-    setError(false);
-    try {
-      const selection = await api.iagentSetImageModel(
-        ownerId,
-        choice && { groupId: choice.groupId, model: choice.model },
-      );
-      useAppStore.setState((state) => ({
-        settings: state.settings && { ...state.settings, iagentImageGeneration: selection },
-      }));
-    } catch {
-      setError(true);
-    } finally {
-      setSaving(false);
-    }
-  }
-
   return (
     <SettingsCard title={t("settings.iagent.accountControls")}>
       <IagentRemoteSettingsRows ownerId={ownerId} accountBusy={accountBusy} />
-      <IagentImageModelRow status={status} selection={imageSelection} customImage={hasCustomImage}
-        busy={accountBusy || saving} onSelect={(choice) => void selectImage(choice)} />
-      {error ? <p className="iagent-message iagent-error" role="alert">{t("settings.iagent.imageSaveError")}</p> : null}
     </SettingsCard>
   );
 }

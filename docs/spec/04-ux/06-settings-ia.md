@@ -53,16 +53,17 @@ the page underneath keeps its state.
 
   | Destination | Content |
   | --- | --- |
-  | iAgent Account | iAgent sign-in, two-factor authentication, balance, recharge, redemption, remote access, and image settings |
+  | iAgent Account | iAgent sign-in, two-factor authentication, balance, recharge, redemption, and remote access |
   | Usage & Billing | iAgent usage metrics, trend, model totals, logs, and recharge orders |
   | Models & Agents | Models · Default Behavior · Subagents & Modes |
   | Computer Use & Tools | Computer use · Skills & Instructions · MCP · Extensions |
   | Appearance & Chat | Appearance · Conversation · Shortcuts |
-  | System & About | Updates, Project archive, Network, Storage, Power, Close behavior, About, and Advanced & Experimental |
+  | System & About | Updates, Network, Storage, Power, Close behavior, About, Project archive, and Advanced & Experimental |
 
 - The segmented controls for Models & Agents, Computer Use & Tools, and
-  Appearance & Chat switch subsections without adding rail entries. Each page
-  header repeats the rail glyph and title.
+  Appearance & Chat switch subsections without adding rail entries. A raised
+  thumb marks the selected segment. Each page header pairs a borderless rail
+  glyph with the destination title.
 - System & About keeps the startup guide replay, version, logs, and open-source
   attribution in About. The Advanced & Experimental disclosure starts closed.
   It holds the execution switches, Live Voice, Cloud sync, Remote Hosts, and
@@ -81,9 +82,10 @@ the page underneath keeps its state.
   offers the sidebar switches for Scheduled and Plugin Market. Contributed
   Settings pages are accessible here and through Settings search. They remain
   contained within the Settings content pane and use host-owned glyphs.
-- Main content pane on primary surface with large section title + elevated
-  rounded cards of rows. Its content uses the full width available after the
-  fixed rail and pane gutters, and resizes continuously with the window.
+- The content pane uses one softly tinted surface per settings group, with
+  subtle internal row dividers and tinted secondary actions. The dialog uses
+  a quiet edge and ambient elevation. Content fills the available width after
+  the rail and gutters and resizes with the window.
 
 ## 2. Section contents
 
@@ -109,7 +111,7 @@ the page underneath keeps its state.
   or disabling requires email or password verification. Email code sending
   has a 60-second cooldown. Enabling then presents a local setup QR, a
   copyable manual key and a six-digit authenticator code entry.
-- Remote access, device status and iAgent image model selection live here.
+- The Remote access card contains device status, remote access and remote approval controls.
 
 ### Usage & Billing (`billing` tab)
 
@@ -566,12 +568,15 @@ keeps a visible grant action available in the card.
 
 ### Model configuration (Models & Agents)
 - The model configuration page starts with the iAgent account and catalog
-  summary and links to Account & Security. The advanced disclosure contains
-  AI services, provider setup, imports, OAuth accounts, model-catalog status
-  and Jev. It starts collapsed for connected iAgent accounts and starts
-  expanded for signed-out or expired accounts. Opening provider setup or
-  navigating to an indexed provider row expands the disclosure. The custom
-  image-generation selector follows it.
+  summary. Signed-out users can open the sign-in form within the summary.
+  Connected users can manage their account or reveal a grid of catalog groups
+  with model counts. Advanced provider setup starts collapsed for every account
+  state and opens on request, during provider editing, or at a provider anchor.
+- The image-generation section contains the iAgent image model picker and the
+  custom provider picker. A matching iAgent selection remains visible if its
+  model temporarily disappears from the catalog. The custom picker appears
+  when custom candidates exist or the user is signed out. A configured custom
+  binding takes precedence. GenerateImages errors link directly to this section.
 - **Defaults** card: a compact settings row shows the provider name and exact
   model ID beneath the Default model label. A quiet Change action opens the
   picker without duplicating the current value. The picker groups model-level
@@ -980,7 +985,9 @@ system while preserving their different data ownership:
   and refresh behavior remain documented with the plugin session contracts.
 
 ### Project archive (System & About)
-- Reuses the durable Projects index as a settings-scale management surface
+- Reuses the durable Projects index in a disclosure after About. Its
+  summary shows the project count. It starts collapsed and opens on request
+  or when a project archive search result or legacy Projects link is opened.
 - Always includes archived records; archived rows are grouped, never hidden, so
   the destination still has no visibility toggle
 - Supports project search, add, select, activate, pin, archive/restore, and
@@ -1059,8 +1066,10 @@ system while preserving their different data ownership:
   the system browser. Electron Main owns the URL (`pi-desktop/app/openFeedback`),
   prefills app version, OS, and environment from Main-owned version info, and
   never accepts a renderer-supplied destination (D313 / ADR 0157)
-- Updates row with the current delivery state and one applicable action:
-  Check for updates, View release, or Restart to update
+- The software update card comes first in System & About. It contains the
+  current delivery state, release notes, the applicable update action and the
+  update behavior row. Manual-only packages show a static manual label.
+  View release opens `https://ai.iagent.dev/#downloads`.
 - **Developer** card in Advanced & Experimental
   - developer mode is off unless the optional persisted
     `AppSettings.developerMode` value is `true`

@@ -12,8 +12,15 @@ import { Badge, Button, SettingsToggle } from "../../../components/ui";
 import { SettingsMenuSelect } from "../../../components/settings/SettingsMenuSelect";
 import { SettingsCard, SettingsRow } from "../primitives";
 import { api } from "../../../lib/api";
+import { computerUseApi } from "../../computer-use/computer-use-api";
 import { useComputerPermission } from "../../computer-use/use-computer-permission";
 import { ComputerUsePluginConflicts } from "./ComputerUsePluginConflicts";
+
+const platformLabel = {
+  darwin: "computerUse.platformMacos",
+  win32: "computerUse.platformWindows",
+  linux: "computerUse.platformLinux",
+} as const;
 
 /**
  * Computer use settings (ADR 0342, ADR 0344).
@@ -36,7 +43,10 @@ export function ComputerUseSettings({
   saveSettings: (patch: Partial<AppSettings>) => Promise<void>;
 }) {
   const value: ComputerUseSettingsValue = settings.computerUse ?? { enabled: false };
-  const { capabilities, requesting, waiting, errorCode, requestPermission } = useComputerPermission();
+  const { capabilities, requesting, waiting, errorCode, requestPermission, refresh } = useComputerPermission();
+  const [refreshing, setRefreshing] = useState(false);
+  const [restarting, setRestarting] = useState(false);
+  const [restartFailed, setRestartFailed] = useState(false);
   const [providers, setProviders] = useState<ProviderPublic[]>([]);
 
   useEffect(() => {
@@ -67,10 +77,33 @@ export function ComputerUseSettings({
 
   const selectedModel = value.model ? `${value.model.providerId}\u0000${value.model.modelId}` : "";
   const unsupported = capabilities?.backend === "unsupported";
-  const accessibility = capabilities?.applicationAccessibility ?? capabilities?.accessibility;
   const needsPermission = capabilities !== null && needsAccessibilityRequest(capabilities);
   const backendPermissionMissing = capabilities?.applicationAccessibility === "granted"
     && capabilities.accessibility !== "granted";
+  const authorized = capabilities?.accessibility === "granted"
+    && (capabilities.applicationAccessibility ?? "granted") === "granted";
+  const showRecovery = capabilities?.platform === "darwin" && (needsPermission || backendPermissionMissing);
+
+  async function recheckPermission() {
+    setRefreshing(true);
+    try {
+      await refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  async function restartApp() {
+    setRestarting(true);
+    setRestartFailed(false);
+    try {
+      if ((await computerUseApi.relaunchApp()).ok) return;
+    } catch {
+      // Keep the recovery action available if main could not relaunch.
+    }
+    setRestarting(false);
+    setRestartFailed(true);
+  }
 
   const patch = (next: Partial<ComputerUseSettingsValue>) =>
     void saveSettings({ computerUse: { ...value, ...next } });
@@ -91,47 +124,62 @@ export function ComputerUseSettings({
 
       {/* Readable before enabling: a platform without a backend should say so
           rather than let the user turn on a feature that cannot act. */}
-      <SettingsRow title={t("computerUse.platform")}>
+      <SettingsRow
+        title={t("computerUse.platform")}
+        detail={unsupported ? t("computerUse.platformUnsupported") : undefined}
+      >
         <div className="computer-use-platform-status">
           {capabilities ? (
             <>
-              <Badge tone={unsupported ? "warning" : "neutral"}>
-                {unsupported ? t("computerUse.platformUnsupported") : capabilities.backend}
-              </Badge>
-              {needsPermission ? (
-                <Button
-                  size="sm"
-                  variant={value.enabled ? "primary" : "secondary"}
-                  className="computer-use-permission-button"
-                  title={t(`computerUse.permission.${accessibility}`)}
-                  disabled={requesting}
-                  aria-busy={requesting}
-                  onClick={() => { void requestPermission(); }}
-                >
-                  {requesting ? t("computerUse.requestingPermission") : t("computerUse.requestPermission")}
-                </Button>
-              ) : (
-                <Badge tone={accessibility === "granted" ? "neutral" : "warning"}>
-                  {t(`computerUse.permission.${accessibility}`)}
+              {capabilities.platform !== "other" && <Badge>{t(platformLabel[capabilities.platform])}</Badge>}
+              <span role="status">
+                <Badge tone={authorized ? "success" : "warning"}>
+                  {t(authorized ? "computerUse.permissionAuthorized" : "computerUse.permissionUnauthorized")}
                 </Badge>
-              )}
+              </span>
             </>
-          ) : (
+          ) : !errorCode ? (
             <span className="settings-hint">{t("computerUse.platformUnknown")}</span>
+          ) : null}
+          {needsPermission && (
+            <Button
+              size="sm"
+              variant={value.enabled ? "primary" : "secondary"}
+              className="computer-use-permission-button"
+              disabled={requesting || restarting}
+              aria-busy={requesting}
+              onClick={() => void requestPermission()}
+            >
+              {t(requesting ? "computerUse.requestingPermission" : "computerUse.requestPermission")}
+            </Button>
+          )}
+          {(capabilities || errorCode) && (
+            <Button size="sm" variant="ghost" disabled={requesting || refreshing || restarting}
+              aria-busy={refreshing} onClick={() => void recheckPermission()}>
+              {t("computerUse.refreshPermission")}
+            </Button>
           )}
         </div>
       </SettingsRow>
       {(waiting || errorCode) && (
         <p className="computer-use-status-error" role="status">
           {errorCode
-            ? t("computerUse.permissionRequestFailed", { code: errorCode })
+            ? t(capabilities ? "computerUse.permissionRequestFailed" : "computerUse.permissionCheckFailed", { code: errorCode })
             : t("computerUse.permissionPending")}
         </p>
       )}
-      {backendPermissionMissing && (
-        <p className="computer-use-status-error" role="status">
-          {t("computerUse.backendPermissionMissing")}
-        </p>
+      {showRecovery && (
+        <div className="computer-use-permission-recovery">
+          <div className="computer-use-permission-copy">
+            {backendPermissionMissing && <p role="status">{t("computerUse.backendPermissionMissing")}</p>}
+            <p>{t("computerUse.permissionRecovery")}</p>
+            {restartFailed && <p className="computer-use-status-error" role="alert">{t("computerUse.restartFailed")}</p>}
+          </div>
+          <Button size="sm" disabled={requesting || restarting} aria-busy={restarting}
+            onClick={() => void restartApp()}>
+            {t("computerUse.restartForPermission")}
+          </Button>
+        </div>
       )}
 
       <ComputerUsePluginConflicts

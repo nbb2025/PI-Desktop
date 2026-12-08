@@ -127,6 +127,10 @@ export function AppOverlayHost({ active }: { active: boolean }) {
     if (guide?.source === "auto") saveStartupGuideCompletedVersion(STARTUP_GUIDE_VERSION);
     setGuide(null);
     if (exit === "openShortcuts") setSettingsTab("shortcuts");
+    if (exit === "openAccount") {
+      setAnnouncement(null);
+      setSettingsTab("account", { anchor: null });
+    }
   }, [guide?.source, setSettingsTab]);
 
   const closeAnnouncement = useCallback(() => setAnnouncement(null), []);

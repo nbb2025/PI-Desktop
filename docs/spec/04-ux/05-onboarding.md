@@ -26,8 +26,11 @@ rules, `AppOverlayHost.tsx` owns presentation).
   - *New*: **Model** → **Plugin launcher**.
   - *Returning*: **Plugin launcher** only.
 - **Model step** embeds the same Models destination as Settings
-  (`SettingsDestinationContent tab="agent"`). It is optional: *Set up later* /
-  *Skip* move on without a model; the footer shows whether one is ready.
+  (`SettingsDestinationContent tab="agent"`). **Sign in to iAgent** opens the
+  email, password and optional authenticator form inside the guide. The footer
+  shows **Model ready** as soon as a usable chat model is available. Advanced
+  provider setup starts collapsed. **Manage account** ends the guide and opens
+  Settings → iAgent Account. *Set up later* and *Skip* can advance without a model.
 - **Plugin launcher step** is two columns. Left: the resolved
   `openPluginLauncher` binding as keycaps (user overrides respected), a status
   line, *Open plugin launcher* and *Change shortcut* (ends the guide and opens
@@ -70,5 +73,6 @@ The startup guide, the release announcement and the Settings dialog share one
 host and only one is mounted: **guide > announcement > settings**. At launch the
 guide is decided first; when it ends, an enabled and not-yet-shown
 announcement follows. A Settings request made while either is open is kept
-and opens afterwards. The model configuration inside the guide is part of the
-guide, not a Settings request.
+and opens afterwards. The Models body and its sign-in form stay inside the
+guide. Choosing **Manage account** exits the guide and takes the user directly
+to Account, deferring any pending announcement to a later launch.

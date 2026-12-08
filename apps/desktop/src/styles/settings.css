@@ -17,6 +17,8 @@
   height: min(100%, 760px);
   overflow: hidden;
   padding: 0;
+  border-color: var(--ds-border-subtle);
+  box-shadow: var(--ds-shadow-settings-dialog);
   color: var(--ds-text-primary);
 }
 
@@ -172,9 +174,9 @@
   width: 100%;
   align-items: center;
   gap: 10px;
-  min-height: 36px;
+  min-height: 34px;
   border-radius: var(--radius-md-plus);
-  padding: 8px 12px;
+  padding: 7px 11px;
   color: var(--ds-text-secondary);
   font-size: var(--text-md);
   line-height: var(--leading-tight);
@@ -259,20 +261,13 @@
 .settings-page-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 0 0 22px;
+  gap: 10px;
+  margin: 0 0 20px;
 }
 
 .settings-page-icon {
-  display: inline-flex;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-md-plus);
-  background: color-mix(in oklab, var(--ds-accent) 8%, var(--ds-tile));
-  color: var(--ds-accent);
+  flex: none;
+  color: var(--ds-text-secondary);
 }
 
 .settings-section-title {
@@ -281,25 +276,33 @@
   gap: 10px;
   margin: 0;
   color: var(--ds-text-primary);
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
   font-weight: var(--font-weight-strong);
-  letter-spacing: var(--tracking-tighter);
+  letter-spacing: var(--tracking-tight);
   line-height: var(--leading-heading);
 }
 
 .settings-segment.settings-hub-tabs {
   flex-wrap: wrap;
-  gap: 4px;
   max-width: 100%;
-  margin-block-end: 24px;
+  margin-block-end: 20px;
   padding: 3px;
   border-radius: var(--radius-lg);
-  background: var(--ds-settings-field-bg);
+  background: var(--ds-tile-hover);
 }
 
 .settings-hub-tabs .settings-segment-item {
   min-height: 30px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-md-plus);
+}
+
+.settings-hub-tabs .settings-segment-item:not(.active):hover {
+  background: var(--ds-tile);
+}
+
+.settings-hub-tabs .settings-segment-item.active {
+  background: var(--ds-raised);
+  box-shadow: var(--ds-raised-shadow);
 }
 
 .settings-hub-tabs .settings-segment-item:focus-visible {
@@ -320,16 +323,19 @@
   margin: 0;
 }
 
-.settings-disclosure.settings-advanced {
+.settings-disclosure.settings-advanced,
+.settings-disclosure.settings-project-archive {
   border-block-start: 1px solid var(--ds-border-subtle);
 }
 
-.settings-advanced > summary {
+.settings-advanced > summary,
+.settings-project-archive > summary {
   min-height: 48px;
   padding-inline: 10px;
 }
 
-.settings-advanced[open] > .settings-disclosure-body {
+.settings-advanced[open] > .settings-disclosure-body,
+.settings-project-archive[open] > .settings-disclosure-body {
   padding-block-start: 14px;
 }
 
@@ -442,7 +448,7 @@
   gap: 18px;
 }
 
-/* Standalone panels use a tile. Titled cards add a hairline and elevation. */
+/* Card groups share one surface, with hairlines between their rows. */
 .settings-panel {
   display: flex;
   flex-direction: column;
@@ -467,14 +473,17 @@
 }
 
 .settings-card-block > .settings-panel {
-  border: 1px solid var(--ds-border-default);
-  background: var(--ds-bg-secondary);
-  box-shadow: var(--ds-card-shadow);
+  border: 1px solid var(--ds-border-subtle);
+  background: var(--ds-tile);
+}
+
+.settings-content-inner .panel-card {
+  border-color: var(--ds-border-subtle);
+  box-shadow: none;
 }
 
 .settings-card-block > .settings-panel:has(> .settings-row) {
   gap: 0;
-  padding-block: 4px;
 }
 
 .settings-card-block > .settings-panel > .settings-row {
@@ -526,6 +535,16 @@
   font-size: var(--text-sm-plus);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
+}
+
+.settings-disclosure-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-disclosure-label .badge {
+  font-variant-numeric: tabular-nums;
 }
 
 .settings-disclosure > summary::-webkit-details-marker {
@@ -1680,9 +1699,20 @@
   App-update card: icon + title + description on the left, actions on the
   right, live status (progress bar, error, readiness) beneath.
 */
-.settings-panel.about-update-panel {
-  gap: 12px;
-  padding: 16px;
+.about-update-main {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+}
+
+.about-update-panel > .settings-row {
+  border-block-start: 1px solid var(--ds-border-subtle);
+}
+
+.about-update-preference-control {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
 }
 
 .about-update-header {
@@ -1692,14 +1722,9 @@
 }
 
 .about-update-icon {
-  display: grid;
-  place-items: center;
   flex: none;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-md);
-  background: color-mix(in oklab, var(--ds-accent) 10%, transparent);
-  color: var(--ds-accent);
+  margin-block-start: 2px;
+  color: var(--ds-text-secondary);
 }
 
 .about-update-copy {
@@ -1708,6 +1733,7 @@
 }
 
 .about-update-title {
+  margin: 0;
   color: var(--ds-text-primary);
   font-size: var(--text-md-plus);
   font-weight: var(--font-weight-medium);
@@ -1789,12 +1815,16 @@
 
 @media (max-width: 820px) {
   .about-update-header {
-    flex-direction: column;
+    flex-wrap: wrap;
   }
 
   .about-update-actions {
     width: 100%;
     justify-content: flex-start;
+  }
+
+  .about-update-preference-control {
+    justify-items: start;
   }
 }
 

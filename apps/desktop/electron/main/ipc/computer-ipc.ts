@@ -44,12 +44,14 @@ export function registerComputerIpc({ registrar, getHost, publishGrant }: Comput
       "computer.capabilities",
       {},
     );
-    const requested = capabilities.platform === "darwin" && capabilities.backend === "macos-ax"
-      ? applicationAccessibility(capabilities, true)
-      : await host.call<ComputerCapabilities>("computer.requestPermission", {});
-    const view = { ...requested, capture: capturePermissionState() };
-    await openAccessibilitySettings(view);
-    return view;
+    if (capabilities.platform === "darwin" && capabilities.backend === "macos-ax") {
+      await openAccessibilitySettings(applicationAccessibility(capabilities, true));
+      // A prompt can change TCC while the permission request is in flight.
+      const latest = await host.call<ComputerCapabilities>("computer.capabilities", {});
+      return { ...applicationAccessibility(latest), capture: capturePermissionState() };
+    }
+    const requested = await host.call<ComputerCapabilities>("computer.requestPermission", {});
+    return { ...requested, capture: capturePermissionState() };
   });
 
   registrar.handleWithEvent(IPC.invoke.computerGrantRevoke, async (event, request: unknown) => {

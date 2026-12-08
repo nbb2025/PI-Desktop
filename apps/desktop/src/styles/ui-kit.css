@@ -159,6 +159,7 @@
     border-color var(--motion-duration-fast) var(--motion-ease-out),
     color var(--motion-duration-fast) var(--motion-ease-out),
     opacity var(--motion-duration-fast) var(--motion-ease-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-out),
     transform var(--motion-duration-fast) var(--motion-ease-out);
 }
 
@@ -182,14 +183,15 @@
 }
 
 .btn-secondary {
-  border: 1px solid var(--ds-border-default);
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--radius-md);
   padding: 6px 11px;
-  background: var(--ds-bg-secondary);
+  background: var(--ds-tile-hover);
   color: var(--ds-text-primary);
 }
 .btn-secondary:hover:not(:disabled) {
-  border-color: var(--ds-border-strong);
-  background: var(--ds-bg-tertiary);
+  background: var(--ds-tile-deep);
+  box-shadow: var(--ds-raised-shadow);
 }
 
 .btn-ghost {

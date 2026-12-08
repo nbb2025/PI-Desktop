@@ -14,7 +14,7 @@ register(pathToFileURL(join(here, "helpers/updater-module-stubs.mjs")));
 const { AppUpdaterController, AUTO_CHECK_TIMEOUT_MS, MANUAL_CHECK_TIMEOUT_MS } =
   await import("../electron/main/updater.ts");
 const { shell } = await import("electron");
-const releasesUrl = "https://cnb.cool/ai.iagent.dev/iAgent/-/releases/latest";
+const releasesUrl = "https://ai.iagent.dev/#downloads";
 
 class FakeUpdater extends EventEmitter {
   autoDownload = false;
@@ -84,7 +84,7 @@ function createController({ updater, settings = {}, persist = async () => {}, ..
   return { controller, sent, logs };
 }
 
-test("manual macOS discovers the release and opens CNB, even with automatic saved", async (t) => {
+test("manual macOS discovers the release and opens downloads, even with automatic saved", async (t) => {
   const updater = new FakeUpdater();
   const { controller } = createController({
     updater, macUpdatesCapable: false, settings: { updatePreference: "automatic" },
@@ -121,7 +121,7 @@ class CnbMacUpdater extends FakeUpdater {
   responseStatus = 200;
   netSession = {
     fetch: async (url) => {
-      assert.equal(url, releasesUrl.replace(/\/latest$/, ""));
+      assert.equal(url, "https://cnb.cool/ai.iagent.dev/iAgent/-/releases");
       if (this.responseStatus !== 200) return new Response("", { status: this.responseStatus });
       const version = this.nextVersion;
       const arch = process.arch === "arm64" ? "arm64" : "x64";

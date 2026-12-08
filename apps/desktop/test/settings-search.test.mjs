@@ -71,12 +71,18 @@ test("row anchors open the matching subsection and reveal experiments on demand"
     ["settings.sidebarModule.scheduled", "general", "tools", "extensions", false],
     ["settings.proxy", "general", "system", null, false],
     ["settings.imageModel", "agent", "agent", "models", false],
+    ["settings.iagent.image", "account", "agent", "models", false],
+    ["settings.iagent.byok", "agent", "agent", "models", false],
     ["settings.iagent.usage.orders", "billing", "billing", null, false],
   ];
   for (const [anchor, requested, tab, subtab, advanced] of targets) {
     assert.deepEqual(resolveSettingsLocation(requested, { anchor }), { tab, subtab, anchor });
     assert.equal(findSettingsSection(anchor, tab, subtab)?.advanced === true, advanced, anchor);
   }
+  assert.deepEqual(resolveSettingsLocation("agent", { anchor: "settings.iagent" }), {
+    tab: "agent", subtab: "models", anchor: "settings.iagent.title",
+  });
+  assert.equal(findSettingsSection("settings.iagent.image", "agent", "models").anchor, "settings.imageModel");
   const sharedAnchor = "settings.globalScopeDescription";
   assert.equal(resolveSettingsLocation("tools", { subtab: "mcp", anchor: sharedAnchor }).subtab, "mcp");
   assert.equal(resolveSettingsLocation("tools", { subtab: "skills", anchor: sharedAnchor }).subtab, "skills");

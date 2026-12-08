@@ -52,7 +52,6 @@ import {
 } from "./update-policy";
 import { ManualUpdateReminderTracker } from "./manual-update-reminder";
 import {
-  CNB_RELEASES_PAGE,
   redactCnbAssetUrls,
   ReleaseInstallerProvider,
 } from "./release-installer-provider";
@@ -77,7 +76,7 @@ function createRelocatedUpdater(
   return platform === "win32" ? new RelocatedNsisUpdater(baseCachePath) : null;
 }
 
-export const RELEASES_URL = CNB_RELEASES_PAGE + "/latest";
+export const RELEASES_URL = "https://ai.iagent.dev/#downloads";
 
 const AUTO_CHECK_INITIAL_DELAY_MS = 15_000;
 const AUTO_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;

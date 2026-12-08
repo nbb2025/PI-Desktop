@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import {
   isImageOnlyChatModel,
   vendorAccountImageCandidates,
+  type IagentImageOption,
   type ImageGenerationBinding,
   type ModelBinding,
   type ModelInfo,
@@ -22,6 +23,7 @@ import { api } from "../../lib/api";
 import { BYOK_SETTINGS_KEYWORDS } from "../../lib/settings-search";
 import { connectedIagentAccount } from "../../features/iagent/iagent-format";
 import { useIagentStatus } from "../../features/iagent/useIagentStatus";
+import { SettingsCard } from "../../features/settings/primitives";
 import { useRowBusy } from "../../hooks/use-row-busy";
 import { Button } from "../ui";
 import {
@@ -40,6 +42,7 @@ import {
 import { copyProviderConfiguration, type ProviderCopyDraft } from "./provider-copy";
 import { ImageGenerationModelRow } from "./ImageGenerationModelRow";
 import { IagentAccountCard } from "./IagentAccountCard";
+import { IagentImageModelRow } from "./IagentImageModelRow";
 import { OAuthLoginDialog } from "./OAuthLoginDialog";
 import { ProviderSetupDialog } from "./ProviderSetupDialog";
 import { ServiceList } from "./ServiceList";
@@ -105,7 +108,7 @@ function chatModelOptions(
 }
 
 
-export function ModelConfigPage() {
+export function ModelConfigPage({ onManageIagentAccount }: { onManageIagentAccount?: () => void }) {
   const { t, i18n } = useTranslation();
   const providers = useAppStore((s) => s.providers);
   const editableProviders = providers.filter((provider) => provider.managedBy !== "iagent");
@@ -135,7 +138,7 @@ export function ModelConfigPage() {
   const [refreshingCatalog, setRefreshingCatalog] = useState(false);
   const [catalogStatus, setCatalogStatus] = useState<CatalogStatus | null>(null);
   const [importOpen, setImportOpen] = useState(false);
-  const { status: iagentStatus, loading: iagentLoading } = useIagentStatus();
+  const { status: iagentStatus } = useIagentStatus();
   const iagentAccount = connectedIagentAccount(iagentStatus);
   const byokId = useId();
   const [byokPreference, setByokPreference] = useState<boolean>();
@@ -155,7 +158,7 @@ export function ModelConfigPage() {
   } = useVendorAccounts();
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
   const editingByok = setupFor !== null || editingAccountId !== null || login !== null;
-  const byokOpen = editingByok || byokAnchor || (byokPreference ?? (!iagentLoading && !iagentAccount));
+  const byokOpen = editingByok || byokAnchor || (byokPreference ?? false);
 
   useEffect(() => {
     if (byokAnchor) setByokPreference(true);
@@ -186,6 +189,18 @@ export function ModelConfigPage() {
     providerServesChatModels(provider, imageGenerationCandidates, providerModels);
 
   if (!settings) return null;
+
+  const imageSelection = settings.iagentImageGeneration;
+  const hasCustomImageCandidates = imageGenerationPickerCandidates(
+    settings.imageGenerationModels, settings.imageGeneration, providers,
+  ).length > 0;
+  const showIagentImage = iagentAccount && iagentStatus && (
+    (iagentStatus.imageModels?.length ?? 0) > 0 ||
+    iagentStatus.image ||
+    imageSelection?.accountId === iagentAccount.id ||
+    !hasCustomImageCandidates
+  );
+  const showCustomImage = !iagentAccount || hasCustomImageCandidates;
 
   const editingProvider =
     setupFor ? providers.find((provider) => provider.id === setupFor) ?? null : null;
@@ -349,6 +364,23 @@ export function ModelConfigPage() {
     }
   };
 
+  const setIagentImageModel = async (ownerId: number, choice: IagentImageOption | null) => {
+    setChangingImageModel(true);
+    try {
+      const selection = await api.iagentSetImageModel(
+        ownerId,
+        choice && { groupId: choice.groupId, model: choice.model },
+      );
+      useAppStore.setState((state) => ({
+        settings: state.settings && { ...state.settings, iagentImageGeneration: selection },
+      }));
+    } catch {
+      showToast(t("settings.iagent.imageSaveError"), { variant: "error" });
+    } finally {
+      setChangingImageModel(false);
+    }
+  };
+
   const toggleEnabled = async (provider: ProviderPublic) => {
     if (!rowBusy.begin(provider.id)) return;
     try {
@@ -471,8 +503,10 @@ export function ModelConfigPage() {
 
   return (
     <div className="settings-stack model-config-page">
-      <IagentAccountCard />
-      <section className="iagent-byok settings-panel">
+      <div data-settings-anchor="settings.iagent.title">
+        <IagentAccountCard onManageAccount={onManageIagentAccount} />
+      </div>
+      <section className="iagent-byok settings-panel" data-settings-anchor="settings.iagent.byok">
         <Button type="button" variant="ghost" className="iagent-byok-toggle"
           aria-expanded={byokOpen} aria-controls={byokId} onClick={() => setByokPreference(!byokOpen)}>
           <IconKey size={15} />
@@ -571,7 +605,7 @@ export function ModelConfigPage() {
             </div>
           </section>
 
-          <div className="model-catalog-status">
+          <div className="model-catalog-status" data-settings-anchor="settings.refreshModelCatalog">
             <span className="model-catalog-status-text">
               {catalogStatus
                 ? t("settings.catalogStatusLine", {
@@ -613,19 +647,29 @@ export function ModelConfigPage() {
         </div>
       </section>
 
-      {/* Rendered unconditionally: an empty candidate list must still show
-          the image model row so the GenerateImages error pointer (#2563)
-          always lands on a visible setting. */}
-      <section className="settings-card-block">
-        <div className="settings-panel model-default-panel">
-          <ImageGenerationModelRow
-            settings={settings}
-            providers={providers}
-            busy={changingImageModel}
-            onChange={setImageGenerationDefault}
-          />
-        </div>
-      </section>
+      {/* GenerateImages errors target this section even on an empty profile (#2563). */}
+      <div data-settings-anchor="settings.imageModel">
+        <SettingsCard title={iagentAccount ? t("settings.imageModel") : undefined}>
+          {showIagentImage && (
+            <IagentImageModelRow
+              status={iagentStatus}
+              selection={imageSelection}
+              customImage={Boolean(settings.imageGeneration)}
+              busy={changingImageModel}
+              onSelect={(choice) => void setIagentImageModel(iagentAccount.id, choice)}
+            />
+          )}
+          {showCustomImage && (
+            <ImageGenerationModelRow
+              title={iagentAccount ? t("settings.iagent.imageCustom") : undefined}
+              settings={settings}
+              providers={providers}
+              busy={changingImageModel}
+              onChange={setImageGenerationDefault}
+            />
+          )}
+        </SettingsCard>
+      </div>
 
       {setupFor !== null ? (
         <ProviderSetupDialog

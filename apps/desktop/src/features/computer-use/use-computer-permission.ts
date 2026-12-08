@@ -30,12 +30,13 @@ export function useComputerPermission() {
       const result = await computerUseApi.capabilities();
       if (!mounted.current || revision !== sequence.current) return;
       setCapabilities(result);
-      if (!needsAccessibilityRequest(result)) {
-        setWaiting(false);
-        setErrorCode(null);
-      }
+      setErrorCode(null);
+      if (!needsAccessibilityRequest(result)) setWaiting(false);
     } catch (error) {
-      if (mounted.current && revision === sequence.current) reportError(error);
+      if (mounted.current && revision === sequence.current) {
+        setCapabilities(null);
+        reportError(error);
+      }
     }
   }, [reportError]);
 
@@ -96,5 +97,5 @@ export function useComputerPermission() {
     }
   }, [capabilities, refresh, reportError]);
 
-  return { capabilities, requesting, waiting, errorCode, requestPermission };
+  return { capabilities, requesting, waiting, errorCode, requestPermission, refresh };
 }

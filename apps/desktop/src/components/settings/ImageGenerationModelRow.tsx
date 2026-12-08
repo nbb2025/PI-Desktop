@@ -18,15 +18,18 @@ function imageModelOptionId(binding: ImageGenerationBinding): string {
 export function ImageGenerationModelRow({
   settings,
   providers,
+  title,
   busy = false,
   onChange,
 }: {
   settings: AppSettings;
   providers: ProviderPublic[];
+  title?: string;
   busy?: boolean;
   onChange?: (binding: ImageGenerationBinding) => void;
 }) {
   const { t } = useTranslation();
+  const label = title ?? t("settings.imageModel");
   const binding = settings.imageGeneration;
   // The picker's options: the candidate list stored in settings is the user's
   // selection (an explicitly cleared list is not resurrected), a missing list
@@ -76,7 +79,7 @@ export function ImageGenerationModelRow({
   return (
     <div className="settings-row model-default-row model-image-row">
       <div className="settings-row-copy model-default-copy">
-        <div className="settings-row-title model-default-label">{t("settings.imageModel")}</div>
+        <div className="settings-row-title model-default-label">{label}</div>
         <div className="settings-row-detail model-default-value">
           {valid && provider && binding ? (
             <>
@@ -94,7 +97,7 @@ export function ImageGenerationModelRow({
       {onChange && runnableCount > 0 && (runnableCount > 1 || !checkedId) ? (
         <SettingsMenuSelect
           className="model-image-selector settings-model-select"
-          label={t("settings.imageModel")}
+          label={label}
           value={checkedId}
           options={options}
           busy={busy}

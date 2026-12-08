@@ -18,6 +18,7 @@ test("permission IPC trusts only main, requests the host and opens only the fixe
 export const shell = { openExternal: async (url) => {
   globalThis.computerPermissionFixture.urls.push(url);
   if (globalThis.computerPermissionFixture.openError) throw new Error("Fixture pane unavailable");
+  globalThis.computerPermissionFixture.afterOpen?.();
 } };
 export const desktopCapturer = { getSources: async () => { throw new Error("Permission requests must not capture"); } };
 export const systemPreferences = {
@@ -79,7 +80,10 @@ export { IPC } from "@pi-desktop/shared";
   const result = await request({ trusted: true }, { url: "https://not-accepted.invalid", targetId: "not-accepted" });
   assert.equal(result.accessibility, "not-requested");
   assert.equal(result.capture, "granted");
-  assert.deepEqual(calls, [{ method: "computer.capabilities", params: {} }]);
+  assert.deepEqual(calls, [
+    { method: "computer.capabilities", params: {} },
+    { method: "computer.capabilities", params: {} },
+  ]);
   assert.deepEqual(fixture.urls, ["x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"]);
 
   fixture.urls.length = 0;
@@ -107,6 +111,24 @@ export { IPC } from "@pi-desktop/shared";
   assert.deepEqual(fixture.urls, [], "already-authorized app must not reopen System Settings");
   assert.equal(fixture.prompts.at(-1), false, "an authorized app must not be prompted again");
   fixture.appTrusted = false;
+  capabilities.accessibility = "granted";
+  assert.deepEqual(
+    { ...(await read({ trusted: true })) },
+    { ...capabilities, applicationAccessibility: "not-requested", capture: "granted" },
+    "A fresh read exposes the changed app and host grants independently",
+  );
+  assert.equal(fixture.prompts.at(-1), false, "A live re-check never prompts");
+
+  capabilities.accessibility = "denied";
+  fixture.afterOpen = () => {
+    fixture.appTrusted = true;
+    capabilities.accessibility = "granted";
+  };
+  const changedWhileOpening = await request({ trusted: true });
+  assert.equal(changedWhileOpening.applicationAccessibility, "granted");
+  assert.equal(changedWhileOpening.accessibility, "granted", "The reply re-reads the host after opening System Settings");
+  delete fixture.afterOpen;
+  fixture.urls.length = 0;
 
   hostError = Object.assign(new Error("Platform unsupported"), { errorCode: "COMPUTER_PLATFORM_UNSUPPORTED" });
   await assert.rejects(request({ trusted: true }), { errorCode: "COMPUTER_PLATFORM_UNSUPPORTED" });

@@ -16,6 +16,7 @@ export function SettingsDestinationContent({
   subtab,
   onSubtabChange,
   revealAdvanced = false,
+  onManageIagentAccount,
   extensions,
   onSelectExtension,
 }: {
@@ -23,6 +24,7 @@ export function SettingsDestinationContent({
   subtab?: SettingsSubtabId | null;
   onSubtabChange?: (subtab: SettingsSubtabId) => void;
   revealAdvanced?: boolean;
+  onManageIagentAccount?: () => void;
   extensions?: readonly PluginScenicThemesDestinationMeta[];
   onSelectExtension?: (entry: PluginScenicThemesDestinationMeta) => void;
 }) {
@@ -74,7 +76,12 @@ export function SettingsDestinationContent({
         <div data-settings-anchor="settings.iagent.billingTitle"><IagentBillingSettings /></div>
       )}
       {tab === "agent" && (
-        <AgentHubSettings subtab={activeSubtab} settings={settings} saveSettings={saveSettings} />
+        <AgentHubSettings
+          subtab={activeSubtab}
+          settings={settings}
+          saveSettings={saveSettings}
+          onManageIagentAccount={onManageIagentAccount}
+        />
       )}
       {tab === "tools" && (
         <ToolsHubSettings

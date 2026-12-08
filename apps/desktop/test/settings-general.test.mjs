@@ -333,7 +333,7 @@ test("model configuration lists AI services and vendor accounts together", () =>
   assert.doesNotMatch(providersSource, /authKind !== OAUTH_AUTH_KIND/);
   assert.doesNotMatch(providersSource, /VendorAccountsSection/);
   assert.match(providersSource, /const editableProviders = providers\.filter\(\(provider\) => provider\.managedBy !== "iagent"\)/);
-  assert.match(providersSource, /<IagentAccountCard \/>/);
+  assert.match(providersSource, /<IagentAccountCard onManageAccount=\{onManageIagentAccount\} \/>/);
   assert.match(providersSource, /<ServiceList\s+providers=\{editableProviders\}/);
   // Readiness (a key, an OAuth account, or a no-auth provider) now lives in the
   // shared helper, so the page must delegate to it instead of re-inlining the
