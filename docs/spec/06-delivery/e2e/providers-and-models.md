@@ -2646,6 +2646,10 @@ Image-model marking explains chat/default-menu exclusion and distinguishes gener
 - Open Account & Security from the sidebar with a signed-out IPC fixture.
   Sign in through the authenticator prompt, recover from an expired
   challenge, and verify the sidebar balance.
+- Open Recharge and verify the selected 50 preset, eligible fallback
+  presets, formatted promotion, and checkout estimate. Switch payment
+  methods by keyboard and verify the currency and fee update. Enter an
+  amount outside the range and check that submission is disabled.
 - Create and cancel fixture recharge orders, confirm one through polling,
   and redeem a code. Verify the sidebar balance and that payment polling
   stops when the account destination closes.

@@ -27,14 +27,13 @@ export type BuiltinTheme = {
 /**
  * The one place a built-in palette's window background is written down.
  *
- * Before this existed the same `#ffffff` / `#181818` pair was spelled out in
- * four files, so changing the dark plate meant finding all four. A contributed
- * theme declares the same value through
+ * Keep these values aligned with the built-in renderer canvas tokens. A
+ * contributed theme declares its native background through
  * `contributes.windowAppearance.backgroundColor` (ADR 0248).
  */
 const BUILTIN_THEME_BY_ID: Record<ThemeColorScheme, BuiltinTheme> = {
   light: { id: "light", base: "light", windowBackground: "#ffffff" },
-  dark: { id: "dark", base: "dark", windowBackground: "#181818" },
+  dark: { id: "dark", base: "dark", windowBackground: "#13171f" },
 };
 
 /** Picker order for the built-in section, ahead of any contributed theme. */

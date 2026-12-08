@@ -9,7 +9,7 @@ test("work panel uses a quiet light-theme inset surface", () => {
   // The light inset and its raised strips are tokens, not literals pinned by a
   // `:root[data-theme="light"]` override, so a contributed theme can move them
   // (D418). A literal here would put the dock out of every theme's reach.
-  assert.match(styles, /--ds-bg-dock:\s*#fafafa/);
+  assert.match(styles, /--ds-bg-dock:\s*#f9fafc/);
   assert.match(styles, /--ds-bg-dock-raised:\s*#ffffff/);
   assert.match(styles, /\.work-panel\s*\{[\s\S]*?background:\s*var\(--ds-bg-dock\)/);
   assert.match(
@@ -58,21 +58,22 @@ test("button press feedback eases transform instead of snapping", () => {
     assert.match(styles, re, `${selector} should ease pressed feedback`);
   }
   assert.match(styles, /\.btn:active:not\(:disabled\)\s*\{[\s\S]*?scale\(0\.98\)/);
-  assert.match(styles, /\.send-btn:active:not\(:disabled\)[\s\S]*?scale\(0\.94\)/);
-  assert.match(styles, /\.stop-btn:active:not\(:disabled\)[\s\S]*?scale\(0\.94\)/);
+  assert.match(styles, /\.send-btn:active:not\(:disabled\),\s*\.stop-btn:active:not\(:disabled\)\s*\{[^}]*scale\(0\.98\)/);
 });
 
-test("settings and form controls gain light-theme surfaces", () => {
-  // D297: fields are filled wells from the shared tile tokens in both themes,
-  // with no per-theme hex override and no stroke; focus lifts them onto the
-  // raised layer behind an accent ring.
+test("cards and form controls use hairlines and token-driven focus in both themes", () => {
+  const panel = styles.match(/\.panel-card\s*\{[^}]*\}/)?.[0] ?? "";
+  assert.match(panel, /border:\s*1px solid var\(--ds-border-default\)/);
+  assert.match(panel, /box-shadow:\s*var\(--ds-card-shadow\)/);
   const field = styles.match(/\.field-input,\n\.field-select,\n\.field-textarea\s*\{[^}]*\}/)?.[0] ?? "";
-  assert.match(field, /border:\s*0/);
-  assert.match(field, /background:\s*var\(--ds-tile-hover\)/);
+  assert.match(field, /border:\s*1px solid var\(--ds-border-default\)/);
+  assert.match(field, /background:\s*var\(--ds-settings-field-bg\)/);
+  assert.match(styles, /\.field-input\[type="number"\]\s*\{[^}]*appearance:\s*textfield/);
+  assert.match(styles, /\.field-input\[type="number"\]::-webkit-outer-spin-button,\s*\.field-input\[type="number"\]::-webkit-inner-spin-button\s*\{[^}]*-webkit-appearance:\s*none/);
   assert.doesNotMatch(styles, /:root\[data-theme="light"\]\s+\.field-input/);
   assert.match(
     styles,
-    /\.field-input:focus,\n\.field-select:focus,\n\.field-textarea:focus\s*\{[^}]*background:\s*var\(--ds-raised\)[^}]*box-shadow:\s*0 0 0 2px/,
+    /\.field-input:focus,\n\.field-select:focus,\n\.field-textarea:focus\s*\{[^}]*border-color:\s*var\(--ds-brand\)[^}]*box-shadow:\s*0 0 0 3px var\(--ds-brand-soft\)/,
   );
   assert.match(styles, /\.settings-toggle\.on \.settings-toggle-thumb\s*\{[^}]*background:\s*var\(--ds-switch-knob-on\)/);
   assert.doesNotMatch(styles, /:root\[data-theme="light"\]\s+\.settings-toggle\.on\s+\.settings-toggle-thumb\s*\{[^}]*background:/);

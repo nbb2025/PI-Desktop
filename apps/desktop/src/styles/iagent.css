@@ -8,8 +8,10 @@
 
 .iagent-account-hero {
   display: grid;
-  gap: 1.125rem;
-  padding: 1.125rem;
+  gap: 1.5rem;
+  padding: clamp(1.125rem, 3vw, 1.75rem);
+  border-radius: var(--radius-xl);
+  background-image: radial-gradient(ellipse at top right, var(--ds-brand-soft), transparent 65%);
 }
 
 .iagent-hero-top,
@@ -29,15 +31,22 @@
   justify-content: space-between;
 }
 
+.iagent-hero-footer {
+  gap: 0.75rem 1rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--ds-border-subtle);
+}
+
 .iagent-hero-footer,
 .iagent-balance-line,
+.iagent-sync,
 .iagent-actions {
   flex-wrap: wrap;
 }
 
 .iagent-identity {
   min-width: 0;
-  gap: 0.625rem;
+  gap: 0.75rem;
 }
 
 .iagent-identity-copy {
@@ -72,8 +81,23 @@
   font-weight: var(--font-weight-semibold);
 }
 
+.iagent-identity .iagent-avatar {
+  width: 2.625rem;
+  height: 2.625rem;
+  border: 1px solid var(--ds-border-default);
+}
+
+.iagent-hero-sign-out {
+  flex-shrink: 0;
+}
+
+.iagent-hero-balance {
+  display: grid;
+  gap: 0.25rem;
+}
+
 .iagent-balance-label.settings-card-heading {
-  margin-block-end: 0.15rem;
+  margin: 0;
   color: var(--ds-text-secondary);
   font-size: var(--text-sm-plus);
   font-weight: var(--font-weight-normal);
@@ -81,10 +105,12 @@
 
 .iagent-balance-line strong {
   color: var(--ds-text-primary);
-  font-size: var(--text-2xl);
+  font-size: var(--text-3xl);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
   line-height: var(--leading-heading);
+  overflow-wrap: anywhere;
 }
 
 .iagent-scroll-target {
@@ -111,49 +137,269 @@
   width: min(100%, 25rem);
 }
 
-.iagent-form-inline,
-.iagent-checkout-fields {
+.iagent-form-inline {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 0.625rem;
-}
-
-.iagent-form-inline {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.iagent-checkout-fields {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.iagent-field-label {
-  margin-block-end: 0.375rem;
-  color: var(--ds-text-secondary);
-  font-size: var(--text-sm);
-}
-
-.iagent-picker-field .settings-menu-select-trigger {
-  min-height: var(--ds-field-height);
 }
 
 .iagent-form-inline .btn {
   min-height: var(--ds-field-height);
 }
 
-.iagent-amount-chip {
-  min-width: 3.5rem;
-  border-radius: var(--radius-full);
-  font-variant-numeric: tabular-nums;
+.iagent-recharge-form,
+.iagent-redeem-form {
+  padding: clamp(1rem, 2.4vw, 1.375rem);
 }
 
-.iagent-amount-chip[aria-pressed="true"] {
-  background: var(--ds-accent);
-  color: var(--ds-bg-primary);
+.iagent-recharge-form {
+  gap: 1.25rem;
 }
 
-.iagent-checkout-note {
+.iagent-promo-banner {
   display: grid;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--ds-brand-border);
+  border-radius: var(--radius-md);
+  background: var(--ds-brand-soft);
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm-plus);
+  overflow-wrap: anywhere;
+}
+
+.iagent-promo-banner h4 {
+  margin: 0;
+  color: var(--ds-text-primary);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.iagent-promo-banner ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.5rem;
+  margin: 0;
+  padding-inline-start: 1rem;
+  list-style: disc;
+}
+
+.iagent-promo-banner li::marker,
+.iagent-promo-banner li strong,
+.iagent-promo-banner p strong {
+  color: var(--ds-brand-ink);
+}
+
+.iagent-form .iagent-field-label {
+  margin-block-end: 0.375rem;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.iagent-amount-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
+  gap: 0.5rem;
+}
+
+.iagent-amount-tile.btn {
+  flex-direction: column;
   gap: 0.25rem;
+  min-height: 3.875rem;
+  min-width: 0;
+  padding: 0.5rem;
+  border-radius: var(--radius-md);
+  background: var(--ds-bg-primary);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.iagent-amount-tile.btn:hover:not(:disabled) {
+  background: var(--ds-bg-tertiary);
+}
+
+.iagent-amount-tile.btn[aria-pressed="true"],
+.iagent-method-option.settings-segment-item.active {
+  border-color: var(--ds-brand-border);
+  background: var(--ds-brand-soft);
+  box-shadow: var(--ds-card-shadow);
+  color: var(--ds-brand-ink);
+}
+
+.iagent-amount-bonus.badge {
+  padding: 0.0625rem 0.375rem;
+  background: var(--ds-brand-soft);
+  color: var(--ds-brand-ink);
+  font-weight: var(--font-weight-medium);
+}
+
+.iagent-checkout-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: start;
+  gap: 0.875rem 1rem;
+}
+
+.iagent-amount-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--ds-field-height);
+  padding-inline-start: 0.6875rem;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--ds-settings-field-bg);
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.iagent-amount-field:focus-within {
+  border-color: var(--ds-brand);
+  box-shadow: 0 0 0 3px var(--ds-brand-soft);
+}
+
+.iagent-currency-prefix {
+  color: var(--ds-text-secondary);
+  font-weight: var(--font-weight-medium);
+}
+
+.iagent-amount-field .field-input {
+  min-width: 0;
+  min-height: calc(var(--ds-field-height) - 2px);
+  padding-inline-start: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.iagent-form .iagent-amount-hint {
+  margin-block-start: 0.375rem;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.iagent-methods.settings-segment {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  align-items: stretch;
+  gap: 0.5rem;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.iagent-method-option.settings-segment-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--ds-field-height);
+  padding: 0.3125rem 0.5rem;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--ds-bg-primary);
+  text-align: start;
+  transition:
+    background var(--motion-duration-fast) var(--motion-ease-out),
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.iagent-method-option:hover:not(:disabled, .active) {
+  border-color: var(--ds-border-strong);
+}
+
+.iagent-method-option:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.iagent-method-option:focus-visible,
+.iagent-amount-tile:focus-visible {
+  outline-color: var(--ds-brand);
+}
+
+.iagent-method-mark {
+  display: grid;
+  flex: 0 0 auto;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: var(--radius-2xs);
+  background: var(--ds-tile-hover);
+  color: var(--ds-text-secondary);
+}
+
+.iagent-method-mark[data-method="alipay"] {
+  background: color-mix(in oklab, var(--ds-payment-alipay) 13%, transparent);
+  color: var(--ds-payment-alipay);
+}
+
+.iagent-method-mark[data-method="wechat"] {
+  background: var(--ds-brand-soft);
+  color: var(--ds-brand-ink);
+}
+
+.iagent-method-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.iagent-checkout-footer,
+.iagent-checkout-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+
+.iagent-checkout-footer {
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.75rem;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--ds-bg-primary);
+}
+
+.iagent-checkout-footer > .btn {
+  min-height: var(--ds-field-height);
+}
+
+.iagent-checkout-summary {
+  flex: 1 1 20rem;
+  align-items: end;
+  min-width: 0;
+  margin: 0;
+}
+
+.iagent-checkout-summary dt {
+  color: var(--ds-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.iagent-checkout-summary dd {
+  margin: 0.125rem 0 0;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.iagent-checkout-bonus dd {
+  color: var(--ds-brand-ink);
+}
+
+.iagent-checkout-total dd {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.iagent-redeem-form input::placeholder {
+  color: var(--ds-text-muted);
 }
 
 .iagent-message {
@@ -197,11 +443,15 @@
 .iagent-qr {
   display: block;
   flex: 0 0 auto;
-  width: 8.5rem;
+  width: 9.5rem;
   max-width: 100%;
   height: auto;
   overflow: hidden;
-  border-radius: var(--radius-xs);
+  padding: 0.375rem;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--ds-qr-background);
+  box-shadow: var(--ds-card-shadow);
 }
 
 .iagent-qr rect {
@@ -226,7 +476,9 @@
 }
 
 .iagent-payment-order {
-  padding: 1rem;
+  align-items: center;
+  gap: 1.125rem;
+  padding: clamp(1rem, 2.4vw, 1.375rem);
 }
 
 .iagent-order-heading {
@@ -264,15 +516,20 @@
 .iagent-kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: 0.5rem;
+  gap: 0.75rem;
 }
 
 .iagent-kpi {
   display: grid;
   align-content: start;
-  gap: 0.25rem;
+  gap: 0.375rem;
   min-width: 0;
-  padding: 0.75rem;
+  padding: 0.875rem 1rem;
+}
+
+.iagent-kpi-balance {
+  border-color: var(--ds-brand-border);
+  background-image: linear-gradient(var(--ds-brand-soft), transparent);
 }
 
 .iagent-kpi dl {
@@ -290,14 +547,21 @@
   font-size: var(--text-lg-plus);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-heading);
   overflow-wrap: anywhere;
+}
+
+.iagent-usage-range.settings-segment {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .iagent-chart {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.625rem;
-  padding: 1rem;
+  padding: 1.125rem;
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
@@ -306,7 +570,6 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 8.75rem;
   color: var(--ds-text-secondary);
   text-align: end;
 }
@@ -319,25 +582,30 @@
 .iagent-trend-svg {
   display: block;
   width: 100%;
-  height: 8.75rem;
+}
+
+.iagent-chart-scale,
+.iagent-trend-svg {
+  height: 9.5rem;
 }
 
 .iagent-chart-plot:focus-visible {
-  outline: 1px solid var(--ds-focus);
+  outline: 1px solid var(--ds-brand);
   outline-offset: 0.125rem;
 }
 
 .iagent-chart-grid-line {
-  stroke: var(--ds-border-strong);
+  stroke: var(--ds-border-default);
   vector-effect: non-scaling-stroke;
 }
 
 .iagent-chart-bar {
-  fill: var(--ds-accent-soft);
+  fill: color-mix(in oklab, var(--ds-brand) 65%, var(--ds-bg-secondary));
+  rx: var(--radius-3xs);
 }
 
 .iagent-chart-bucket.active .iagent-chart-bar {
-  fill: var(--ds-accent);
+  fill: var(--ds-brand);
 }
 
 .iagent-chart-hit {
@@ -364,6 +632,7 @@
   border: 1px solid var(--ds-border-strong);
   border-radius: var(--radius-xs);
   background: var(--ds-bg-elevated-opaque);
+  box-shadow: var(--ds-card-shadow);
   color: var(--ds-text-secondary);
   white-space: nowrap;
   pointer-events: none;
@@ -422,14 +691,14 @@
   height: 0.25rem;
   overflow: hidden;
   border-radius: var(--radius-full);
-  background: var(--ds-bg-active);
+  background: var(--ds-brand-soft);
 }
 
 .iagent-model-cost-rail span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--ds-accent-soft);
+  background: var(--ds-brand);
 }
 
 .iagent-table-scroll {
@@ -609,12 +878,22 @@
 }
 
 @media (max-width: 720px) {
-  .iagent-checkout-fields,
   .iagent-form-inline {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .iagent-form-inline > .btn {
     justify-self: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iagent-method-option.settings-segment-item,
+  .iagent-amount-field {
+    transition: none;
+  }
+
+  .iagent-method-option:active:not(:disabled) {
+    transform: none;
   }
 }

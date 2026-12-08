@@ -61,7 +61,7 @@ test("plugins page styles use design tokens in both themes", () => {
 
   assert.match(
     stylesSource,
-    /\.btn-primary\s*\{[\s\S]*?background:\s*var\(--ds-accent\);[\s\S]*?color:\s*var\(--ds-bg-primary\);/,
+    /\.btn-primary\s*\{[^}]*background:\s*var\(--ds-brand\);[^}]*color:\s*var\(--ds-brand-fg\);/,
   );
   assert.match(
     stylesSource,

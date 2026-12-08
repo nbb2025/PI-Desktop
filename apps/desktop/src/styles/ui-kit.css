@@ -62,18 +62,20 @@
   color: var(--ds-text-secondary);
 }
 .panel-card {
+  border: 1px solid var(--ds-border-default);
   border-radius: var(--radius-lg);
-  background: var(--ds-tile);
+  background: var(--ds-bg-secondary);
+  box-shadow: var(--ds-card-shadow);
 }
 
 .field-input,
 .field-select,
 .field-textarea {
   width: 100%;
-  border: 0;
+  border: 1px solid var(--ds-border-default);
   border-radius: var(--radius-sm);
-  background: var(--ds-tile-hover);
-  padding: 9px 11px;
+  background: var(--ds-settings-field-bg);
+  padding: 8px 10px;
   /* The whole field vocabulary pins to one height, so a native select (whose
      closed box resolves ~2px shorter on its own) and an input that asks for a
      smaller font (`text-sm-plus`) still line up with the plain input beside
@@ -83,14 +85,26 @@
   outline: none;
   transition:
     background var(--motion-duration-fast) var(--motion-ease-out),
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
     box-shadow var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.field-input[type="number"] {
+  appearance: textfield;
+}
+
+.field-input[type="number"]::-webkit-outer-spin-button,
+.field-input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .field-input:focus,
 .field-select:focus,
 .field-textarea:focus {
+  border-color: var(--ds-brand);
   background: var(--ds-raised);
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--ds-accent) 22%, transparent);
+  box-shadow: 0 0 0 3px var(--ds-brand-soft);
 }
 
 .field-input:read-only,
@@ -142,6 +156,7 @@
   font-size: var(--text-md);
   transition:
     background var(--motion-duration-fast) var(--motion-ease-out),
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
     color var(--motion-duration-fast) var(--motion-ease-out),
     opacity var(--motion-duration-fast) var(--motion-ease-out),
     transform var(--motion-duration-fast) var(--motion-ease-out);
@@ -152,20 +167,29 @@
 }
 
 .btn-primary {
-  background: var(--ds-accent);
-  color: var(--ds-bg-primary);
+  background: var(--ds-brand);
+  color: var(--ds-brand-fg);
+  font-weight: var(--font-weight-medium);
 }
 .btn-primary:hover:not(:disabled) {
-  background: var(--ds-accent-hover);
-  opacity: 1;
+  background: var(--ds-brand-hover);
+}
+.btn-primary:focus-visible {
+  outline-color: var(--ds-brand);
+}
+.btn-primary:disabled {
+  opacity: 0.45;
 }
 
 .btn-secondary {
-  background: var(--ds-tile-hover);
+  border: 1px solid var(--ds-border-default);
+  padding: 6px 11px;
+  background: var(--ds-bg-secondary);
   color: var(--ds-text-primary);
 }
 .btn-secondary:hover:not(:disabled) {
-  background: var(--ds-tile-deep);
+  border-color: var(--ds-border-strong);
+  background: var(--ds-bg-tertiary);
 }
 
 .btn-ghost {

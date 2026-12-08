@@ -94,10 +94,13 @@ window.piDesktop = {
         return ok({ success: true });
       case IPC.invoke.iagentBillingCheckout:
         return ok({
-          enabled: true, globalMin: 15, globalMax: 120, rechargeBonusNotice: "Fixture promotion",
+          enabled: true, globalMin: 15, globalMax: 120,
+          rechargeBonusNotice: "**Fixture promotion** Earn a bonus. - Get **3%** - <b>Terms apply</b>",
+          rechargeBonusTiers: [{ minAmount: 20, bonusPercent: 3 }],
           methods: [
             { id: "alipay", available: true, currency: "CNY", feeRate: 1.5 },
-            { id: "wxpay", available: false, currency: "CNY", feeRate: 1.5 },
+            { id: "wxpay", available: true, currency: "USD", feeRate: 0 },
+            { id: "stripe", available: false, currency: "USD", feeRate: 0 },
           ],
         });
       case IPC.invoke.iagentBillingCreateOrder:
@@ -265,11 +268,48 @@ window.runIagentFixture = async () => {
   click("Refresh", content());
   await waitFor(() => calls.some(({ channel }) => channel === IPC.invoke.iagentProfile), "Refresh requests the account profile");
 
-  await waitFor(() => button("¥20.00", checkout()), "Checkout has eligible quick amounts");
-  assert(!button("¥10.00", checkout()) && !button("¥200.00", checkout()), "Quick amounts stay within checkout bounds");
-  assert(text(".iagent-checkout-note", "1.5%") && text(".iagent-checkout-note", "Fixture promotion"), "Fee and promotion visible");
+  click("Recharge", content());
+  assert(document.activeElement === checkout(), "Recharge action focuses the checkout");
+  const amountField = await waitFor(() => checkout().querySelector(".iagent-amount-field input"), "Checkout amount input is ready");
+  const submitOrder = () => button("Create recharge order", checkout());
+  const preset = (amount) => [...checkout().querySelectorAll(".iagent-amount-tile")]
+    .find((tile) => tile.firstElementChild.textContent === amount);
+  assert(amountField.value === "50" && submitOrder()?.disabled === false &&
+    preset("¥50")?.getAttribute("aria-pressed") === "true", "Checkout opens with a valid 50 preset");
+  assert(preset("¥20") && preset("¥100") && !preset("¥10") && !preset("¥200"),
+    "Quick amounts include the bounded fallback and omit ineligible amounts");
+  assert(preset("¥20").textContent.includes("+3%"), "Eligible quick amounts show the matching bonus");
+  const promo = checkout().querySelector(".iagent-promo-banner");
+  assert(promo?.querySelector("h4 strong")?.textContent === "Fixture promotion" &&
+    promo.querySelector("li strong")?.textContent === "3%" &&
+    promo.textContent.includes("<b>Terms apply</b>") && !promo.querySelector("b") && !promo.textContent.includes("**"),
+    "Promotion renders the heading and emphasis while keeping server markup as text");
+  assert(text(".iagent-checkout-summary", "¥50.00") && text(".iagent-checkout-summary", "1.5%") &&
+    text(".iagent-checkout-bonus", "+¥1.50 (+3%)") && text(".iagent-checkout-total", "¥51.50"),
+    "Checkout shows amount, fee, bonus and expected credit");
+  const methods = checkout().querySelector("[role=radiogroup]");
+  const [alipay, wechat] = methods.querySelectorAll("[role=radio]");
+  assert(methods.getAttribute("aria-label") === "Payment method" && methods.children.length === 2 &&
+    alipay.getAttribute("aria-checked") === "true" && alipay.tabIndex === 0 && wechat.tabIndex === -1,
+    "Only available payment methods appear and the default is a radio tab stop");
+  flushSync(() => {
+    alipay.focus();
+    alipay.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  });
+  assert(wechat.getAttribute("aria-checked") === "true" && document.activeElement === wechat &&
+    amountField.value === "50" && text(".iagent-currency-prefix", "$") &&
+    text(".iagent-checkout-total", "$51.50") && !text(".iagent-checkout-summary", "Fee rate"),
+    "Arrow navigation selects WeChat and updates currency and fee without changing the amount");
+  click("Alipay", methods);
+  enter(".iagent-amount-field input", "121");
+  assert(submitOrder()?.disabled && amountField.getAttribute("aria-invalid") === "true" &&
+    document.getElementById(amountField.getAttribute("aria-describedby"))?.textContent.includes("¥15.00 to ¥120.00") &&
+    !checkout().querySelector(".iagent-checkout-summary"), "Invalid amounts explain the allowed range and cannot be submitted");
+  enter(".iagent-amount-field input", "15.25");
+  assert(submitOrder()?.disabled === false && text(".iagent-checkout-total", "¥15.25") &&
+    !checkout().querySelector(".iagent-checkout-bonus"), "A valid custom amount below the first tier has no bonus");
   async function createOrder() {
-    click("¥20.00", checkout());
+    flushSync(() => preset("¥20").click());
     click("Create recharge order", checkout());
     await waitFor(() => document.querySelector('svg[aria-label="Payment QR code"]'), "Pending payment QR is visible");
   }
@@ -287,6 +327,8 @@ window.runIagentFixture = async () => {
   await waitFor(() => text("[role=status]", "Canceled"), "Canceled order displays cancellation");
   assert(polls.size === 0, "Canceling an order stops polling");
 
+  const redeemInput = checkout().querySelector("input[autocomplete=off][maxlength='256']");
+  assert(redeemInput?.placeholder === "Enter your redemption code", "Redemption input shows the localized placeholder");
   enter("input[autocomplete=off][maxlength='256']", " fixture-redeem ");
   click("Redeem", checkout());
   await waitFor(() => balanceIs("$37.50") && text("[role=status]", "$5.00 added"), "Redemption credits the account and sidebar");

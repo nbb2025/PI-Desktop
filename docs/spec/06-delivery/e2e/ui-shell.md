@@ -1014,13 +1014,15 @@
      dock question card with its option row. Apply custom surface variables,
      keyboard-focus both searches, then remove the custom theme.
 - **Expected**:
-  - Work panel body reads as quiet `#fafafa` inset paper with a white header band.
-  - Settings fields, browser URL, segment tracks, and shortcut keycaps use light inset fills; focused fields lift with a neutral ring.
+  - Work panel body uses `#f9fafc` with a white header band.
+  - Settings cards and fields have hairlines. Focused text and number fields
+    show a teal ring, and number fields hide their spin buttons. The browser
+    URL, segment tracks, and shortcut keycaps retain their tonal control fills.
   - Toggle on-state keeps a white knob on the near-black track.
   - Hover fills on file-tree/diff/resize ease with shared motion tokens, and the divider matches the sidebar: a 32px centered grip on direct hover/focus, not a full-height hairline; keyboard focus and an in-progress drag use the solid accent.
   - Light dialog scrim is softer than the dark 45% veil (~28% ink).
   - The dock question card paints the composer plate in both palettes — light
-    `#ffffff` with the composer shadow, dark 96% `#212121` — and its option rows
+    `#ffffff` with the composer shadow, dark 96% `#1a202c` — and its option rows
     are inlaid `--ds-tile-deep` fills with no raised shadow. A custom
     `--ds-bg-composer` / `--ds-tile-deep` repaints both, and removing it
     restores the built-in paint.

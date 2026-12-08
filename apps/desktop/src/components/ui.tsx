@@ -684,16 +684,7 @@ export function SettingsToggle({
   );
 }
 
-export function SegmentedControl<T extends string>({
-  value,
-  onChange,
-  options,
-  label,
-  role = "radiogroup",
-  className,
-  itemClassName,
-  disabled,
-}: {
+export function SegmentedControl<T extends string>(props: {
   value: T;
   onChange: (value: T) => void;
   options: readonly {
@@ -708,28 +699,35 @@ export function SegmentedControl<T extends string>({
   itemClassName?: string;
   disabled?: boolean;
 }) {
+  const {
+    value, onChange, options, label, role = "radiogroup",
+    className, itemClassName, disabled,
+  } = props;
   const itemRole = role === "tablist" ? "tab" : role === "radiogroup" ? "radio" : undefined;
+  const radioTabStop = Math.max(0, options.findIndex((option) => option.value === value));
   return (
-    <div
-      className={cx("settings-segment", className)}
-      role={role}
-      aria-label={label}
-    >
-      {options.map((option) => (
+    <div className={cx("settings-segment", className)} role={role} aria-label={label}>
+      {options.map((option, index) => (
         <button
           key={option.value}
           type="button"
           {...(itemRole === "tab"
             ? { role: "tab", id: option.id ?? `${label}-tab-${option.value}`, "aria-controls": option.controls, "aria-selected": value === option.value }
             : itemRole === "radio"
-              ? { role: "radio", "aria-checked": value === option.value }
+              ? { role: "radio", "aria-checked": value === option.value, tabIndex: index === radioTabStop ? 0 : -1 }
               : { "aria-pressed": value === option.value })}
-          className={cx(
-            "settings-segment-item",
-            value === option.value && "active",
-            itemClassName,
-          )}
+          className={cx("settings-segment-item", value === option.value && "active", itemClassName)}
           disabled={disabled}
+          onKeyDown={itemRole === "radio" ? (event) => {
+            const direction = ["ArrowRight", "ArrowDown"].includes(event.key) ? 1
+              : ["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 0;
+            if (!direction) return;
+            event.preventDefault();
+            const next = (index + direction + options.length) % options.length;
+            const button = event.currentTarget.parentElement?.children[next];
+            if (button instanceof HTMLButtonElement) button.focus();
+            onChange(options[next].value);
+          } : undefined}
           onClick={() => onChange(option.value)}
         >
           {option.label}

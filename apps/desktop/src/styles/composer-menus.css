@@ -1,16 +1,11 @@
 /*
-  Composer menus — the dark composer box treatment (DARK_COMPOSER_BOX), the
-  permission-mode chip menu, the model × reasoning picker and its
+  Composer menus — the permission-mode chip menu, the model × reasoning picker and its
   provider/model groups, and the composer plus menu.
 */
 
-/* DARK_COMPOSER_BOX — Codex elevated-primary + elevation-prominent */
+/* Contributed dark themes can still set the composer plate with this token. */
 :root[data-theme="dark"] .composer-shell {
-  /* Codex elevated-primary: #212121f5 / gray-800 96% (not flat solid) */
   background: var(--ds-bg-elevated-primary);
-  box-shadow: var(--ds-shadow-composer);
-  border: 0;
-  outline: 0;
 }
 
 :root[data-theme="dark"] .composer-input::placeholder,

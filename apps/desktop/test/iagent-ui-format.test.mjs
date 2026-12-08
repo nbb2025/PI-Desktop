@@ -6,11 +6,15 @@ import {
   formatIagentCost,
   formatIagentDuration,
   formatIagentMoney,
+  formatIagentPresetAmount,
   formatIagentTokens,
+  getIagentRechargeBonus,
+  getIagentRechargePresets,
   iagentAccountInitial,
   iagentOrderState,
   iagentQrSvg,
   iagentTotpErrorKey,
+  parseRechargeNotice,
   safeIagentHttpsUrl,
 } from "../src/features/iagent/iagent-format.ts";
 import { iagentUsagePoints, iagentUsageWindow } from "../src/features/iagent/iagent-usage.ts";
@@ -38,6 +42,63 @@ test("balance, payment currency, small usage charges and token counts format fai
   const account = { id: 41, email: "fixture@example.test" };
   assert.equal(connectedIagentAccount({ sync: "stale", account }), account);
   assert.equal(connectedIagentAccount({ sync: "expired", account }), undefined);
+});
+
+test("recharge notices split the anniversary heading, intro, and inline bonus bullets", () => {
+  const notice = "**🎁 iAgent 一周年庆 | 充值最高加赠 8%** 感谢这一年来的陪伴与支持！周年庆充值福利来了！ - 充值未满 300，加赠 **3%** - 充值满 300、未满 500，加赠 **5%** - 充值满 500，加赠 **8%**";
+  assert.deepEqual(parseRechargeNotice(notice), {
+    title: [{ text: "🎁 iAgent 一周年庆 | 充值最高加赠 8%", bold: true }],
+    intro: [{ text: "感谢这一年来的陪伴与支持！周年庆充值福利来了！" }],
+    bullets: [
+      [{ text: "充值未满 300，加赠 " }, { text: "3%", bold: true }],
+      [{ text: "充值满 300、未满 500，加赠 " }, { text: "5%", bold: true }],
+      [{ text: "充值满 500，加赠 " }, { text: "8%", bold: true }],
+    ],
+  });
+});
+
+test("recharge notices keep plain text, ignore empty items, and treat markup as text", () => {
+  assert.deepEqual(parseRechargeNotice(" Fixture promotion "), {
+    title: [{ text: "Fixture promotion" }], intro: [], bullets: [],
+  });
+  assert.deepEqual(parseRechargeNotice("  **"), { title: [], intro: [], bullets: [] });
+  assert.deepEqual(parseRechargeNotice("\r\n- **Early - 3%**\r\n  - <b>Literal</b>\n- \n- Unclosed **offer"), {
+    title: [],
+    intro: [],
+    bullets: [
+      [{ text: "Early - 3%", bold: true }],
+      [{ text: "<b>Literal</b>" }],
+      [{ text: "Unclosed " }, { text: "offer" }],
+    ],
+  });
+});
+
+test("recharge presets respect the bounds and omit decimal zeros on whole amounts", () => {
+  assert.deepEqual(getIagentRechargePresets(10, 500), [10, 50, 100, 300, 500]);
+  assert.deepEqual(getIagentRechargePresets(15, 120), [20, 50, 100]);
+  assert.deepEqual(getIagentRechargePresets(101, 299), [200]);
+  assert.deepEqual(getIagentRechargePresets(21, 49), []);
+  assert.deepEqual(getIagentRechargePresets(0), [10, 50, 100, 300, 500]);
+  assert.equal(formatIagentPresetAmount(10, "zh-CN", "CNY"), "¥10");
+  assert.equal(formatIagentPresetAmount(20, "en-US", "USD"), "$20");
+  assert.equal(formatIagentPresetAmount(10.5, "en-US", "CNY"), "¥10.50");
+});
+
+test("recharge bonus uses the highest eligible threshold and has no below-tier fallback", () => {
+  const tiers = [
+    { minAmount: 10, bonusPercent: 3 },
+    { minAmount: 500, bonusPercent: 8 },
+    { minAmount: 300, bonusPercent: 5 },
+  ];
+  assert.equal(getIagentRechargeBonus(9.99, tiers), undefined);
+  assert.equal(getIagentRechargeBonus(Infinity, tiers), undefined);
+  assert.equal(getIagentRechargeBonus(50), undefined);
+  assert.deepEqual(getIagentRechargeBonus(50, tiers), { bonusPercent: 3, bonusAmount: 1.5 });
+  assert.deepEqual(getIagentRechargeBonus(300, tiers), { bonusPercent: 5, bonusAmount: 15 });
+  assert.deepEqual(getIagentRechargeBonus(500, tiers), { bonusPercent: 8, bonusAmount: 40 });
+  assert.equal(getIagentRechargeBonus(500, [...tiers, { minAmount: 450, bonusPercent: 100 }])?.bonusPercent, 8);
+  assert.equal(getIagentRechargeBonus(400, [...tiers, { minAmount: 400, bonusPercent: 0 }]), undefined);
+  assert.deepEqual(tiers.map(({ minAmount }) => minAmount), [10, 500, 300]);
 });
 
 test("TOTP localization handles API codes, the preload error envelope and HTTP rate limits", () => {

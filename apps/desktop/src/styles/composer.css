@@ -163,18 +163,21 @@
   /* Positioning context for the autocomplete panel (D123–D125, ADR 0024). */
   position: relative;
   width: 100%;
+  border: 1px solid var(--ds-border-default);
   border-radius: var(--ds-composer-radius-lg, var(--radius-2xl));
   background: var(--ds-bg-composer);
   box-shadow: var(--ds-shadow-composer);
   isolation: isolate;
   transition:
     background var(--motion-duration-fast) var(--motion-ease-out),
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
     box-shadow var(--motion-duration-normal) var(--motion-ease-out),
     transform var(--motion-duration-normal) var(--motion-ease-out);
 }
 
 /* Focus deepens the lift without changing the geometry of the shell. */
 .composer-shell:focus-within {
+  border-color: var(--ds-brand-border);
   box-shadow: var(--ds-shadow-composer-focus);
 }
 
@@ -515,13 +518,19 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-full);
-  background: var(--ds-accent);
-  color: var(--ds-bg-primary);
-  transition: opacity var(--motion-duration-fast) var(--motion-ease-out), transform var(--motion-duration-fast) var(--motion-ease-out);
+  background: var(--ds-brand);
+  color: var(--ds-brand-fg);
+  transition:
+    background var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-fast) var(--motion-ease-out);
 }
 
 .send-btn:hover:not(:disabled) {
-  opacity: 0.9;
+  background: var(--ds-brand-hover);
+}
+
+.send-btn:focus-visible {
+  outline-color: var(--ds-brand);
 }
 
 .send-btn:disabled {
@@ -552,7 +561,7 @@
 
 .send-btn:active:not(:disabled),
 .stop-btn:active:not(:disabled) {
-  transform: scale(0.94);
+  transform: scale(0.98);
 }
 
 .nav-item {

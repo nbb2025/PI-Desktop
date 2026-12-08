@@ -1,18 +1,43 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { IagentBillingCheckout, IagentPaymentOrder, IagentRedeemResult } from "@pi-desktop/shared";
-import { IconCheck } from "../../components/icons";
-import { SettingsMenuSelect } from "../../components/settings/SettingsMenuSelect";
-import { Badge, Button, Field, Input } from "../../components/ui";
+import { IconChat, IconCheck, IconCreditCard, IconSmartphone } from "../../components/icons";
+import { Badge, Button, Field, Input, SegmentedControl } from "../../components/ui";
 import { api } from "../../lib/api";
 import { SettingsCard } from "../settings/primitives";
-import { formatIagentDate, formatIagentMoney, iagentOrderState, iagentPaymentMethodKey } from "./iagent-format";
+import {
+  formatIagentDate,
+  formatIagentMoney,
+  formatIagentPresetAmount,
+  getIagentRechargeBonus,
+  getIagentRechargePresets,
+  iagentOrderState,
+  iagentPaymentMethodKey,
+  isIagentRechargeAmountInRange,
+  parseRechargeNotice,
+} from "./iagent-format";
 import { IagentOrderActions } from "./IagentOrderActions";
 import { IagentQr, IagentQueryState } from "./IagentUi";
 import { useIagentQuery } from "./useIagentQuery";
 
-const quickAmounts = [10, 20, 50, 100, 200];
 const orderPollInterval = 3000;
+
+function RechargePromo({ notice }: { notice: string }) {
+  const { title, intro, bullets } = parseRechargeNotice(notice);
+  if (!title.length && !bullets.length) return null;
+  const render = (segments: typeof title) => segments.map(({ text, bold }, index) => (
+    bold ? <strong key={index}>{text}</strong> : <Fragment key={index}>{text}</Fragment>
+  ));
+  return (
+    <div className="iagent-promo-banner">
+      {title.length > 0 ? <h4>{render(title)}</h4> : null}
+      {intro.length > 0 ? <p>{render(intro)}</p> : null}
+      {bullets.length > 0 ? (
+        <ul>{bullets.map((item, index) => <li key={index}>{render(item)}</li>)}</ul>
+      ) : null}
+    </div>
+  );
+}
 
 function RechargeForm({ checkout, creating, onCreate }: {
   checkout: IagentBillingCheckout;
@@ -20,8 +45,16 @@ function RechargeForm({ checkout, creating, onCreate }: {
   onCreate: (amount: number, method: string) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const [amount, setAmount] = useState("");
+  const minimum = Math.max(checkout.globalMin, 0);
+  const maximum = checkout.globalMax > 0 ? checkout.globalMax : undefined;
+  const suggested = getIagentRechargePresets(minimum, maximum);
+  const [amount, setAmount] = useState(() => {
+    const initial = suggested.includes(50) ? 50 : suggested[0] ?? minimum;
+    return initial > 0 ? String(initial) : "";
+  });
   const [methodId, setMethodId] = useState("");
+  const quickAmountsId = useId();
+  const amountHintId = useId();
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const available = checkout.methods.filter((item) => item.available);
   const method = available.find((item) => item.id === methodId) ?? available[0];
@@ -30,63 +63,110 @@ function RechargeForm({ checkout, creating, onCreate }: {
   }
 
   const currency = method.currency.toUpperCase();
+  const currencyPrefix = currency === "CNY" ? "¥" : currency === "USD" ? "$" : currency;
   const money = (value: number) => formatIagentMoney(value, locale, currency);
-  const percent = (value: number) => new Intl.NumberFormat(locale, {
+  const percentFormat = new Intl.NumberFormat(locale, {
     style: "percent", maximumFractionDigits: 3,
-  }).format(value / 100);
+  });
+  const percent = (value: number) => percentFormat.format(value / 100);
   const parsed = Number(amount);
-  const maximum = checkout.globalMax > 0 ? checkout.globalMax : undefined;
-  const inRange = (value: number) => value > 0 && value >= checkout.globalMin && (maximum === undefined || value <= maximum);
-  const suggested = quickAmounts.filter(inRange);
-  const bonusTiers = (checkout.rechargeBonusTiers ?? [])
-    .filter((tier) => tier.minAmount >= 0 && tier.bonusPercent > 0)
-    .sort((left, right) => right.minAmount - left.minAmount);
-  const tier = bonusTiers.find((tier) => parsed >= tier.minAmount) ?? bonusTiers.at(-1);
+  const validAmount = isIagentRechargeAmountInRange(parsed, minimum, maximum);
+  const bonus = validAmount ? getIagentRechargeBonus(parsed, checkout.rechargeBonusTiers) : undefined;
+  const methodLabel = t("settings.iagent.payment.method");
+
+  function amountHint() {
+    if (minimum > 0 && maximum !== undefined) {
+      return t("settings.iagent.payment.amountRange", { minimum: money(minimum), maximum: money(maximum) });
+    }
+    if (minimum > 0) return t("settings.iagent.payment.amountMinimum", { minimum: money(minimum) });
+    if (maximum !== undefined) return t("settings.iagent.payment.amountMaximum", { maximum: money(maximum) });
+    return t("settings.iagent.payment.amountPositive");
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!creating && method && Number.isFinite(parsed) && inRange(parsed)) onCreate(parsed, method.id);
+    if (!creating && method && validAmount) onCreate(parsed, method.id);
   }
 
   return (
-    <form className="iagent-form" onSubmit={submit} aria-busy={creating}>
+    <form className="iagent-form iagent-recharge-form" onSubmit={submit} aria-busy={creating}>
+      {checkout.rechargeBonusNotice ? <RechargePromo notice={checkout.rechargeBonusNotice} /> : null}
       {suggested.length > 0 ? (
-        <div className="iagent-actions" role="group" aria-label={t("settings.iagent.payment.quickAmounts")}>
-          {suggested.map((value) => (
-            <Button key={value} type="button" size="sm" className="iagent-amount-chip"
-              aria-pressed={parsed === value} disabled={creating} onClick={() => setAmount(String(value))}>
-              {money(value)}
-            </Button>
-          ))}
+        <div>
+          <p className="iagent-field-label" id={quickAmountsId}>{t("settings.iagent.payment.quickAmounts")}</p>
+          <div className="iagent-amount-grid" role="group" aria-labelledby={quickAmountsId}>
+            {suggested.map((value) => {
+              const presetBonus = getIagentRechargeBonus(value, checkout.rechargeBonusTiers);
+              return (
+                <Button key={value} type="button" className="iagent-amount-tile"
+                  aria-pressed={parsed === value} disabled={creating} onClick={() => setAmount(String(value))}>
+                  <span>{formatIagentPresetAmount(value, locale, currency)}</span>
+                  {presetBonus ? <Badge className="iagent-amount-bonus">+{percent(presetBonus.bonusPercent)}</Badge> : null}
+                </Button>
+              );
+            })}
+          </div>
         </div>
       ) : null}
       <div className="iagent-checkout-fields">
-        <Field label={t("settings.iagent.payment.amount", { currency })}>
-          <Input type="number" min={Math.max(checkout.globalMin, 0)}
-            max={maximum} step="any" inputMode="decimal" required disabled={creating}
-            value={amount} onChange={(event) => setAmount(event.target.value)} />
-        </Field>
-        <div className="iagent-picker-field">
-          <div className="iagent-field-label">{t("settings.iagent.payment.method")}</div>
-          <SettingsMenuSelect fullWidth value={method.id} onChange={setMethodId} busy={creating}
-            label={t("settings.iagent.payment.method")}
+        <div>
+          <Field label={t("settings.iagent.payment.amount", { currency })}>
+            <span className="iagent-amount-field">
+              <span className="iagent-currency-prefix" aria-hidden>{currencyPrefix}</span>
+              <Input type="number" min={minimum} max={maximum} step="any" inputMode="decimal" required
+                aria-invalid={!validAmount} aria-describedby={!validAmount ? amountHintId : undefined}
+                disabled={creating} value={amount} onChange={(event) => setAmount(event.target.value)} />
+            </span>
+          </Field>
+          {!validAmount ? <p id={amountHintId} className="iagent-amount-hint">{amountHint()}</p> : null}
+        </div>
+        <div>
+          <p className="iagent-field-label">{methodLabel}</p>
+          <SegmentedControl role="radiogroup" label={methodLabel} value={method.id} onChange={setMethodId}
+            className="iagent-methods" itemClassName="iagent-method-option" disabled={creating}
             options={available.map(({ id }) => {
               const key = iagentPaymentMethodKey(id);
-              return { id, label: key ? t(key) : id };
+              const alipay = key === "settings.iagent.payment.alipay";
+              const wechat = key === "settings.iagent.payment.wxpay";
+              const Icon = alipay ? IconSmartphone : wechat ? IconChat : IconCreditCard;
+              return {
+                value: id,
+                label: <>
+                  <span className="iagent-method-mark" data-method={alipay ? "alipay" : wechat ? "wechat" : undefined} aria-hidden>
+                    <Icon size={14} />
+                  </span>
+                  <span className="iagent-method-name">{key ? t(key) : id}</span>
+                </>,
+              };
             })} />
         </div>
       </div>
-      {method.feeRate > 0 || checkout.rechargeBonusNotice || tier ? (
-        <div className="iagent-checkout-note iagent-muted">
-          {method.feeRate > 0 ? <p>{t("settings.iagent.payment.fee", { rate: percent(method.feeRate) })}</p> : null}
-          {checkout.rechargeBonusNotice ? <p>{checkout.rechargeBonusNotice}</p>
-            : tier ? <p>{t("settings.iagent.payment.bonusTier", {
-              amount: money(tier.minAmount), rate: percent(tier.bonusPercent),
-            })}</p> : null}
-        </div>
-      ) : null}
-      <div className="iagent-actions">
-        <Button type="submit" variant="primary" disabled={creating || !Number.isFinite(parsed) || !inRange(parsed)}>
+      <div className="iagent-checkout-footer">
+        {validAmount ? (
+          <dl className="iagent-checkout-summary" aria-live="polite">
+            <div>
+              <dt>{t("settings.iagent.payment.payAmount")}</dt>
+              <dd>{money(parsed)}</dd>
+            </div>
+            {bonus ? (
+              <div className="iagent-checkout-bonus">
+                <dt>{t("settings.iagent.payment.bonusCredit")}</dt>
+                <dd>+{money(bonus.bonusAmount)} (+{percent(bonus.bonusPercent)})</dd>
+              </div>
+            ) : null}
+            {method.feeRate > 0 ? (
+              <div>
+                <dt>{t("settings.iagent.payment.feeRate")}</dt>
+                <dd>{percent(method.feeRate)}</dd>
+              </div>
+            ) : null}
+            <div className="iagent-checkout-total">
+              <dt>{t("settings.iagent.payment.estimatedCredit")}</dt>
+              <dd>{money(parsed + (bonus?.bonusAmount ?? 0))}</dd>
+            </div>
+          </dl>
+        ) : null}
+        <Button type="submit" variant="primary" disabled={creating || !validAmount}>
           {t(creating ? "settings.iagent.payment.creatingOrder" : "settings.iagent.payment.createOrder")}
         </Button>
       </div>
@@ -160,11 +240,11 @@ function RedeemCard({ refresh }: { refresh: () => Promise<void> }) {
 
   return (
     <SettingsCard title={t("settings.iagent.payment.redeemTitle")}>
-      <form className="iagent-form" onSubmit={(event) => void submit(event)} aria-busy={busy}>
+      <form className="iagent-form iagent-redeem-form" onSubmit={(event) => void submit(event)} aria-busy={busy}>
         <div className="iagent-form-inline">
           <Field label={t("settings.iagent.payment.redeemCode")}>
             <Input value={code} onChange={(event) => setCode(event.target.value)} maxLength={256}
-              autoComplete="off" disabled={busy} required />
+              placeholder={t("settings.iagent.payment.redeemPlaceholder")} autoComplete="off" disabled={busy} required />
           </Field>
           <Button type="submit" disabled={busy || !code.trim()}>{t("settings.iagent.payment.redeem")}</Button>
         </div>

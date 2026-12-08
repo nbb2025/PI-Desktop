@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IconActivity } from "../../../components/icons";
-import { Button, Panel, SegmentedControl } from "../../../components/ui";
+import { Button, cx, Panel, SegmentedControl } from "../../../components/ui";
 import { api } from "../../../lib/api";
 import { useAppStore } from "../../../stores/app-store";
 import {
@@ -61,7 +61,7 @@ function SignedInBilling({ balance }: { balance?: number }) {
     <div className="settings-stack iagent-settings">
       <div className="iagent-kpis" aria-busy={statsQuery.result.status === "loading"}>
         {metrics.map((metric) => (
-          <Panel key={metric.label} className="iagent-kpi">
+          <Panel key={metric.label} className={cx("iagent-kpi", metric.label === "settings.iagent.balance" && "iagent-kpi-balance")}>
             <dl>
               <dt>{t(metric.label)}</dt>
               <dd>{metric.value}</dd>
@@ -75,6 +75,7 @@ function SignedInBilling({ balance }: { balance?: number }) {
       ) : null}
       <SettingsCard title={t("settings.iagent.usage.trend")} action={
         <SegmentedControl role="group" label={t("settings.iagent.usage.range")} value={range} onChange={setRange}
+          className="iagent-usage-range"
           options={[
             { value: "24h", label: t("settings.iagent.usage.last24Hours") },
             { value: "7d", label: t("settings.iagent.usage.last7Days") },

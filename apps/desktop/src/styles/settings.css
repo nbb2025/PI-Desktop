@@ -109,7 +109,6 @@
   flex-direction: column;
   width: var(--ds-settings-nav-width);
   flex: 0 0 var(--ds-settings-nav-width);
-  /* D297: no right rule; the rail's own tone separates it from the content. */
   padding: 0;
   gap: 0;
   overflow: hidden;
@@ -140,7 +139,6 @@
 .settings-search.field-input {
   width: 100%;
   height: 34px;
-  border: 0;
   border-radius: var(--radius-full);
   background: var(--ds-settings-field-bg);
   color: var(--ds-text-primary);
@@ -151,10 +149,6 @@
 
 .settings-search::placeholder {
   color: var(--ds-text-muted);
-}
-
-.settings-search:focus {
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--ds-accent) 28%, transparent);
 }
 
 .settings-nav-scroll {
@@ -448,7 +442,7 @@
   gap: 18px;
 }
 
-/* D297: a panel is one soft tile. No ring in either theme; tone does the work. */
+/* Standalone panels use a tile. Titled cards add a hairline and elevation. */
 .settings-panel {
   display: flex;
   flex-direction: column;
@@ -473,8 +467,9 @@
 }
 
 .settings-card-block > .settings-panel {
-  border: 1px solid var(--ds-border-subtle);
-  background: color-mix(in oklab, var(--ds-tile) 70%, transparent);
+  border: 1px solid var(--ds-border-default);
+  background: var(--ds-bg-secondary);
+  box-shadow: var(--ds-card-shadow);
 }
 
 .settings-card-block > .settings-panel:has(> .settings-row) {
@@ -2870,13 +2865,7 @@
   visibility: visible;
 }
 
-/*
-  The menu floats over the settings panel (--ds-bg-secondary, #212121 in the
-  built-in dark) and the shared elevated gray is only #282828 — too close to
-  read as detached. Light mode keeps the plain white surface, where the ring
-  and drop shadow already separate it. Both colours ride tokens so a
-  contributed theme can move the plate with the rest of the settings chrome.
-*/
+/* Dark menus add a tonal lift over the settings panel. */
 :root[data-theme="dark"] .agent-capability-menu {
   background: color-mix(in oklab, var(--ds-text-primary) 8%, var(--ds-bg-secondary));
   box-shadow:

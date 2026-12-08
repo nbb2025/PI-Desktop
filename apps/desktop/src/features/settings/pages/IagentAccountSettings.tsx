@@ -1,7 +1,7 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { IAGENT_ORIGIN, type IagentStatus } from "@pi-desktop/shared";
-import { IconArrowUpRight, IconRefresh } from "../../../components/icons";
+import { IconArrowUpRight, IconPlus, IconRefresh } from "../../../components/icons";
 import { IagentAccountControls } from "../../../components/settings/IagentAccountCard";
 import { Badge, Button, Field, Input, Panel, PasswordInput } from "../../../components/ui";
 import { api } from "../../../lib/api";
@@ -124,6 +124,7 @@ function SignedInAccount({
   const { t, i18n } = useTranslation();
   const openSettings = useAppStore((s) => s.openSettings);
   const rechargeRef = useRef<HTMLDivElement>(null);
+  const rechargeId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -157,7 +158,7 @@ function SignedInAccount({
               {username && username !== owner.email ? <span>{owner.email}</span> : null}
             </div>
           </div>
-          <Button type="button" size="sm" variant="ghost" disabled={busy}
+          <Button type="button" size="sm" variant="ghost" className="iagent-hero-sign-out" disabled={busy}
             onClick={() => void run(async () => setStatus(await api.iagentLogout()))}>
             {t("settings.iagent.signOut")}
           </Button>
@@ -173,10 +174,12 @@ function SignedInAccount({
         </div>
         <div className="iagent-hero-footer">
           <div className="iagent-actions">
-            <Button type="button" variant="primary" onClick={() => {
+            <Button type="button" variant="primary" aria-controls={rechargeId} onClick={() => {
               rechargeRef.current?.focus({ preventScroll: true });
               rechargeRef.current?.scrollIntoView({ block: "start" });
-            }}>{t("settings.iagent.payment.recharge")}</Button>
+            }}>
+              <IconPlus size={14} aria-hidden /> {t("settings.iagent.payment.recharge")}
+            </Button>
             <Button type="button" onClick={() => openSettings("billing")}>
               {t("settings.iagent.usage.shortTitle")}
             </Button>
@@ -194,7 +197,7 @@ function SignedInAccount({
         </div>
         {error ? <p className="iagent-error" role="alert">{t("settings.iagent.accountError")}</p> : null}
       </Panel>
-      <div ref={rechargeRef} className="iagent-scroll-target" tabIndex={-1}
+      <div id={rechargeId} ref={rechargeRef} className="iagent-scroll-target" tabIndex={-1}
         role="region" aria-label={t("settings.iagent.payment.title")}>
         <IagentRechargeCard refresh={refresh} />
       </div>

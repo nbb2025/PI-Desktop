@@ -96,12 +96,15 @@ the page underneath keeps its state.
   status, and shortcuts to Recharge and Usage. The footer and both iAgent
   destinations subscribe to the same account status, including balance
   changes from payments and redemption.
-- Recharge offers eligible preset amounts and custom entry with the
-  available payment methods and their fees and promotions. A pending order
-  shows its QR code when supplied, a browser action for a validated HTTPS
-  payment URL, and cancellation. Desktop checks the pending order every
-  three seconds while the panel is open. Redeem applies a code to the account
-  and shows the credited balance when returned.
+- Recharge opens with 50 selected when allowed. Otherwise it starts with
+  the first eligible preset or the configured minimum. Presets display
+  their bonus rate, and a custom amount shows the allowed range when
+  invalid. The payment method cards support arrow-key selection. Checkout
+  shows the pay amount, any bonus and fee rate, and the estimated credit.
+  A pending order shows its QR code when supplied, a browser action for a
+  validated HTTPS payment URL, and cancellation. Desktop checks the pending
+  order every three seconds while the panel is open. Redeem applies a code
+  to the account and shows the credited balance when returned.
 - Two-factor settings appear when the account supports the feature. Enabling
   or disabling requires email or password verification. Email code sending
   has a 60-second cooldown. Enabling then presents a local setup QR, a

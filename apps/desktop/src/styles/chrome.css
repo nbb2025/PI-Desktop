@@ -369,6 +369,7 @@
   background-image: var(--ds-bg-sidebar-image, none);
   background-repeat: no-repeat;
   background-size: cover;
+  box-shadow: inset -1px 0 var(--ds-border-subtle);
 }
 
 .sidebar {
@@ -501,7 +502,7 @@
  * rather than motion. Hold the content at the dock's full width and let
  * `overflow: hidden` wipe it — one content layout instead of one per frame.
  * `min-width` (not `width`) so a wider dock still stretches its children. The
- * dock draws no edge stroke (D297), so the pin is the full dock width.
+ * inset rail hairline keeps the pin at the full dock width.
  */
 .sidebar-header,
 .sidebar-body {

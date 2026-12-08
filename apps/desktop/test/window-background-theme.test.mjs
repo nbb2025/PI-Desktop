@@ -2,6 +2,7 @@ import { readAppSource, readMainSource } from "./helpers/source-contracts.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { BUILTIN_THEMES } from "@pi-desktop/shared/theme";
 
 const protocolSource = await readFile(
   new URL("../../../packages/shared/src/protocol.ts", import.meta.url),
@@ -62,13 +63,15 @@ test("theme changes synchronize the native window background on every platform",
   );
 });
 
-test("the built-in window palette is declared once", async () => {
-  const builtinTheme = await readFile(
-    new URL("../../../packages/shared/src/theme.ts", import.meta.url),
+test("the native window palette matches the renderer canvas", async () => {
+  const tokens = await readFile(
+    new URL("../src/styles/tokens.css", import.meta.url),
     "utf8",
   );
-  assert.match(builtinTheme, /windowBackground: "#ffffff"/);
-  assert.match(builtinTheme, /windowBackground: "#181818"/);
+  for (const { id, windowBackground } of BUILTIN_THEMES) {
+    const palette = tokens.split(':root[data-theme="' + id + '"] {')[1]?.split("}")[0];
+    assert.equal(palette?.match(/--ds-bg-primary:\s*(#[0-9a-f]{6});/)?.[1], windowBackground, id);
+  }
   for (const relative of [
     "../electron/main/bootstrap/window.ts",
     "../electron/main/plugin-panel-host.ts",
@@ -79,6 +82,6 @@ test("the built-in window palette is declared once", async () => {
     assert.match(source, /builtinWindowBackground/);
     // The dark plate is the distinctive half of the pair; the panel preload
     // still names #ffffff as page ink, which the theme table does not own.
-    assert.doesNotMatch(source, /#181818/);
+    assert.doesNotMatch(source, /#(?:181818|13171f)/i);
   }
 });

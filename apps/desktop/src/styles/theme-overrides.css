@@ -45,15 +45,6 @@
   color: var(--ds-text-secondary);
 }
 
-/* LIGHT_CODEX_OVERRIDES — density/chrome tweaks on top of semantic tokens */
-:root[data-theme="light"] .composer-shell {
-  /* WorkBuddy-style restraint: one solid plate, no decorative gradient. */
-  background: var(--ds-bg-composer);
-  background-image: none;
-  outline: none;
-  border: 0;
-}
-
 /* Home and thread-docked composers share the base shell metrics. The home
  * variant only controls placement and placeholder copy; visual spacing stays
  * identical in both conversation states. */

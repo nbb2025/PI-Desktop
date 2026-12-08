@@ -6,11 +6,7 @@
   scripts/check-style-tokens.mjs.
 */
 
-/*
-  Visual system aligned to local Codex desktop (ChatGPT.app / electron-dark).
-  Palette sourced from Codex CSS tokens: gray-0..1000, surface #181818.
-  Accent is neutral gray-scale (not blue) so chrome, markdown, and plugins stay monochrome.
-*/
+/* Cool slate and mist surfaces with a separate teal action palette. */
 
 :root,
 :root[data-theme="dark"] {
@@ -35,8 +31,8 @@
   --accent-400: #ffffff;
   --accent-900: #303030;
 
-  --ds-bg-primary: var(--gray-900);
-  --ds-settings-rail-bg: var(--ds-bg-under);
+  --ds-bg-primary: #13171f;
+  --ds-settings-rail-bg: #0f1319;
   --ds-bg-sidebar: var(--ds-settings-rail-bg, var(--ds-bg-under));
   /*
    * Optional paint layer for the sidebar surface (gradients / images).
@@ -45,10 +41,10 @@
    * a gradient or picture plate.
    */
   --ds-bg-sidebar-image: none;
-  --ds-bg-secondary: var(--gray-800);
-  --ds-bg-tertiary: var(--gray-750);
-  --ds-bg-inset: var(--gray-1000);
-  --ds-bg-under: #000000;
+  --ds-bg-secondary: #181d27;
+  --ds-bg-tertiary: #1f2633;
+  --ds-bg-inset: #0c0f14;
+  --ds-bg-under: #0c0f14;
   /*
    * The dock column and its raised header/chrome strips carry their own tokens
    * so a contributed theme can move them: before D419 the light values were
@@ -56,12 +52,11 @@
    */
   --ds-bg-dock: var(--ds-bg-secondary);
   --ds-bg-dock-raised: transparent;
-  --ds-bg-elevated: color-mix(in oklab, var(--gray-800) 96%, transparent);
-  --ds-bg-elevated-opaque: var(--gray-750);
+  --ds-bg-elevated: color-mix(in oklab, var(--ds-bg-secondary) 96%, transparent);
+  --ds-bg-elevated-opaque: var(--ds-bg-tertiary);
   --ds-bg-hover: color-mix(in oklab, var(--gray-0) 6%, transparent);
   --ds-bg-active: color-mix(in oklab, var(--gray-0) 10%, transparent);
-  /* Codex elevated-primary #212121f5 / color-mix(gray-800 96%, transparent) */
-  --ds-bg-composer: color-mix(in oklab, var(--gray-800) 96%, transparent);
+  --ds-bg-composer: color-mix(in oklab, #1a202c 96%, transparent);
   /*
     macOS sidebar and boot-splash glass (chrome.css). The native sidebar
     vibrancy material carries the blur, so the renderer only adds a thin tint
@@ -77,40 +72,41 @@
   /*
     One white-alpha ramp for the whole secondary/muted/faint tier. gray-500 and
     gray-600 used to sit here, but those are ink values for a pale surface: on
-    the #181818 plate they land at 2.7:1 and 1.7:1, so mono ids, row meta, tool
-    chips, and inactive scope segments were effectively unreadable. Alpha rather
-    than a flat hex keeps each step consistent over hover and elevated fills too.
+    a dark plate they are too faint for mono ids, row meta, tool chips, and
+    inactive scope segments. Alpha keeps each step consistent over hover and
+    elevated fills too.
   */
   --ds-text-secondary: color-mix(in oklab, var(--gray-0) 70%, transparent);
   --ds-text-muted: color-mix(in oklab, var(--gray-0) 52%, transparent);
   --ds-text-faint: color-mix(in oklab, var(--gray-0) 38%, transparent);
-  --ds-border-default: color-mix(in oklab, var(--gray-0) 8%, transparent);
-  --ds-border-subtle: color-mix(in oklab, var(--gray-0) 5%, transparent);
-  --ds-border-strong: color-mix(in oklab, var(--gray-0) 14%, transparent);
-  /*
-    Divider-free surfaces (D297). In-flow structure is carried by three tonal
-    layers instead of strokes: the page, a soft tile mixed from the text colour,
-    and a raised layer (an opaque lift plus a soft shadow) for the active pill
-    of a control or a block that must read as "on top". Border tokens above stay
-    for floating layers — menus, dialogs, tooltips — where an edge is an
-    elevation cue rather than a partition.
-  */
+  --ds-border-subtle: color-mix(in oklab, #e6edf7 6%, transparent);
+  --ds-border-default: color-mix(in oklab, #e6edf7 10%, transparent);
+  --ds-border-strong: color-mix(in oklab, #e6edf7 17%, transparent);
+  /* Tonal layers for inset and selected controls. */
   --ds-tile: color-mix(in oklab, var(--gray-0) 3.5%, transparent);
   --ds-tile-hover: color-mix(in oklab, var(--gray-0) 6%, transparent);
   --ds-tile-deep: color-mix(in oklab, var(--gray-0) 8%, transparent);
-  --ds-raised: var(--gray-750);
+  --ds-raised: #1f2633;
   --ds-raised-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   --ds-accent: var(--gray-0);
   --ds-accent-hover: var(--gray-100);
   --ds-accent-soft: var(--gray-300);
-  /* Focus rings / resize affordances. Tied to the accent so themes stay monochrome. */
+  /* Structural focus rings and resize affordances follow the neutral accent. */
   --ds-focus: var(--ds-accent);
+  --ds-brand: #0f8a7d;
+  --ds-brand-hover: #14a395;
+  --ds-brand-fg: #ffffff;
+  --ds-brand-soft: color-mix(in oklab, #14b8a6 13%, transparent);
+  --ds-brand-border: color-mix(in oklab, #14b8a6 32%, transparent);
+  --ds-brand-ink: color-mix(in oklab, var(--ds-brand) 65%, var(--ds-text-primary));
+  --ds-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 1px 0 color-mix(in oklab, #ffffff 4%, transparent);
+  --ds-payment-alipay: #64b9ff;
   /* Cameras need the same dark modules on a light background in both themes. */
   --ds-qr-background: var(--gray-0);
   --ds-qr-foreground: var(--gray-1000);
   /* Settings fields and shared inset searches keep their built-in tones. */
-  --ds-settings-field-bg: #212121;
-  --ds-settings-nav-active: color-mix(in oklab, var(--gray-0) 10%, transparent);
+  --ds-settings-field-bg: #161b24;
+  --ds-settings-nav-active: var(--ds-bg-active);
   --ds-field-inset-bg: color-mix(in oklab, var(--ds-text-primary) 5%, transparent);
   --ds-field-inset-focus-bg: color-mix(in oklab, var(--ds-text-primary) 7%, transparent);
   /*
@@ -151,10 +147,9 @@
   --ds-shadow-model-menu: var(--ds-shadow-dialog);
   /* Codex --elevation-prominent (same stroke+lift in dark and light) */
   --ds-elevation-stroke: 0 0 0 0.5px color-mix(in oklab, var(--gray-0) 12%, transparent);
-  /* D297: the composer lifts by shadow alone; the hairline stroke is gone. */
-  --ds-shadow-composer: 0 0 0 1px var(--ds-border-subtle), 0 5px 18px #00000012;
-  --ds-shadow-composer-focus: 0 0 0 1px var(--ds-border), 0 8px 26px #0000001f;
-  --ds-bg-elevated-primary: color-mix(in oklab, var(--gray-800) 96%, transparent);
+  --ds-shadow-composer: 0 6px 22px rgba(0, 0, 0, 0.22), inset 0 1px 0 color-mix(in oklab, #ffffff 4%, transparent);
+  --ds-shadow-composer-focus: 0 0 0 3px var(--ds-brand-soft), var(--ds-shadow-composer);
+  --ds-bg-elevated-primary: var(--ds-bg-composer);
   --ds-sidebar-width: clamp(240px, 275px, min(520px, calc(100vw - 320px)));
   /* Settings rail border-box width, including its 1px right border. The
    * settings drag band starts after the rail so the rail keeps a single
@@ -231,21 +226,18 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  /* Codex electron-light */
   --ds-bg-primary: #ffffff;
-  --ds-settings-rail-bg: #f3f3f3;
-  --ds-bg-sidebar: var(--ds-settings-rail-bg, #f3f3f3);
-  --ds-bg-secondary: #f9f9f9;
-  --ds-bg-tertiary: #f3f3f3;
-  --ds-bg-inset: #ededed;
-  --ds-bg-under: #f9f9f9;
-  /* Dock column reads as quiet inset paper on the white chat pane (D419). */
-  --ds-bg-dock: #fafafa;
+  --ds-settings-rail-bg: #f2f5f9;
+  --ds-bg-secondary: #f7f9fc;
+  --ds-bg-tertiary: #edf2f7;
+  --ds-bg-inset: #edf2f7;
+  --ds-bg-under: #f4f6fa;
+  --ds-bg-dock: #f9fafc;
   --ds-bg-dock-raised: #ffffff;
   --ds-bg-elevated: color-mix(in oklab, #ffffff 70%, transparent);
   --ds-bg-elevated-opaque: #ffffff;
-  --ds-bg-hover: color-mix(in oklab, #1a1c1f 5%, transparent);
-  --ds-bg-active: color-mix(in oklab, #1a1c1f 8%, transparent);
+  --ds-bg-hover: color-mix(in oklab, #0f172a 4.5%, transparent);
+  --ds-bg-active: color-mix(in oklab, #1d4ed8 9%, transparent);
   --ds-bg-composer: #ffffff;
   --ds-sidebar-glass-tint: color-mix(in oklab, var(--ds-bg-sidebar) 55%, transparent);
   --ds-sidebar-glass-sheen-top: color-mix(in oklab, #ffffff 45%, transparent);
@@ -255,9 +247,9 @@
   --ds-text-secondary: color-mix(in oklab, #1a1c1f 74%, transparent);
   --ds-text-muted: #5d5d5d;
   --ds-text-faint: #afafaf;
-  --ds-border-default: color-mix(in oklab, #1a1c1f 8%, transparent);
-  --ds-border-subtle: color-mix(in oklab, #1a1c1f 5%, transparent);
-  --ds-border-strong: color-mix(in oklab, #1a1c1f 12%, transparent);
+  --ds-border-subtle: color-mix(in oklab, #0f172a 6%, transparent);
+  --ds-border-default: color-mix(in oklab, #0f172a 10%, transparent);
+  --ds-border-strong: color-mix(in oklab, #0f172a 16%, transparent);
   --ds-tile: color-mix(in oklab, #1a1c1f 3.5%, transparent);
   --ds-tile-hover: color-mix(in oklab, #1a1c1f 6%, transparent);
   --ds-tile-deep: color-mix(in oklab, #1a1c1f 8%, transparent);
@@ -268,8 +260,15 @@
   --ds-accent-hover: #303030;
   --ds-accent-soft: #5d5d5d;
   --ds-focus: var(--ds-accent);
+  --ds-brand: #0f766e;
+  --ds-brand-hover: #0d645e;
+  --ds-brand-fg: #ffffff;
+  --ds-brand-soft: color-mix(in oklab, #0f766e 9%, transparent);
+  --ds-brand-border: color-mix(in oklab, #0f766e 26%, transparent);
+  --ds-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --ds-payment-alipay: #086ca7;
   --ds-settings-field-bg: #ffffff;
-  --ds-settings-nav-active: color-mix(in oklab, #1a1c1f 12%, #ffffff);
+  --ds-settings-nav-active: var(--ds-bg-active);
   --ds-field-inset-bg: #f3f3f3;
   /* Issue #341: the light values these fills used to hardcode in overrides. */
   --ds-prose-kbd-fg: #303030;
@@ -303,6 +302,7 @@
     0 8px 32px rgba(0, 0, 0, 0.1),
     0 2px 8px rgba(0, 0, 0, 0.06);
   --ds-elevation-stroke: 0 0 0 0.5px color-mix(in oklab, #1a1c1f 12%, transparent);
+  --ds-shadow-composer: 0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.07);
   /* Codex elevation-prominent exact (same dark/light formula). */
   --ds-bg-elevated-primary: color-mix(in oklab, #ffffff 70%, transparent);
 }
@@ -378,6 +378,7 @@
   --text-lg-plus: calc(18px * var(--font-scale));
   --text-xl: calc(20px * var(--font-scale));
   --text-2xl: calc(28px * var(--font-scale));
+  --text-3xl: calc(36px * var(--font-scale));
 
   --font-weight-normal: 400;
   --font-weight-medium: 500;

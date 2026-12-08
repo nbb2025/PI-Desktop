@@ -27,6 +27,7 @@ import {
   Clock,
   CloudDownload,
   Code2,
+  CreditCard,
   Database,
   Download,
   Copy,
@@ -259,6 +260,7 @@ export const IconTrash = icon(Trash2);
 export const IconStar = icon(Star);
 /* Toast status glyphs (see ToastHost) */
 export const IconCircleCheck = icon(CircleCheck);
+export const IconCreditCard = icon(CreditCard);
 export const IconCircleAlert = icon(CircleAlert);
 export const IconTriangleAlert = icon(TriangleAlert);
 /* Password field reveal toggle (see PasswordInput). */

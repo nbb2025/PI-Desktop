@@ -1,4 +1,4 @@
-import type { IagentStatus } from "@pi-desktop/shared";
+import type { IagentBillingCheckout, IagentStatus } from "@pi-desktop/shared";
 import { qrSvgPath } from "../../lib/qr-svg.ts";
 
 export function connectedIagentAccount(status: IagentStatus | undefined) {
@@ -14,13 +14,90 @@ export function formatIagentMoney(
   amount: number | undefined,
   locale?: string,
   currency = "USD",
+  minimumFractionDigits?: number,
 ) {
   if (amount === undefined || !Number.isFinite(amount)) return "—";
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: /^[a-z]{3}$/i.test(currency) ? currency : "USD",
     currencyDisplay: "narrowSymbol",
+    minimumFractionDigits,
   }).format(amount === 0 ? 0 : amount);
+}
+
+export function formatIagentPresetAmount(amount: number, locale: string, currency: string) {
+  return formatIagentMoney(amount, locale, currency, Number.isInteger(amount) ? 0 : undefined);
+}
+
+const rechargePresets = [10, 50, 100, 300, 500];
+const fallbackRechargePresets = [20, 200];
+
+export function isIagentRechargeAmountInRange(value: number, minimum: number, maximum?: number) {
+  return Number.isFinite(value) && value > 0 && value >= minimum &&
+    (maximum === undefined || value <= maximum);
+}
+
+export function getIagentRechargePresets(minimum: number, maximum?: number) {
+  const inRange = (value: number) => isIagentRechargeAmountInRange(value, minimum, maximum);
+  const presets = rechargePresets.filter(inRange);
+  if (presets.length >= 3) return presets;
+  return [...new Set([...presets, ...fallbackRechargePresets.filter(inRange)])]
+    .sort((left, right) => left - right);
+}
+
+export function getIagentRechargeBonus(
+  amount: number,
+  tiers: IagentBillingCheckout["rechargeBonusTiers"] = [],
+) {
+  if (!Number.isFinite(amount) || amount <= 0) return undefined;
+  const tier = tiers
+    .filter(({ minAmount, bonusPercent }) => Number.isFinite(minAmount) && minAmount >= 0 &&
+      Number.isFinite(bonusPercent) && bonusPercent >= 0)
+    .sort((left, right) => right.minAmount - left.minAmount)
+    .find(({ minAmount }) => amount >= minAmount);
+  if (!tier?.bonusPercent) return undefined;
+  return { bonusPercent: tier.bonusPercent, bonusAmount: amount * (tier.bonusPercent / 100) };
+}
+
+type RechargeNoticeSegment = { text: string; bold?: boolean };
+
+function trimNoticeSegments(segments: RechargeNoticeSegment[]) {
+  const hasText = ({ text }: RechargeNoticeSegment) => text.trim().length > 0;
+  const start = segments.findIndex(hasText);
+  if (start < 0) return [];
+  let end = segments.length - 1;
+  while (!hasText(segments[end])) end--;
+  return segments.slice(start, end + 1).map((segment, index, items) => {
+    let { text } = segment;
+    if (index === 0) text = text.trimStart();
+    if (index === items.length - 1) text = text.trimEnd();
+    return { ...segment, text };
+  });
+}
+
+/** Recognize bold spans and line or inline bullets. All content stays plain text. */
+export function parseRechargeNotice(notice: string) {
+  const sections: RechargeNoticeSegment[][] = [[]];
+  let current = sections[0];
+  // Match complete emphasis before bullet delimiters so dashes inside it stay literal.
+  for (const part of notice.split(/(\*\*(?:(?!\*\*)[^\r\n])+\*\*|\*\*|(?<!\S)-[^\S\r\n]+)/)) {
+    if (!part || part === "**") continue;
+    if (part.startsWith("**")) {
+      current.push({ text: part.slice(2, -2), bold: true });
+    } else if (/^-[^\S\r\n]+$/.test(part)) {
+      current = [];
+      sections.push(current);
+    } else {
+      current.push({ text: part });
+    }
+  }
+  const [leading, ...items] = sections.map(trimNoticeSegments);
+  const [first, ...rest] = leading;
+  return {
+    title: first?.bold ? [first] : leading,
+    intro: first?.bold ? trimNoticeSegments(rest) : [],
+    bullets: items.filter((item) => item.length > 0),
+  };
 }
 
 export function formatIagentCost(amount: number, locale?: string) {

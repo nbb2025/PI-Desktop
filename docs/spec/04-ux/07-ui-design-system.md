@@ -158,7 +158,8 @@ All color references in components use **semantic token names**, never raw hex v
 
 ```text
 --color-bg-primary        → main background (chat area, panels)
---color-bg-secondary      → sidebar, cards, nested surfaces
+--color-bg-secondary      → cards and nested surfaces
+--ds-bg-sidebar           → sidebar and Settings rail
 --color-bg-tertiary       → hover states, elevated surfaces
 --color-bg-inset          → code blocks, inset areas
 --color-text-primary      → main body text
@@ -166,8 +167,9 @@ All color references in components use **semantic token names**, never raw hex v
 --color-text-muted        → disabled, placeholder, hint
 --color-border-default    → default borders
 --color-border-subtle     → subtle separators (divider lines)
---color-accent            → primary accent (CTA, active states)
+--color-accent            → neutral structural accent
 --color-accent-hover      → accent hover
+--ds-brand                → primary actions and form focus
 --color-success           → success/run states
 --color-warning           → warning/caution states
 --color-error             → error/denied states
@@ -178,57 +180,69 @@ All color references in components use **semantic token names**, never raw hex v
 
 | Token | Hex | Tailwind mapping | Usage |
 |---|---|---|---|
-| `--color-bg-primary` | `#181818` | Codex `gray-900` | Main surface |
-| `--color-bg-sidebar` / under | `#000000` (dark) / `#f3f3f3` (light) | Codex `surface-under` / gray-75 | Sidebar rail |
+| `--color-bg-primary` | `#13171f` | `bg-bg-primary` | Main surface and native window background |
+| `--ds-bg-sidebar` | `#0f1319` | — | Sidebar and Settings rail |
+| `--color-bg-under` | `#0c0f14` | `bg-bg-under` | Window underlay |
 | `--ds-bg-sidebar-image` | `none` (optional `<image>`) | — | Sidebar `background-image` only (gradients / pictures). `--ds-bg-sidebar` stays a color for glass tint, borders, and `color-mix` |
-| `--color-bg-secondary` | `#212121` | Codex `gray-800` | Elevated surfaces, composer |
-| `--color-bg-tertiary` | `#282828` | Codex `gray-750` | Hover / opaque elevated |
-| `--color-bg-inset` | `#0d0d0d` | Codex `gray-1000` | Code blocks, deepest inset |
+| `--color-bg-secondary` | `#181d27` | `bg-bg-secondary` | Cards and nested surfaces |
+| `--color-bg-tertiary` | `#1f2633` | `bg-bg-tertiary` | Hover and raised surfaces |
+| `--color-bg-inset` | `#0c0f14` | `bg-bg-inset` | Deep inset |
+| `--ds-bg-composer` | `color-mix(in oklab, #1a202c 96%, transparent)` | `bg-bg-composer` | Composer plate |
+| `--ds-settings-field-bg` | `#161b24` | — | Form and Settings search inputs |
 | `--color-text-primary` | `#FFFFFF` | Codex `gray-0` | Body text |
 | `--color-text-secondary` | `rgba(255,255,255,0.70)` | Codex secondary | Labels, secondary |
-| `--color-text-muted` | `#5d5d5d` | Codex `gray-500` | Disabled, hints |
-| `--color-border-default` | `rgba(255,255,255,0.08)` | Codex border | Default borders |
-| `--color-border-subtle` | `rgba(255,255,255,0.05)` | Codex border subtle | Subtle separators |
-| `--color-accent` | `#FFFFFF` (dark) / `#1a1c1f` (light) | inverted gray ink | Primary accent, CTA |
+| `--color-text-muted` | `color-mix(in oklab, #ffffff 52%, transparent)` | `text-text-muted` | Disabled, hints |
+| `--color-border-default` | `color-mix(in oklab, #e6edf7 10%, transparent)` | `border-border-default` | Card and field edges |
+| `--color-border-subtle` | `color-mix(in oklab, #e6edf7 6%, transparent)` | `border-border-subtle` | Rail edge and quiet separators |
+| `--color-accent` | `#FFFFFF` (dark) / `#1a1c1f` (light) | inverted gray ink | Structural accent |
 | `--color-accent-hover` | `#EDEDED` (dark) / `#303030` (light) | gray-100 / gray-700 | Accent hover |
 | `--color-accent-soft` | `#AFAFAF` (dark) / `#5d5d5d` (light) | gray-300 / gray-500 | Soft accent, links |
+| `--ds-brand` | `#0f8a7d` | — | Primary actions and form focus |
 | `--color-success` | `#22C55E` | `text-green-500` | Success, run complete |
 | `--color-warning` | `#F59E0B` | `text-amber-500` | Warning, caution |
 | `--color-error` | `#EF4444` | `text-red-500` | Error, denied |
 | `--color-info` | `#6366F1` | `text-indigo-500` | Informational |
 
-### 4.3 Light theme (Codex electron-light)
+### 4.3 Light theme
 
-Neutral gray scale only — no blue-slate surfaces. Chrome components must consume semantic `--ds-*` tokens so light ink stays dark on `#f3f3f3` / `#ffffff`.
+The light palette pairs a cool mist rail with a white canvas. Chrome uses the
+same semantic `--ds-*` tokens as the dark palette.
 
 | Token | Hex / value | Usage |
 |---|---|---|
 | `--color-bg-primary` | `#ffffff` | Main surface |
-| `--color-bg-secondary` / sidebar | `#f3f3f3` (gray-75) | Sidebar surface |
-| `--color-bg-tertiary` | `#f3f3f3` | Nested / hover base |
-| `--color-bg-inset` | `#ededed` (gray-100) | Code blocks, inset |
-| `--color-text-primary` | `#1a1c1f` | Body + brand |
-| `--color-text-secondary` | `color-mix(#1a1c1f 70%, transparent)` | Nav items, chips, thread titles |
+| `--ds-bg-sidebar` | `#f2f5f9` | Sidebar and Settings rail |
+| `--color-bg-secondary` | `#f7f9fc` | Cards and nested surfaces |
+| `--color-bg-tertiary` | `#edf2f7` | Nested / hover base |
+| `--color-bg-inset` | `#edf2f7` | Deep inset |
+| `--color-bg-active` | `color-mix(in oklab, #1d4ed8 9%, transparent)` | Active sidebar and Settings rows |
+| `--color-text-primary` | `#1a1c1f` | Body |
+| `--color-text-secondary` | `color-mix(in oklab, #1a1c1f 74%, transparent)` | Nav items, chips, thread titles |
 | `--color-text-muted` | `#5d5d5d` (gray-500) | Section labels |
 | `--color-text-faint` | `#afafaf` (gray-300) | Placeholder |
-| `--color-border-default` | `color-mix(#1a1c1f 8%, transparent)` | Default borders |
-| `--color-border-subtle` | `color-mix(#1a1c1f 5%, transparent)` | Sidebar edge / dividers |
-| `--color-accent` | `#1a1c1f` | Primary accent, CTA, footer badge (neutral ink) |
+| `--color-border-default` | `color-mix(in oklab, #0f172a 10%, transparent)` | Card and field edges |
+| `--color-border-subtle` | `color-mix(in oklab, #0f172a 6%, transparent)` | Rail edge and quiet separators |
+| `--color-accent` | `#1a1c1f` | Structural accent and footer badge |
+| `--ds-brand` | `#0f766e` | Primary actions and form focus |
 | `--color-success` / warning / error | green-500 / orange-500 / red-500 | Status |
 
 **Invariant:** never paint chrome text with raw `gray-0` (`#fff`) under `data-theme="light"`. Use `--ds-text-primary` / `--ds-text-secondary`.
 
-Shared buttons must use semantic theme tokens for both their surface and ink:
-primary actions pair `--ds-accent` with `--ds-bg-primary`, while secondary
-actions sit on the `--ds-tile` fill with primary text and no stroke (D297).
-Hover states use the corresponding accent/tile-hover tokens rather than
-opacity-only changes, so actions remain legible in dark and light themes.
+Primary buttons and the enabled composer send button pair `--ds-brand` with
+`--ds-brand-fg` and use `--ds-brand-hover` on hover. Secondary buttons pair
+`--ds-bg-secondary` with primary text and a `--ds-border-default` hairline.
+Selected recharge amounts and payment methods use `--ds-brand-soft` and
+`--ds-brand-border`.
 
 Light-surface polish (D148):
 
-- Docked work panel uses quiet inset paper (`#fafafa`) with a white header band and a combined create trigger in the header so the tool column stays on content without any divider (D297 removed the remaining edge rules).
+- The docked work panel uses `#f9fafc` with a white header band and a combined create trigger.
 - The work-panel header spends one control gap (`--ds-work-panel-control-gap`, 4px) on the whole row: the tab strip to the action group, `+` to maximize, and — through the tokenized 44px safe lane the panel header reserves for the viewport-fixed panel toggle — the action group to that toggle. The three buttons read as one group with no divider between the maximize control and the collapse toggle. Because maximize sits between them, the `+` trigger still keeps more than 24px of visual separation from the toggle hit target on supported window sizes. All three are the shared chrome icon control — 28px square on a transparent seat, hover wash on pointer, dimmed when disabled — so `+`, maximize, and the collapse toggle stay quiet icons instead of filled or raised squares. The toggle's `aria-pressed` state changes glyph and ink only.
-- Shared form fields, browser URL, settings segment tracks, and shortcut keycaps use `--ds-tile` fills with no stroke (D297); focus lifts to white with an accent-tinted ring. An Unbound shortcut uses a localized text state instead of an empty keycap and keeps its recorder and restore controls keyboard-focusable.
+- Shared form fields use a hairline and a teal focus ring. Number fields use
+  the same shape as text fields and hide the native spin buttons. The browser
+  URL, Settings segments, and shortcut keycaps use the tonal control fills.
+  An Unbound shortcut uses a localized text state and keeps its recorder and
+  restore controls keyboard-focusable.
 - Settings toggles keep a near-black on-track and force a white knob in light mode.
   Off/on track and knob colours come from the `--ds-switch-*` theme tokens; a
   per-theme `:root[data-theme="…"] .settings-toggle` background override
@@ -289,74 +303,18 @@ flight — a streaming cursor, a running tool row, a recording microphone —
 may animate for as long as that work lasts. Reduced-motion mode disables
 all of them.
 
-### 4.6 Tailwind CSS variable stub
+### 4.6 Tailwind CSS variable bridge
 
-The following CSS custom properties stub is the canonical bridge between spec tokens and Tailwind classes. It is **not an app source file** — it documents the intended mapping for implementation.
+The `@theme` block in `styles/tokens.css` maps Tailwind utilities to the
+active palette. For example, `bg-bg-primary` and `text-text-primary` read
+these aliases.
 
 ```css
-/* === Design System Token Bridge (spec reference, not runtime file) === */
-/* Dark theme (default) */
-:root[data-theme="dark"] {
-  --color-bg-primary:       #181818;
-  --color-bg-secondary:     #212121;
-  --color-bg-tertiary:      #282828;
-  --color-bg-inset:         #0d0d0d;
-  --color-text-primary:     #FFFFFF;
-  --color-text-secondary:   rgba(255,255,255,0.70);
-  --color-text-muted:       #5d5d5d;
-  --color-border-default:   #282828;
-  --color-border-subtle:    #212121;
-  --color-accent:           #FFFFFF;
-  --color-accent-hover:     #EDEDED;
-  --color-success:          #22C55E;
-  --color-warning:          #F59E0B;
-  --color-error:            #EF4444;
-  --color-info:             #6366F1;
-}
-
-/* Light theme */
-:root[data-theme="light"] {
-  --color-bg-primary:       #FFFFFF;
-  --color-bg-secondary:     #FFFFFF;
-  --color-bg-tertiary:      #F1F5F9;
-  --color-bg-inset:         #F1F5F9;
-  --color-text-primary:     #181818;
-  --color-text-secondary:   #475569;
-  --color-text-muted:       #94A3B8;
-  --color-border-default:   #E2E8F0;
-  --color-border-subtle:    #F1F5F9;
-  --color-accent:           #1a1c1f;
-  --color-accent-hover:     #303030;
-  --color-success:          #16A34A;
-  --color-warning:          #D97706;
-  --color-error:            #DC2626;
-  --color-info:             #4F46E5;
-}
-
-/* Tailwind v4 theme extension (in tailwind config) */
-/* Maps semantic tokens to utility classes */
-/*
 @theme {
-  --color-bg-primary:    var(--color-bg-primary);
-  --color-bg-secondary:  var(--color-bg-secondary);
-  --color-bg-tertiary:   var(--color-bg-tertiary);
-  --color-bg-inset:      var(--color-bg-inset);
-  --color-text-primary:  var(--color-text-primary);
-  --color-text-secondary: var(--color-text-secondary);
-  --color-text-muted:    var(--color-text-muted);
-  --color-border-default: var(--color-border-default);
-  --color-border-subtle:  var(--color-border-subtle);
-  --color-accent:        var(--color-accent);
-  --color-accent-hover:  var(--color-accent-hover);
-  --color-success:       var(--color-success);
-  --color-warning:       var(--color-warning);
-  --color-error:         var(--color-error);
-  --color-info:          var(--color-info);
+  --color-bg-primary: var(--ds-bg-primary);
+  --color-text-primary: var(--ds-text-primary);
 }
-*/
 ```
-
-Implementation note: Tailwind v4 supports CSS-first configuration. The `@theme` directive maps custom properties to utility classes (`bg-bg-primary`, `text-text-primary`, etc.). Implementation should validate naming to avoid double-prefix collision (e.g., `bg-bg` is awkward — consider aliasing to `bg-primary`, `text-primary` etc. at the Tailwind level).
 
 ## 5. Typography
 
@@ -402,6 +360,7 @@ All font sizes come from the `--text-*` ramp defined in the `@theme` block of `s
 | `--text-lg-plus` | 18px | Large card titles |
 | `--text-xl` | 20px | Page-level emphasis |
 | `--text-2xl` | 28px | Destination page titles, home hero |
+| `--text-3xl` | 36px | Account balance |
 
 Line-height tokens: `--leading-none` 1, `--leading-heading` 1.15, `--leading-tighter` 1.2, `--leading-tight` 1.25, `--leading-compact` 1.3, `--leading-compact-plus` 1.35, `--leading-normal` 1.4, `--leading-body` 1.45 (app default), `--leading-relaxed` 1.5, `--leading-chat` 1.55, `--leading-prose` 1.6, `--leading-row` 18px (fixed-height sidebar rows).
 
@@ -428,10 +387,10 @@ Letter-spacing tokens: `--tracking-tighter` −0.03em, `--tracking-tight` −0.0
 Weights use `--font-weight-*` tokens only (Codex uses variable-font intermediate weights):
 
 - `--font-weight-normal` 400: default body/label text
-- `--font-weight-medium` 500: emphasis, chips, row titles
+- `--font-weight-medium` 500: emphasis, chips, row titles, primary buttons
 - `--font-weight-medium-plus` 520: select Codex chrome labels
 - `--font-weight-strong` 560: destination page titles (Codex electron metric)
-- `--font-weight-semibold` 600: brand, CTA buttons
+- `--font-weight-semibold` 600: brand, prominent values
 - Never use 700+
 
 ## 6. Spacing, radius, elevation, borders
@@ -484,14 +443,13 @@ of a desktop coding tool:
 
 ### 6.3 Elevation / shadows
 
-Dark theme: elevation is expressed via **background surface layering** (bg-secondary → bg-tertiary), not box-shadow.
-
-Light theme: minimal shadows only where layering is insufficient.
+Both palettes use tonal layering for depth, with a hairline and
+`--ds-card-shadow` on cards. The composer adds a floating ambient shadow.
 
 | Level | Dark | Light | Usage |
 |---|---|---|---|
 | `elevation-0` | flat (bg-primary) | flat (bg-primary) | Default surface |
-| `elevation-1` | bg-secondary | bg-secondary + `shadow-sm` | Cards, sidebar |
+| `elevation-1` | bg-secondary + card shadow | bg-secondary + card shadow | Cards |
 | `elevation-2` | bg-tertiary | bg-tertiary + `shadow-md` | Hover, dropdowns |
 | `elevation-3` | bg-tertiary + border-accent | bg-white + `shadow-lg` | Dialogs, overlays |
 
@@ -1327,6 +1285,9 @@ Implementation: `components/ui.tsx → SegmentedControl<T>`.
 | Item roles | `radio` / none / `tab` — derived from container role |
 | Generic | `<T extends string>` for type-safe value/onChange |
 | Options | `readonly { value: T; label: ReactNode; id?: string; controls?: string }[]` — label accepts JSX (e.g. count badge) |
+
+Tab focuses the selected radio item. Arrow keys move focus and selection
+through the group and wrap at either end.
 
 Tablist callers supply stable option `id` and `controls` values to connect
 each tab to its panel through `aria-controls` and the panel's
