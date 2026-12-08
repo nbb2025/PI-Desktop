@@ -47,7 +47,7 @@ test("desktop HTML and About show iAgent and About links to the source and licen
   assert.match(html, /<title>iAgent<\/title>/);
   assert.match(about, /version\?\.name \|\| APP_NAME/);
   assert.match(about, /caption=\{t\("settings\.aboutOpenSourceAttribution"\)\}/);
-  assert.match(about, /browserOpenExternal\("https:\/\/github\.com\/nbb2025\/PI-Desktop"\)/);
+  assert.match(about, /browserOpenExternal\(`https:\/\/github\.com\/\$\{GITHUB_REPO\}`\)/);
   assert.match(about, /browserOpenExternal\("https:\/\/www\.gnu\.org\/licenses\/lgpl-3\.0\.html"\)/);
 });
 
