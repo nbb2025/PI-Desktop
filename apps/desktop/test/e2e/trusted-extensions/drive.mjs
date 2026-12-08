@@ -40,6 +40,21 @@ async function tool(name, args = {}) {
 const invoke = (channel, ...args) => tool("pi_desktop_invoke", { operation: channel, args }).then((r) => (r && typeof r === "object" && "result" in r ? r.result : r));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+async function expandByok(ui) {
+  const toggle = "button.iagent-byok-toggle";
+  const expanded = await ui.until(
+    selector => document.querySelector(selector)?.getAttribute("aria-expanded"),
+    toggle,
+    "BYOK settings toggle",
+  );
+  if (expanded === "false") await ui.click(toggle);
+  await ui.until(
+    () => Boolean(document.querySelector(".iagent-byok-body:not([hidden])")),
+    null,
+    "expanded BYOK settings",
+  );
+}
+
 function messageText(message) {
   const textFrom = (content) => {
     if (typeof content === "string") return content;
@@ -166,6 +181,7 @@ const openedModels = await ui.run((label) => {
   return Boolean(button);
 }, "Models");
 check("Model configuration is reachable from Settings navigation", openedModels);
+await expandByok(ui);
 await ui.until(() => Boolean(document.querySelector("button.model-provider-add")), null, "Add provider action");
 await ui.click("button.model-provider-add");
 await ui.until(
@@ -262,6 +278,7 @@ const reopenedModels = await ui.run((label) => {
   return Boolean(button);
 }, "Models");
 check("Model settings can be reopened after an OAuth-backed turn", reopenedModels);
+await expandByok(ui);
 await ui.until(
   (id) => Boolean(document.querySelector(`[data-provider-id="${id}"] button[aria-haspopup="menu"]`)),
   pluginOAuthId,

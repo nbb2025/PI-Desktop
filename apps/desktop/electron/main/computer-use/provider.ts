@@ -1,5 +1,5 @@
 import type { RuntimeProviderConfig } from "@pi-desktop/agent-runtime";
-import type { ComputerModelBinding, ProviderPublic } from "@pi-desktop/shared";
+import { isIagentProvider, type ComputerModelBinding, type ProviderPublic } from "@pi-desktop/shared";
 import type { HostProcess } from "../host-process";
 
 /**
@@ -12,14 +12,45 @@ import type { HostProcess } from "../host-process";
  * `null`, and the tool reports an unconfigured feature instead of quietly
  * running on the chat model.
  *
- * The loop always asks with thinking off, so no reasoning capability is
- * claimed here; pi-ai supplies the model's own metadata.
+ * Managed rows use the iAgent account's dispatch path. Catalog metadata
+ * preserves their input modalities while the loop keeps thinking off.
  */
 export async function resolveComputerUseProvider(input: {
   host: Pick<HostProcess, "call">;
   binding: ComputerModelBinding;
   resolveAuth?: (providerId: string) => Promise<unknown>;
+  resolveIagentChat?: (
+    providerId: string, modelId: string,
+  ) => Promise<{ provider: ProviderPublic; modelId: string; value: string } | undefined>;
+  resolveModelConfig?: (
+    provider: ProviderPublic, modelId: string,
+  ) => Promise<RuntimeProviderConfig["modelConfig"]>;
 }): Promise<RuntimeProviderConfig | null> {
+  if (isIagentProvider(input.binding.providerId)) {
+    const managed = await input.resolveIagentChat?.(input.binding.providerId, input.binding.modelId)
+      .catch(() => undefined);
+    if (!managed?.provider.enabled || !managed.value) return null;
+
+    const { provider, modelId, value } = managed;
+    const modelConfig = await input.resolveModelConfig?.(provider, modelId);
+    return {
+      id: provider.id,
+      name: provider.name,
+      ...(provider.vendorKey ? { vendorKey: provider.vendorKey } : {}),
+      ...(provider.baseUrl ? { baseUrl: provider.baseUrl } : {}),
+      modelId,
+      apiKey: value,
+      ...(provider.authKind ? { authKind: provider.authKind } : {}),
+      ...(provider.apiStyle ? { apiStyle: provider.apiStyle } : {}),
+      ...(provider.headers ? { headers: provider.headers } : {}),
+      supportsReasoning: false,
+      supportedThinkingLevels: ["off"],
+      ...(modelConfig ? {
+        modelConfig: { ...modelConfig, reasoning: false, supportedThinkingLevels: ["off"] },
+      } : {}),
+    };
+  }
+
   const { provider } = await input.host.call<{ provider?: ProviderPublic }>("providers.get", {
     id: input.binding.providerId,
   });

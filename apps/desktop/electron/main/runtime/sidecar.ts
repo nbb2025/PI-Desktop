@@ -644,6 +644,15 @@ export function createSidecarRuntime({
         host: runtimeState.host,
         binding,
         resolveAuth: providerId => vendorOAuth.resolveAuth(providerId),
+        resolveIagentChat: iagent ? (providerId, modelId) => iagent.resolveChat(providerId, modelId) : undefined,
+        resolveModelConfig: async (provider, modelId) => {
+          await modelsDevCatalog.ensureLoaded();
+          modelsDevCatalog.configureAccount(provider);
+          return catalogModelConfigFor(modelsDevCatalog, {
+            providerId: provider.id, vendorKey: provider.vendorKey,
+            baseUrl: provider.baseUrl, apiStyle: provider.apiStyle, modelId,
+          });
+        },
       });
     },
     onGrant: grant => publishComputerGrant(grant),

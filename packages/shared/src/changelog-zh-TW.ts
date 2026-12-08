@@ -2,6 +2,11 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const zhTWEntries: ChangelogEntry[] = [
   {
+    version: "0.26.3",
+    date: "2026-12-08",
+    highlights: ["電腦操作現已支援 iAgent 託管模型。"],
+  },
+  {
     version: "0.26.2",
     date: "2026-12-08",
     highlights: [

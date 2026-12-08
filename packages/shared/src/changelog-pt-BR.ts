@@ -2,6 +2,11 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const ptBREntries: ChangelogEntry[] = [
   {
+    version: "0.26.3",
+    date: "2026-12-08",
+    highlights: ["Agora é possível controlar o computador com modelos gerenciados pelo iAgent."],
+  },
+  {
     version: "0.26.2",
     date: "2026-12-08",
     highlights: [

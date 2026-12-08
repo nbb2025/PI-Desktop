@@ -2,6 +2,11 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const trEntries: ChangelogEntry[] = [
   {
+    version: "0.26.3",
+    date: "2026-12-08",
+    highlights: ["Bilgisayar Kullanımı artık iAgent tarafından yönetilen modellerle çalışıyor."],
+  },
+  {
     version: "0.26.2",
     date: "2026-12-08",
     highlights: [

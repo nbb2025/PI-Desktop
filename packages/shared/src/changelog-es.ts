@@ -2,6 +2,11 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const esEntries: ChangelogEntry[] = [
   {
+    version: "0.26.3",
+    date: "2026-12-08",
+    highlights: ["El control del ordenador ya funciona con los modelos gestionados por iAgent."],
+  },
+  {
     version: "0.26.2",
     date: "2026-12-08",
     highlights: [

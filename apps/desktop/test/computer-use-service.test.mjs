@@ -10,12 +10,17 @@
  * a lie to the user.
  */
 import assert from "node:assert/strict";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import test from "node:test";
+import { completeOneShot } from "@pi-desktop/agent-runtime";
+import { resolveComputerUseProvider } from "../electron/main/computer-use/provider.ts";
+import { ModelsDevCatalog } from "../electron/main/models-dev-catalog.ts";
 
 const { build } = createRequire(new URL("../../../packages/agent-runtime/package.json", import.meta.url))(
   "esbuild",
@@ -121,7 +126,9 @@ function harness(overrides = {}) {
       if (method === "computer.act") {
         return { grantId: current.grantId, revision: 1, remainingBudget: 4, dispatched: "accessibility-action" };
       }
-      if (method === "providers.get") return { provider: { id: "p1", name: "P", enabled: true, authKind: "none" } };
+      if (method === "providers.get") {
+        return { provider: params?.id === "p1" ? { id: "p1", name: "P", enabled: true, authKind: "none" } : undefined };
+      }
       throw new Error(`unexpected host call ${method} ${JSON.stringify(params)}`);
     },
   };
@@ -244,6 +251,149 @@ test("an unavailable computer-use model reports configuration, not a failure to 
   const h = harness();
   const result = await createComputerUseTool(deps(h, { resolveProvider: async () => null }))(input());
   assert.equal(result.errorCode, "COMPUTER_NOT_CONFIGURED");
+});
+
+const managedBinding = { providerId: "iagent:41:2", modelId: "gpt-6.2-sol" };
+const managedProvider = {
+  id: managedBinding.providerId,
+  name: "ChatGPT-Pro",
+  enabled: true,
+  managedBy: "iagent",
+  vendorKey: "openai",
+  authKind: "api_key",
+  apiStyle: "responses",
+  headers: { "x-fixture-route": "managed" },
+};
+
+test("a managed binding runs Computer Use with the gateway key and screenshots", { timeout: 15_000 }, async (t) => {
+  const { createComputerUseTool } = await loadService(t);
+  const h = harness({
+    grant: grantFixture({ capture: "a11y-and-pixels" }),
+    settings: { computerUse: { enabled: true, model: managedBinding } },
+  });
+  const requests = [];
+  const answers = [
+    JSON.stringify({ kind: "action", action: { kind: "click", uid: "0.1#ab" } }),
+    JSON.stringify({ kind: "done", summary: "Saved" }),
+  ];
+  const server = createServer(async (req, res) => {
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    requests.push({ path: req.url, headers: req.headers, body: JSON.parse(raw) });
+    const text = answers[requests.length - 1];
+    const item = { id: "msg_fixture", type: "message", role: "assistant", status: "completed",
+      content: [{ type: "output_text", text, annotations: [] }] };
+    const events = [
+      { type: "response.created", response: { id: "resp_fixture" } },
+      { type: "response.output_item.added", output_index: 0, item: { ...item, content: [], status: "in_progress" } },
+      { type: "response.output_text.delta", output_index: 0, content_index: 0, delta: text },
+      { type: "response.output_item.done", output_index: 0, item },
+      { type: "response.completed", response: { id: "resp_fixture", status: "completed", output: [item] } },
+    ];
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    for (const event of events) res.write("event: " + event.type + "\ndata: " + JSON.stringify(event) + "\n\n");
+    res.end();
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => {
+    server.closeAllConnections();
+    return new Promise(resolve => server.close(resolve));
+  });
+
+  const baseUrl = "http://127.0.0.1:" + server.address().port + "/v1";
+  const provider = { ...managedProvider, baseUrl };
+  const resolveIagentChat = t.mock.fn(async () => ({ provider, modelId: managedBinding.modelId, value: "fixture-key" }));
+  const resolveAuth = t.mock.fn();
+  const catalog = new ModelsDevCatalog({
+    catalogPath: fileURLToPath(new URL("../resources/models.dev/api.json", import.meta.url)),
+  });
+  const capture = { base64: Buffer.from("synthetic screenshot").toString("base64"), mimeType: "image/png" };
+  const result = await createComputerUseTool(deps(h, {
+    resolveProvider: binding => resolveComputerUseProvider({
+      binding, host: h.host, resolveIagentChat, resolveAuth,
+      resolveModelConfig: async (row, modelId) => {
+        assert.equal(await catalog.ensureLoaded(), true);
+        catalog.configureAccount(row);
+        return catalog.modelConfigFor({
+          providerId: row.id, vendorKey: row.vendorKey, baseUrl: row.baseUrl, apiStyle: row.apiStyle, modelId,
+        });
+      },
+    }),
+    complete: completeOneShot,
+    capture: async () => capture,
+  }))(input({ instruction: "Save the document" }));
+
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.equal(result.content.outcome, "done");
+  assert.match(result.content.summary, /Saved$/);
+  assert.deepEqual(resolveIagentChat.mock.calls.map(call => call.arguments), [[managedBinding.providerId, managedBinding.modelId]]);
+  assert.equal(resolveAuth.mock.callCount(), 0);
+  assert.ok(h.calls.every(method => !method.startsWith("providers.")));
+  assert.deepEqual(h.log.find(entry => entry.method === "computer.act").params.action, { kind: "click", uid: "0.1#ab" });
+  assert.equal(requests.length, 2);
+  for (const request of requests) {
+    assert.equal(request.path, "/v1/responses");
+    assert.equal(request.headers.authorization, "Bearer fixture-key");
+    assert.equal(request.headers["x-fixture-route"], "managed");
+    assert.equal(request.body.model, managedBinding.modelId);
+    assert.equal(request.body.reasoning, undefined);
+    const content = request.body.input.find(item => item.role === "user").content;
+    const image = content.find(part => part.type === "input_image");
+    assert.equal(image?.image_url, "data:image/png;base64," + capture.base64);
+  }
+});
+
+test("missing, expired and disabled managed bindings report an unavailable model", async (t) => {
+  const { createComputerUseTool } = await loadService(t);
+  const cases = [
+    ["no integration", undefined],
+    ["missing model", async () => undefined],
+    ["expired account", async () => { throw new Error("Account expired"); }],
+    ["disabled provider", async () => ({ provider: { ...managedProvider, enabled: false }, value: "fixture-key" })],
+    ["missing key", async () => ({ provider: managedProvider, value: "" })],
+  ];
+  for (const [label, resolveIagentChat] of cases) {
+    const h = harness({ settings: { computerUse: { enabled: true, model: managedBinding } } });
+    const resolveModelConfig = t.mock.fn();
+    const result = await createComputerUseTool(deps(h, {
+      resolveProvider: binding => resolveComputerUseProvider({ binding, host: h.host, resolveIagentChat, resolveModelConfig }),
+    }))(input());
+    assert.equal(result.errorCode, "COMPUTER_NOT_CONFIGURED", label);
+    assert.equal(resolveModelConfig.mock.callCount(), 0, label);
+    assert.ok(h.calls.every(method => !method.startsWith("providers.")), label);
+    assert.ok(!h.calls.includes("computer.inspect"), label);
+  }
+});
+
+test("BYOK and vendor OAuth still resolve credentials through their existing paths", async (t) => {
+  const binding = { providerId: "p1", modelId: "ui" };
+  const resolveIagentChat = t.mock.fn();
+  const resolveAuth = t.mock.fn(async () => ({ apiKey: "oauth-fixture" }));
+  for (const authKind of ["api_key", "oauth"]) {
+    const provider = { id: binding.providerId, name: "P", enabled: true, authKind,
+      baseUrl: "https://example.invalid/v1", headers: { "x-fixture-route": "local" } };
+    const call = t.mock.fn(async method => method === "providers.get" ? { provider } : { value: "byok-fixture" });
+    const resolved = await resolveComputerUseProvider({ binding, host: { call }, resolveAuth, resolveIagentChat });
+    assert.equal(resolved.modelId, binding.modelId);
+    assert.equal(resolved.baseUrl, provider.baseUrl);
+    assert.deepEqual(resolved.headers, provider.headers);
+    assert.equal(resolved.authKind, authKind);
+    assert.deepEqual(call.mock.calls.map(entry => entry.arguments), [
+      ["providers.get", { id: provider.id }],
+      ...(authKind === "api_key" ? [["providers.getSecret", { id: provider.id }]] : []),
+    ]);
+    assert.equal(resolveAuth.mock.callCount(), 0, "OAuth is resolved on demand");
+    if (authKind === "oauth") {
+      assert.equal(resolved.apiKey, "");
+      assert.deepEqual(await resolved.resolveAuth(), { apiKey: "oauth-fixture" });
+      assert.deepEqual(resolveAuth.mock.calls[0].arguments, [provider.id]);
+    } else {
+      assert.equal(resolved.apiKey, "byok-fixture");
+      assert.equal(resolved.resolveAuth, undefined);
+    }
+  }
+  assert.equal(resolveIagentChat.mock.callCount(), 0);
 });
 
 test("invalid arguments are refused by the shared validator", async (t) => {

@@ -2,6 +2,11 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const koEntries: ChangelogEntry[] = [
   {
+    version: "0.26.3",
+    date: "2026-12-08",
+    highlights: ["이제 iAgent에서 관리하는 모델로 컴퓨터를 제어할 수 있습니다."],
+  },
+  {
     version: "0.26.2",
     date: "2026-12-08",
     highlights: [

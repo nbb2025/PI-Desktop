@@ -2,6 +2,11 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const deEntries: ChangelogEntry[] = [
   {
+    version: "0.26.3",
+    date: "2026-12-08",
+    highlights: ["Computersteuerung funktioniert jetzt mit von iAgent verwalteten Modellen."],
+  },
+  {
     version: "0.26.2",
     date: "2026-12-08",
     highlights: [

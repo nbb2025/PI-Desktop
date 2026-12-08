@@ -198,7 +198,10 @@ user picks in settings from the existing provider rows, following the
 `imageGeneration` precedent. The conversation model is not used to drive the
 machine, and there is no silent fallback to it: with no binding configured the
 tool reports a configuration error. The user decides which model may operate
-their computer, and what that costs.
+their computer, and what that costs. A selected iAgent managed model uses the
+current iAgent account's route and credential. Signing out or losing access to
+the selected model makes the binding unavailable. Managed models use their
+catalog input modalities when sending grant-authorized captures.
 
 The loop is a pure module in `packages/computer-use`, independent of Electron:
 
