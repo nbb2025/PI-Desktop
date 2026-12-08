@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const esEntries: ChangelogEntry[] = [
   {
+    version: "0.26.1",
+    date: "2026-12-08",
+    highlights: [
+      "Instala iAgent.app en macOS e iAgent.exe en Windows y sigue usando los datos de tu espacio de trabajo y tus credenciales guardadas.",
+      "El chat sigue respondiendo mientras se generan las respuestas. El historial de escritorio se actualiza al terminar un turno iniciado desde la interfaz web de la red local.",
+      "Cambia a actualizaciones manuales para cancelar una descarga automática. Si cierras el aviso, la descarga continúa y la actualización sigue disponible en Ajustes.",
+    ],
+  },
+  {
     version: "0.26.0",
     date: "2026-12-08",
     highlights: [

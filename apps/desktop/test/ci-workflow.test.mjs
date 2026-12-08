@@ -187,6 +187,10 @@ test("release jobs verify the native macOS packages and both Windows architectur
     /name: Windows Universal[\s\S]*?rust_targets: x86_64-pc-windows-msvc,i686-pc-windows-msvc/,
   );
   assert.match(releaseWorkflowSource, /\['win-unpacked', 0x8664\], \['win-ia32-unpacked', 0x14c\]/);
+  assert.match(releaseWorkflowSource, /\['iAgent\.exe', 'resources\/bin\/pi-desktop-host-core\.exe'\]/);
+  assert.match(releaseWorkflowSource, /test "\$\(basename "\$app"\)" = "iAgent\.app"/);
+  assert.match(releaseWorkflowSource, /CFBundleExecutable raw -o - "\$plist"\)" = "iAgent"/);
+  assert.match(releaseWorkflowSource, /for binary in "MacOS\/iAgent"/);
   assert.match(releaseWorkflowSource, /lipo -archs "\$app\/Contents\/\$binary"/);
   assert.match(releaseWorkflowSource, /"\$actual" != "\$macho_arch"/);
   assert.match(releaseWorkflowSource, /iAgent-\*-arm64\.dmg/);
@@ -247,7 +251,7 @@ test("macOS Developer ID signing retains the notarization and watchdog requireme
   assert.doesNotMatch(signedBlock, /-c\.mac\.identity=/);
   assert.doesNotMatch(signedBlock, /CSC_NAME: "Developer ID Application:/);
   assert.match(signedBlock, /-c\.mac\.notarize=true/);
-  // The single "signing PI-Desktop.app" line electron-builder prints does not
+  // The single "signing iAgent.app" line electron-builder prints does not
   // tell walking, per-file codesign, silent retries, and the Apple
   // notarization wait apart; the signing trace and the watchdog carry the rest.
   assert.match(

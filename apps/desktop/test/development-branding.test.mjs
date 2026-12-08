@@ -51,15 +51,16 @@ test("Windows runtime registers the canonical native application identity", () =
   );
 });
 
-test("Windows packages keep the executable identity and display iAgent on shortcuts", () => {
-  assert.equal(packageJson.build.win.executableName, "PI-Desktop");
+test("Windows packages use the iAgent executable and shortcut with the existing app ID", () => {
+  assert.equal(packageJson.build.win.executableName, "iAgent");
+  assert.equal(packageJson.build.appId, "net.aiuo.pi-desktop");
   assert.equal(packageJson.build.nsis.shortcutName, "iAgent");
 });
 
 test("the packaged app and native window use the iAgent display name", () => {
   assert.match(protocolSource, /APP_NAME = "iAgent"/);
   assert.equal(packageJson.build.productName, "iAgent");
-  assert.equal(packageJson.build.mac.executableName, "PI-Desktop", "macOS upgrades keep the installed bundle path");
+  assert.equal(packageJson.build.mac.executableName, "iAgent");
   assert.match(windowSource, /title: APP_NAME/);
   assert.match(startupSource, /applicationName: APP_NAME/);
 });
@@ -234,7 +235,7 @@ test(
       );
       assert.match(plist, /<key>CFBundleDisplayName<\/key>\s*<string>iAgent<\/string>/);
       assert.match(plist, /<key>CFBundleName<\/key>\s*<string>iAgent<\/string>/);
-      assert.match(plist, /<key>CFBundleExecutable<\/key>\s*<string>PI-Desktop<\/string>/);
+      assert.match(plist, /<key>CFBundleExecutable<\/key>\s*<string>iAgent<\/string>/);
       assert.match(plist, /<string>net\.aiuo\.pi-desktop\.dev<\/string>/);
       assert.equal(prepareMacDevelopmentBundle(options), brandedExecutable);
 

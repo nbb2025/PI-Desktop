@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const zhTWEntries: ChangelogEntry[] = [
   {
+    version: "0.26.1",
+    date: "2026-12-08",
+    highlights: [
+      "macOS 應用程式與 Windows 執行檔分別更名為 iAgent.app 和 iAgent.exe，現有工作區資料與已儲存的憑證仍可繼續使用。",
+      "回覆串流時聊天介面保持流暢，從區域網路 WebUI 發起的對話輪次結束後仍會重新整理桌面端記錄。",
+      "切換為手動更新可取消自動下載。關閉更新橫幅後，下載仍會繼續，也可從設定安裝更新。",
+    ],
+  },
+  {
     version: "0.26.0",
     date: "2026-12-08",
     highlights: [

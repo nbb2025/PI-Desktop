@@ -33,9 +33,10 @@ const pluginPanelPreloadSource = await readFile(
   "utf8",
 );
 
-test("packaging keeps native voice modules as runtime dependencies", () => {
+test("packaging keeps native voice and updater modules as runtime dependencies", () => {
   assert.deepEqual(Object.keys(packageJson.dependencies).sort(), [
     "@picovoice/pvrecorder-node",
+    "builder-util-runtime",
     "electron-updater",
     "transcribe-cpp",
   ]);

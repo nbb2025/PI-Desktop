@@ -602,7 +602,15 @@ Agent / Plan / Goal
 | macOS | Intel (x64) | `iAgent-<version>-x64.dmg` |
 | Windows | x86 and x64 | `iAgent-Setup-<version>.exe` |
 
-The Windows installer selects the correct architecture and supports in-app updates. On macOS, choose the DMG for your Mac. If you are upgrading from v0.25.0 or an older release with PI-Desktop installer filenames, download the matching package and install it over your current copy once.
+The Windows installer selects the correct architecture and supports in-app
+updates. If you are upgrading from a release with PI-Desktop installer
+filenames, run the new installer over your existing installation once.
+
+On macOS, choose the DMG for your Mac and drag `iAgent.app` into Applications.
+For a release that includes the manual-install step, run
+`xattr -cr /Applications/iAgent.app` before opening it. You can remove
+`/Applications/PI-Desktop.app` after installing iAgent. Your existing local
+data and saved credentials carry over.
 
 Linux desktop packages can be built locally using the [release runbook](docs/spec/06-delivery/06-release-runbook.md#6-native-runner-release-packages). SSH workspace bootstrap requires a separately supplied matching host bundle.
 

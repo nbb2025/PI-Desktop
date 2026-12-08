@@ -109,7 +109,7 @@ test("updater gates delivery mode by platform and delivery policy", () => {
   assert.match(updaterSource, /autoUpdater\.autoDownload = false/);
   assert.match(updaterSource, /autoUpdater\.autoInstallOnAppQuit = false/);
   assert.match(updaterSource, /autoUpdater\.autoDownload = mode === "in-app"/);
-  assert.match(updaterSource, /autoUpdater\.autoInstallOnAppQuit = mode === "in-app"/);
+  assert.match(updaterSource, /autoUpdater\.autoInstallOnAppQuit =\s*mode === "in-app"/);
   assert.match(updaterSource, /this\.applyPreference\(preference, false\)/);
   assert.match(updaterSource, /manualReminderTracker/);
   assert.match(updaterSource, /applyPreference\(this\.preference, false\)/);

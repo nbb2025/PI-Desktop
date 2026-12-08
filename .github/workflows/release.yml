@@ -305,7 +305,7 @@ jobs:
           import { bridgePackageTargets } from './scripts/prepare-iagent-bridge.mjs';
           for (const [directory, expected] of [['win-unpacked', 0x8664], ['win-ia32-unpacked', 0x14c]]) {
             const app = `apps/desktop/release/${directory}`;
-            for (const binary of ['PI-Desktop.exe', 'resources/bin/pi-desktop-host-core.exe']) {
+            for (const binary of ['iAgent.exe', 'resources/bin/pi-desktop-host-core.exe']) {
               const path = `${app}/${binary}`;
               const executable = readFileSync(path);
               const machine = executable.readUInt16LE(executable.readUInt32LE(0x3c) + 4);
@@ -340,11 +340,13 @@ jobs:
           app="${apps[0]}"
           plist="$app/Contents/Info.plist"
           product="$(node -p "require('./apps/desktop/package.json').build.productName")"
+          test "$(basename "$app")" = "iAgent.app"
           test "$(plutil -extract CFBundleDisplayName raw -o - "$plist")" = "$product"
-          test "$(plutil -extract CFBundleExecutable raw -o - "$plist")" = "PI-Desktop"
+          test "$(plutil -extract CFBundleName raw -o - "$plist")" = "$product"
+          test "$(plutil -extract CFBundleExecutable raw -o - "$plist")" = "iAgent"
           bridge="Resources/iagent-bridge/darwin-$bridge_arch"
           test -f "$app/Contents/$bridge/iagent-bridge-manifest.json"
-          for binary in "MacOS/PI-Desktop" "Resources/bin/pi-desktop-host-core" "Frameworks/Electron Framework.framework/Electron Framework" "$bridge/iagent-bridge-darwin-$bridge_arch"; do
+          for binary in "MacOS/iAgent" "Resources/bin/pi-desktop-host-core" "Frameworks/Electron Framework.framework/Electron Framework" "$bridge/iagent-bridge-darwin-$bridge_arch"; do
             actual="$(lipo -archs "$app/Contents/$binary")"
             if [[ "$actual" != "$macho_arch" ]]; then
               echo "::error::$binary has architecture $actual, expected $macho_arch"
@@ -412,7 +414,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          name: iAgent Desktop ${{ github.ref_name }}
+          name: iAgent ${{ github.ref_name }}
           files: dist/*
           body_path: desktop-release-notes.md
           generate_release_notes: true

@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const koEntries: ChangelogEntry[] = [
   {
+    version: "0.26.1",
+    date: "2026-12-08",
+    highlights: [
+      "macOS에서는 iAgent.app, Windows에서는 iAgent.exe로 설치하며 기존 작업 공간 데이터와 저장된 자격 증명을 계속 사용할 수 있습니다.",
+      "응답이 스트리밍되는 동안에도 채팅이 원활하게 작동합니다. LAN 웹 UI에서 시작한 대화 차례가 끝나면 데스크톱의 대화 기록이 새로고침됩니다.",
+      "수동 업데이트로 전환하면 자동 다운로드를 취소할 수 있습니다. 업데이트 배너를 닫아도 다운로드가 계속되며 설정에서 업데이트를 설치할 수 있습니다.",
+    ],
+  },
+  {
     version: "0.26.0",
     date: "2026-12-08",
     highlights: [

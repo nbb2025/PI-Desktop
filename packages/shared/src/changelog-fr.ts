@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const frEntries: ChangelogEntry[] = [
   {
+    version: "0.26.1",
+    date: "2026-12-08",
+    highlights: [
+      "Installez iAgent.app sur macOS et iAgent.exe sur Windows et retrouvez vos données de travail et vos identifiants enregistrés.",
+      "La conversation reste réactive pendant la génération des réponses. L’historique de l’application se rafraîchit après un tour lancé depuis l’interface web du réseau local.",
+      "Passez aux mises à jour manuelles pour annuler un téléchargement automatique. Fermer la bannière laisse le téléchargement se poursuivre et la mise à jour reste disponible dans les paramètres.",
+    ],
+  },
+  {
     version: "0.26.0",
     date: "2026-12-08",
     highlights: [

@@ -28,10 +28,10 @@ export async function writeDesktopReleaseNotes(directory, output, version, { mac
   const manualMacInstall = macosSigned ? [] : [
     "### macOS manual installation",
     "",
-    "After dragging `PI-Desktop.app` to Applications, open Terminal and run this command before opening the app.",
+    "After dragging `iAgent.app` to Applications, open Terminal and run this command before opening the app.",
     "",
     "```sh",
-    "xattr -cr /Applications/PI-Desktop.app",
+    "xattr -cr /Applications/iAgent.app",
     "```",
     "",
   ];
@@ -40,7 +40,9 @@ export async function writeDesktopReleaseNotes(directory, output, version, { mac
     "- **Windows** uses one setup executable for x86 and x64.",
     "- **macOS** uses the arm64 DMG on Apple Silicon and the x64 DMG on Intel.",
     "",
-    "If your current version shipped with PI-Desktop installer filenames, download the matching installer and install it over your current copy.",
+    "On Windows, if your release had PI-Desktop installer filenames, run the new installer over your existing installation.",
+    "",
+    "On macOS, once you drag `iAgent.app` into Applications, you can remove the old `/Applications/PI-Desktop.app`. iAgent uses your existing local data and saved credentials.",
     "",
     ...manualMacInstall,
     `<!-- pi-desktop-installers: ${JSON.stringify(checksums)} -->`,

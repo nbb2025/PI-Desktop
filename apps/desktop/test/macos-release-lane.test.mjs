@@ -75,7 +75,7 @@ case "$*" in
   *'run dist:mac'*)
     app="${repoRoot}/apps/desktop/release/mac-${process.arch}/iAgent.app"
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/bin"
-    : > "$app/Contents/MacOS/PI-Desktop"
+    : > "$app/Contents/MacOS/iAgent"
     : > "$app/Contents/Resources/bin/pi-desktop-host-core"
     printf 'disk image' > "${repoRoot}/apps/desktop/release/iAgent-0.0.0-${process.arch}.dmg"
     ;;

@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const deEntries: ChangelogEntry[] = [
   {
+    version: "0.26.1",
+    date: "2026-12-08",
+    highlights: [
+      "Die App heißt unter macOS iAgent.app und unter Windows iAgent.exe. Vorhandene Arbeitsbereichsdaten und gespeicherte Zugangsdaten bleiben verfügbar.",
+      "Der Chat bleibt während der Ausgabe von Antworten reaktionsschnell. Nach einem im LAN-WebUI gestarteten Durchlauf wird der Verlauf in der Desktop-App aktualisiert.",
+      "Der Wechsel zu manuellen Updates bricht den automatischen Download ab. Beim Schließen des Update-Hinweises läuft der Download weiter. Das Update bleibt in den Einstellungen verfügbar.",
+    ],
+  },
+  {
     version: "0.26.0",
     date: "2026-12-08",
     highlights: [

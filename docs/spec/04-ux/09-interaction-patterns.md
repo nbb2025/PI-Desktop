@@ -701,6 +701,11 @@ no eligible rows the sidebar does not request the collaboration list.
 - Settings → Info adds a persisted Automatic / Manual update preference.
   Automatic preserves the existing in-app flow where supported; Manual keeps
   scheduled checks but never starts an automatic download or install-on-quit.
+  Switching to Manual also cancels a download already in progress and clears
+  its progress indicator; switching back to Automatic can resume delivery of
+  the same version without treating it as dismissed.
+  The preference selector stays usable during downloads; it is busy only
+  while saving a preference, so the user can actually select Manual to cancel.
   Installed Windows NSIS, packaged macOS, and Linux AppImage default to
   Automatic. Windows ZIP/portable defaults to Manual, with a warning before an
   explicit Automatic opt-in; packages without an automatic installer remain
@@ -719,8 +724,11 @@ no eligible rows the sidebar does not request the collaboration list.
   clear of the bottom composer at every supported window size and draft height.
   The notice uses a stable icon/title/message hierarchy, shows determinate
   download progress when available, and keeps the relevant action inside the
-  same surface. Dismissal remains local to the current renderer session; the
-  persisted version marker prevents the same manual reminder from returning.
+  same surface. Closing a downloading or downloaded notice hides it until
+  the next app session or explicit check. Download and installation remain
+  available in Settings. The persisted version marker continues to suppress
+  repeated reminders in Manual mode. If a legacy dismissal blocks an
+  automatic download, Settings also offers Download update to start it.
 - When Main attaches localized product notes for the discovered version
   (`UpdateState.releaseNotes`, D164), the notice and Settings → Info Updates
   row show a compact "What's new" list under the status message. Notes come

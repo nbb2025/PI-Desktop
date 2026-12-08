@@ -2,6 +2,15 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const trEntries: ChangelogEntry[] = [
   {
+    version: "0.26.1",
+    date: "2026-12-08",
+    highlights: [
+      "macOS’ta iAgent.app, Windows’ta iAgent.exe adını taşıyan uygulamayı kurup mevcut çalışma alanı verilerinizi ve kayıtlı kimlik bilgilerinizi kullanmaya devam edin.",
+      "Yanıtlar akarken sohbet akıcı kalır. Yerel ağ web arayüzünden başlatılan turlar tamamlandığında masaüstündeki konuşma geçmişi yenilenir.",
+      "Otomatik indirmeyi iptal etmek için Manuel güncellemeye geçin. Güncelleme bildirimini kapattığınızda indirme sürer ve güncelleme Ayarlar’da kullanılabilir kalır.",
+    ],
+  },
+  {
     version: "0.26.0",
     date: "2026-12-08",
     highlights: [

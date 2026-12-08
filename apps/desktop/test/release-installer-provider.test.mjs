@@ -101,7 +101,8 @@ test("Windows, native macOS and Rosetta select a fixed-tag installer from the CN
   await writeFile(join(dist, "iagent-bridge-darwin-arm64.tar.gz"), "optional bridge");
   await writeDesktopReleaseNotes(dist, notes, tag.slice(1));
   const body = await readFile(notes, "utf8");
-  assert.match(body, /xattr -cr \/Applications\/PI-Desktop\.app/);
+  assert.match(body, /xattr -cr \/Applications\/iAgent\.app/);
+  assert.match(body, /remove the old .*\/Applications\/PI-Desktop\.app/);
   assert.doesNotMatch(body, /iagent-bridge/);
   await writeDesktopReleaseNotes(dist, notes, tag.slice(1));
   assert.equal(await readFile(notes, "utf8"), body);

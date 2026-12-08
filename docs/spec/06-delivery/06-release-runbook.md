@@ -202,9 +202,9 @@ the workspace before packaging. A tag uploads the three installers. A manual
 workflow dispatch keeps the installers as Actions artifacts.
 
 Windows publishes `iAgent-Setup-<version>.exe`. The installer carries
-both x86 and x64 Electron apps with their matching Rust host cores and
-chooses the compatible one during installation. The workflow verifies both
-PE machine types. Both architectures discover the same installer from the
+both x86 and x64 builds of `iAgent.exe` with their matching Rust host cores and
+chooses the compatible one during installation. The `iAgent` Start Menu shortcut
+opens the installed executable. The workflow verifies both PE machine types. Both architectures discover the same installer from the
 CNB release page and download the complete NSIS executable. Native voice
 libraries that only ship Windows x64 binaries require an x64 app.
 
@@ -212,14 +212,18 @@ macOS publishes `iAgent-<version>-arm64.dmg` for Apple Silicon and
 `iAgent-<version>-x64.dmg` for Intel. The Apple Silicon job uses `macos-latest`
 and the Intel job uses `macos-15-intel`. Each native job builds its matching
 Rust target and verifies that the Electron framework, app executable and
-Rust host each have only the advertised architecture. The bundle displays
-`iAgent` and keeps the `PI-Desktop.app` path and `PI-Desktop` executable for
-in-place upgrades. The workflow selects
+Rust host each have only the advertised architecture. The `iAgent.app`
+bundle contains the `iAgent` executable and uses the `net.aiuo.pi-desktop`
+application ID. The workflow selects
 Developer ID signing when all five repository secrets are available and
 rejects incomplete configurations. A tag with all five absent produces two
 ad-hoc-signed DMGs for manual installation. The generated Release Notes for
 those DMGs tell users to drag the app to Applications and then run
-`xattr -cr /Applications/PI-Desktop.app` in Terminal before opening it.
+`xattr -cr /Applications/iAgent.app` in Terminal before opening it.
+After installing `iAgent.app`, users can remove the old
+`/Applications/PI-Desktop.app`. iAgent continues to use the existing
+`~/.pi-desktop` and `~/Library/Application Support/PI-Desktop` directories
+and the existing Keychain identity.
 
 macOS update checks select the matching DMG from the CNB release, including
 arm64 for Apple Silicon users running an Intel build under Rosetta. The
@@ -295,13 +299,13 @@ enter git: `*.p12`, `*.cer`, `*.p8`, `*.mobileprovision`.
 ### 4.6 macOS signing observability and timeouts
 
 `electron-builder` prints one line before signing — `signing
-file=release/mac-arm64/PI-Desktop.app platform=darwin type=distribution
+file=release/mac-arm64/iAgent.app platform=darwin type=distribution
 identityName=...` — and then nothing until the phase is over. Three mechanisms
 hide in that gap, and the macOS lanes now expose all three:
 
 | Point in the phase | What happens | How it is visible |
 |---|---|---|
-| Walk | `@electron/osx-sign` walks `PI-Desktop.app/Contents` and collects every Mach-O file plus nested `.app` and `.framework` bundles | `DEBUG=electron-osx-sign*` prints `Walking... <dir>`; `scripts/macos-bundle-inventory.mjs` prints the same bundle's counts right after packaging |
+| Walk | `@electron/osx-sign` walks `iAgent.app/Contents` and collects every Mach-O file plus nested `.app` and `.framework` bundles | `DEBUG=electron-osx-sign*` prints `Walking... <dir>`; `scripts/macos-bundle-inventory.mjs` prints the same bundle's counts right after packaging |
 | Per-file signing | `codesign --force --sign <identity> --timestamp --entitlements ... <file>` runs serially, deepest file first, the app bundle last | `DEBUG=electron-osx-sign*` prints `Signing... <file>` and `Executing... <file> codesign ...`; the codesign shim times every invocation. If a keychain ever refuses to hand the key to a wrapped `codesign`, `PI_SIGNING_NO_CODESIGN_SHIM=1` runs the phase without the shim |
 | Silent retry | A failing pass is retried up to three more times with a 5s/10s/15s backoff and no log line | The watchdog's `codesign-calls` and `failures` lines expose repeated passes |
 | App notarization | `@electron/notarize` zips the app, uploads it, and waits for Apple's queue (`mac.notarize=true`) | `DEBUG=electron-notarize*` prints `zipping application to`, `attempting to upload file to Apple`, `notarization success`, then electron-builder prints `notarization successful` |
@@ -376,7 +380,7 @@ artifact per submission and electron-builder only covers the app:
 
 | Artifact | Submitted by | Ticket |
 |---|---|---|
-| `PI-Desktop.app` (inside the DMG) | electron-builder `-c.mac.notarize=true` | stapled and validated by electron-builder through the watchdog's bounded stapler retry shim |
+| `iAgent.app` (inside the DMG) | electron-builder `-c.mac.notarize=true` | stapled and validated by electron-builder through the watchdog's bounded stapler retry shim |
 | `iAgent-<version>-<arch>.dmg` | `scripts/notarize-and-staple-macos-release-dmg.sh` (`notarytool submit --wait`) | stapled and validated by the same script after `status: Accepted` |
 
 A DMG that was never submitted has no ticket, so stapling it fails with
@@ -388,7 +392,7 @@ configured attempt limit is exhausted.
 Run after every signed release build:
 
 ```bash
-for APP in apps/desktop/release/mac-*/PI-Desktop.app; do
+for APP in apps/desktop/release/mac-*/iAgent.app; do
   codesign -dv --verbose=4 "$APP"          # identity + hardened runtime flags
   codesign --verify --deep --strict --verbose=2 "$APP"
   spctl --assess --type execute --verbose=4 "$APP"

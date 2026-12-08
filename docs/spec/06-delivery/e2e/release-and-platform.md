@@ -232,11 +232,12 @@
   app's ad-hoc signature and compare the DMG's SHA-512 with the release entry.
 - **Expected**: Each job produces one mountable DMG for its architecture,
   using LZMA (`ULMO`) when it reduces the download size. The copied app
-  passes strict signature verification and contains the advertised target.
+  is named `iAgent.app`, its `CFBundleExecutable` is `iAgent`, and it
+  passes strict signature verification for the advertised target.
   Current installers discover the matching update and open the release page.
   A tag publishes both DMGs, and manual dispatch retains them in Actions.
   The published notes include the Terminal step
-  `xattr -cr /Applications/PI-Desktop.app` for this manual-install lane.
+  `xattr -cr /Applications/iAgent.app` for this manual-install lane.
 - **Specs linked**: `06-delivery/06-release-runbook.md`
 - **Acceptance**: Quality (manual installation)
 - **Milestone**: M6+
@@ -1035,28 +1036,35 @@ for the active release and updater check.
   Dismiss it, navigate away and back, repeat the check, then restart and check
   again. 4) Confirm the same version does not raise another notice, while the
   Settings row still shows it and opens Releases. 5) Select Automatic and
-  surface an available version. Dismiss the in-app banner while downloading;
-  verify the transfer is cancelled and the update will not install on quit.
-  Restart, check the same version again, and verify it remains dismissed and
-  does not download. Then surface a newer version and verify automatic
-  downloading resumes. 6) Launch the portable ZIP profile and confirm Manual
-  is the default; inspect the warning before explicitly selecting Automatic.
-- **Expected**: The preference persists per installation. Manual performs
-  discovery only and stores the last reminded version so repeated checks and
-  app restarts do not repeat the notice; the Info row remains actionable. A
-  dismissed version stays ignored across restarts in either mode. In-app
-  dismissal cancels an active transfer and prevents install-on-quit for that
-  version; a newer release clears the dismissal and resumes automatic delivery.
-  ZIP and legacy portable builds default to Manual, and Automatic is an
-  explicit, warned opt-in that can replace the extracted copy with NSIS.
+  surface an available version. Close the banner during the download and
+  confirm the transfer completes and Settings can still install the update.
+  Check manually to show the banner again. 6) Restore a legacy persisted
+  dismissal, check the same version, and select Download update in Settings
+  to clear it and start the transfer. 7) During a download, select Manual
+  and verify the download stops. Select Automatic again and confirm the same
+  release downloads and can be installed. 8) Launch the portable ZIP profile
+  and inspect the warning before opting into Automatic.
+- **Expected**: The preference persists per installation. Manual remembers
+  the last reminded version and can open Releases from Settings. Closing a
+  downloading or downloaded banner hides it for the current session and keeps
+  the transfer and install policy in effect. An explicit check clears either
+  kind of dismissal. A legacy dismissed update is also available through the
+  Download update button. Selecting Manual aborts the automatic transfer
+  and disables install-on-quit. Returning to Automatic waits for cancellation
+  cleanup before retrying the release. ZIP and legacy portable builds default
+  to Manual and warn that Automatic can replace the extracted copy with NSIS.
 - **Specs linked**: `03-runtime/07-process-model.md`,
   `04-ux/09-interaction-patterns.md`, ADR 0022 / D628
 - **Acceptance**: Quality (settings interaction and release safety)
 - **Milestone**: M6+
-- **Status**: Setting selection/persistence covered by
-  `pnpm test:e2e:settings-scroll`; dismissal and download cancellation covered
-  by `updater-controller.test.mjs`. Packaged Windows installer journey remains
-  runner validation.
+- **Status**: Controller tests cover downloading and downloaded banner
+  dismissal, legacy dismissal recovery, switching to Manual mid-transfer,
+  delayed check results, and resuming Automatic. `pnpm test:e2e:updater`
+  uses packaged Linux Electron, production Settings and preload IPC, and the
+  real AppImage updater with a loopback feed. It covers redirect cancellation,
+  preference persistence, download retry, checksum validation, and installer
+  handoff with a fixture payload. Native installer qualification runs in the
+  platform release lanes.
 
 ## E2E-217: Windows host starts on a clean x64-emulated ARM64 install
 

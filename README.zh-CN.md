@@ -597,7 +597,9 @@ Agent / Plan / Goal
 | macOS | Intel（x64） | `iAgent-<version>-x64.dmg` |
 | Windows | x86 和 x64 | `iAgent-Setup-<version>.exe` |
 
-Windows 安装包自动选择对应架构，支持应用内更新。macOS 请下载对应架构的 DMG。从 v0.25.0 或使用 PI-Desktop 安装包名称的更早版本升级时，请手动下载对应安装包并覆盖安装一次。
+Windows 安装包自动选择对应架构，支持应用内更新。从使用 PI-Desktop 安装包名称的版本升级时，请手动运行新的安装包覆盖安装一次。
+
+macOS 请下载对应架构的 DMG，并将 `iAgent.app` 拖入「应用程序」。如果发布说明列出了手动安装步骤，请在打开应用前执行 `xattr -cr /Applications/iAgent.app`。安装后可移除原来的 `/Applications/PI-Desktop.app`，现有本地数据和已保存的凭据会继续使用。
 
 Linux 桌面包可按[发布手册](docs/spec/06-delivery/06-release-runbook.md#6-native-runner-release-packages)本地构建。自动部署 SSH 远程工作区需要另行提供匹配版本的主机包。
 
