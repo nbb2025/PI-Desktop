@@ -318,7 +318,10 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     forgetTranscriptRewriteHistory,
     stripWinLongPrefix,
     modeCatalog: dependencies.modeServices.catalog,
-    onSessionDeleted: (sessionId) => pluginViews.closeContext({ sessionId }),
+    onSessionDeleted: (sessionId) => {
+      pluginViews.closeContext({ sessionId });
+      getAgentHostBridge()?.agentHost.forgetSession(sessionId);
+    },
   });
   registerSettingsIpc({
     registrar,
